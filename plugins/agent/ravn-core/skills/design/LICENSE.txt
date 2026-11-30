@@ -1,4 +1,6 @@
 Adapted from https://github.com/mattpocock/skills/tree/d81f3a183412e71a5b1e84ca21bc1a35eea03a60/skills/engineering/codebase-design
+Also includes material adapted from https://github.com/mattpocock/skills/tree/d81f3a183412e71a5b1e84ca21bc1a35eea03a60/skills/engineering/improve-codebase-architecture.
+Also includes material adapted from https://github.com/mattpocock/skills/tree/d81f3a183412e71a5b1e84ca21bc1a35eea03a60/skills/engineering/domain-modeling.
 
 MIT License
 
@@ -24,6 +26,7 @@ SOFTWARE.
 
 Also includes material adapted from pstack, https://github.com/cursor/plugins/tree/bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7/pstack.
 Also includes material adapted from pstack, https://github.com/cursor/plugins/tree/bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7/pstack/skills/architect.
+Also includes material adapted from pstack, https://github.com/cursor/plugins/tree/bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7/pstack/skills/typescript-best-practices.
 
 MIT License
 
