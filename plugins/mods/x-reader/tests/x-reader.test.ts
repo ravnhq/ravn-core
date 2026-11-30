@@ -8,15 +8,16 @@ const POST = "https://x.com/jack/status/20";
 
 const HOME = "/work/grok-home";
 
-function reply(name: string, input: string, url: string) {
+function reply(name: string, input: string, output: string) {
   const stdout = [
+    { type: "text", data: "Preamble before hosted fetch." },
     {
       type: "tool_call_update",
       status: "completed",
       rawOutput: { name, input },
     },
-    { type: "text", data: "Fixture summary. " },
-    { type: "text", data: url },
+    { type: "text", data: output.slice(0, 12) },
+    { type: "text", data: output.slice(12) },
     { type: "end", stopReason: "end_turn" },
   ]
     .map((message) => JSON.stringify(message))
@@ -70,7 +71,7 @@ test(
       expect(event.init?.env?.XAI_API_KEY).toBe("");
       expect(event.argv.at(-1)).toContain("Ravn");
 
-      return reply(name, "{}", POST);
+      return reply(name, "{}", `Fixture summary. ${POST}`);
     });
 
     const found = await $.tool.call({ tool: SEARCH, query: "Ravn" });
@@ -83,20 +84,38 @@ test(
   },
 );
 
-test("reads a post only when the thread fetch matches the requested ID", async ($, on) => {
+test("returns the complete available rendition after the matching thread fetch", async ($, on) => {
   let reportedId = "20";
+
+  let returnedUrl = POST;
+
+  const body =
+    "First line.\n\nSecond line with a link https://example.com/path 🎉";
+
   on("env.get", async (_$, event) => ({
     value: event.name === "RAVN_X_READER_GROK_HOME" ? HOME : undefined,
   }));
 
   on("process.run", async (_$, event) => {
+    expect(event.argv).toContain("--json-schema");
     expect(event.argv.at(-1)).toContain("x_thread_fetch with post_id 20");
     expect(event.argv.at(-1)).not.toContain("tracking-example");
 
     return reply(
       "x_thread_fetch",
       JSON.stringify({ post_id: reportedId }),
-      POST,
+      JSON.stringify({
+        availability: "available",
+        url: returnedUrl,
+        text: body,
+        author: "Jack (@jack)",
+        publishedAt: "2006-03-21T20:50:14Z",
+        mediaLinks: ["https://pbs.twimg.com/media/example.jpg"],
+        quotedPost: "Comment on the cited post.",
+        metrics: "1 like",
+        threadContext: `Parent post at ${POST}`,
+        limitations: "",
+      }),
     );
   });
 
@@ -105,12 +124,75 @@ test("reads a post only when the thread fetch matches the requested ID", async (
     url: "https://twitter.com/i/web/status/20?s=tracking-example",
   });
 
-  expect(found.result).toContain(`Sources\n- ${POST}`);
+  expect(found.result).toContain("Public X post rendered by Grok");
+  expect(found.result).toContain(`Source: ${POST}`);
+  expect(found.result).toContain("Author: Jack (@jack)");
+  expect(found.result).toContain("Posted: 2006-03-21T20:50:14Z");
+  expect(found.result).toContain(`## Post text\n\n${body}`);
+  expect(found.result).toContain(
+    "## Quoted post\n\nComment on the cited post.",
+  );
+  expect(found.result).toContain(
+    "## Media\n\n- https://pbs.twimg.com/media/example.jpg",
+  );
+  expect(found.result).toContain("## Engagement\n\n1 like");
+  expect(found.result).toContain("## Thread context");
+  expect(found.result).not.toContain("Preamble before hosted fetch.");
 
   reportedId = "21";
-  const unverified = await $.tool.call({ tool: READ, url: POST });
-  expect(unverified.deny).toContain("did not return a sourced X result");
+
+  const wrongFetch = await $.tool.call({ tool: READ, url: POST });
+
+  expect(wrongFetch.deny).toContain("did not return a sourced X result");
+
+  reportedId = "20";
+  returnedUrl = "https://x.com/jack/status/21";
+
+  const wrongSource = await $.tool.call({ tool: READ, url: POST });
+
+  expect(wrongSource.deny).toContain("did not return a sourced X result");
 });
+
+test(
+  "labels partial results and refuses an unavailable post",
+  { options: { grok_home: HOME } },
+  async ($, on) => {
+    let availability = "partial";
+
+    on("process.run", async () =>
+      reply(
+        "x_thread_fetch",
+        '{"post_id":"20"}',
+        JSON.stringify({
+          availability,
+          url: POST,
+          text: "Start of a longer post",
+          mediaLinks: ["javascript:alert(1)"],
+          limitations: "The provider returned a shortened body.",
+        }),
+      ),
+    );
+
+    const partial = await $.tool.call({ tool: READ, url: POST });
+
+    expect(partial.result).toContain(
+      "Public X post rendered by Grok (partial)",
+    );
+    expect(partial.result).toContain("Author: Unavailable");
+    expect(partial.result).toContain(
+      "## Limitations\n\nThe provider returned a shortened body.",
+    );
+    expect(partial.result).not.toContain("javascript:");
+
+    availability = "unavailable";
+
+    const unavailable = await $.tool.call({ tool: READ, url: POST });
+
+    expect(unavailable.deny).toContain(
+      "Grok did not return this public X post.",
+    );
+  },
+);
 
 test(
   "rejects a non-X URL before invoking Grok",
