@@ -1,0 +1,19 @@
+{
+  "name": "x-reader",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Search public X posts and read cited summaries using your Grok CLI login.",
+  "author": {
+    "name": "Ravn AI Enablement Team"
+  },
+  "homepage": "https://github.com/ravnhq/ravn-core",
+  "repository": "https://github.com/ravnhq/ravn-core",
+  "keywords": ["search", "grok", "mod", "claude-code"],
+  "userConfig": {
+    "grok_home": {
+      "type": "string",
+      "title": "Signed-in Grok CLI home",
+      "description": "Optional absolute path to a dedicated GROK_HOME signed in with grok login."
+    }
+  }
+}
