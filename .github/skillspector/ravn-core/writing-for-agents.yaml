@@ -1,0 +1,11 @@
+# SkillSpector baseline — findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+version: 2
+scanner_version: 2.12.0
+rules: []
+fingerprints:
+- hash: sha256:19afdb751b9fd4c8fe843a0ca033b889fb720e35bc5a45b81975fd382bfc7f22
+  rule_id: MP1
+  file: SKILL.md
+  reason: Advice on wording skill instructions; 'change default behavior' describes
+    a model's defaults, not persistent context injection
