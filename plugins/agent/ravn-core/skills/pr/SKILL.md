@@ -1,6 +1,9 @@
 ---
 name: pr
-description: "Write a pull request body, for pushed work or an existing PR, with before/after screenshots when the change is visual."
+description: >-
+  Write or update a pull request body: "open a PR", "write the PR
+  description", "update the PR body", for pushed work or an existing PR, with
+  before/after screenshots when the change is visual.
 license: See LICENSE.txt
 metadata:
   proof: subjective
