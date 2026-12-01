@@ -1,8 +1,10 @@
 ---
 name: why
 description: >-
-  Find the recorded reason a code choice, rule, or threshold exists. Use
-  commits and PRs to explain why it was chosen or changed over time.
+  Find the recorded reason behind a code choice, rule, or magic number before
+  answering "why is this here", "why do we do X", or "when did this change":
+  trace commits and PRs, past the newest one. For how the code runs today, use
+  how; for third-party behavior, use research.
 license: See LICENSE.txt
 ---
 

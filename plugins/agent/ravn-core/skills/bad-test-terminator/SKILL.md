@@ -1,6 +1,11 @@
 ---
 name: bad-test-terminator
-description: Prune tests that prove no behavior, or install or update Oxlint guards and runner settings for flaky or implementation-coupled tests. Guard installation supports Vitest, Jest, Bun, and Node; pruning works with any suite.
+description: >-
+  Prune tests that prove no behavior, or install Oxlint guards and runner
+  settings against flaky or implementation-coupled tests. Use for "our tests
+  are flaky", "this suite is brittle", "delete the useless tests", or "stop
+  tests that mock everything". Guards support Vitest, Jest, Bun, and Node. For
+  one failing test, use principle-test-the-contract.
 license: See LICENSE.txt
 ---
 

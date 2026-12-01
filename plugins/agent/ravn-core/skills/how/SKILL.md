@@ -1,8 +1,10 @@
 ---
 name: how
 description: >-
-  Walk through the current call path: where code lives today, what calls
-  what, or how to add another case using the existing pattern.
+  Trace this repo's code as it runs today before answering "how does X work",
+  "where is X handled", "what calls this", or "how do I add another one like
+  X": walk the current call path and the pattern to copy. For why it was built
+  that way, use why.
 license: See LICENSE.txt
 ---
 
