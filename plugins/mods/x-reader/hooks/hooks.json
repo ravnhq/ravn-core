@@ -1,0 +1,4 @@
+{
+  "description": "Register read-only tools for public X posts.",
+  "modules": ["./register.ts"]
+}

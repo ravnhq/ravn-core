@@ -6,6 +6,7 @@ Ravn's agent plugins, open source under the MIT license.
 - **[`explain-change`](plugins/mods/explain-change/README.md)** is a Claude Code mod that shows the `ravn-core` skill's change lessons in a pane, with diagrams and an interactive quiz.
 - **`skill-nudge`** is a Claude Code mod. A background Haiku watches the session and suggests one of your installed skills above the prompt when it fits.
 - **`secret-entry`** is a Claude Code mod. When Claude needs a secret in a file, the write holds and you paste the value into a masked prompt; it never enters the chat.
+- **[X Reader](plugins/mods/x-reader/README.md)** gives Claude Code public X search and full post reads using your Grok CLI login.
 
 ## Install `ravn-core`
 
