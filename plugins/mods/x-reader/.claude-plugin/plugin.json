@@ -1,6 +1,6 @@
 {
   "name": "x-reader",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "description": "Search public X posts and read full posts using your Grok CLI login.",
   "author": {
@@ -13,7 +13,7 @@
     "grok_home": {
       "type": "string",
       "title": "Signed-in Grok CLI home",
-      "description": "Optional absolute path to a dedicated GROK_HOME signed in with grok login."
+      "description": "Optional absolute path to a dedicated GROK_HOME signed in with grok login --device-auth. Defaults to ~/.grok-x-reader when signed in."
     }
   }
 }

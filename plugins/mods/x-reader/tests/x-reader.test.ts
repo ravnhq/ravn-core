@@ -54,21 +54,31 @@ test("registers both tools and tells users how to sign in when setup is missing"
 
   const outcome = await $.tool.call({ tool: SEARCH, query: "Ravn" });
 
-  expect(outcome.deny).toContain("grok login");
+  expect(outcome.deny).toContain('GROK_HOME="$HOME/.grok-x-reader"');
+  expect(outcome.deny).toContain("grok login --device-auth");
   expect(outcome.deny).toContain("RAVN_X_READER_GROK_HOME");
 });
 
 test(
-  "uses the OAuth CLI for search and requires evidence of a hosted X call",
+  "uses the OAuth CLI for search with isolated env and requires evidence of a hosted X call",
   { options: { grok_home: HOME } },
   async ($, on) => {
     let name = "x_keyword_search";
 
     on("process.run", async (_$, event) => {
       expect(event.argv[0]).toBe("grok");
+      expect(event.argv).toContain("--disable-web-search");
+      expect(event.argv).toContain("--disallowed-tools");
+      expect(event.argv).toContain("--reasoning-effort");
       expect(event.init?.cwd).toBe(HOME);
+      expect(event.init?.timeoutMs).toBeLessThanOrEqual(90_000);
+      expect(event.init?.timeoutMs).toBeGreaterThan(0);
       expect(event.init?.env?.GROK_HOME).toBe(HOME);
+      expect(event.init?.env?.HOME).toBe(HOME);
+      expect(event.init?.env?.USERPROFILE).toBe(HOME);
       expect(event.init?.env?.XAI_API_KEY).toBe("");
+      expect(event.init?.env?.GROK_CLAUDE_SKILLS_ENABLED).toBe("false");
+      expect(event.init?.env?.GROK_CURSOR_SKILLS_ENABLED).toBe("false");
       expect(event.argv.at(-1)).toContain("Ravn");
 
       return reply(name, "{}", `Fixture summary. ${POST}`);
@@ -212,5 +222,211 @@ test(
 
     expect(outcome.deny).toContain("Supply a public HTTPS");
     expect(requests).toBe(0);
+  },
+);
+
+test(
+  "reports distinct messages for timeout, not signed in, and Grok errors",
+  { options: { grok_home: HOME } },
+  async ($, on) => {
+    let mode:
+      | "timeout"
+      | "unsigned"
+      | "grok-error"
+      | "stderr-error"
+      | "enoent" = "timeout";
+
+    on("process.run", async () => {
+      if (mode === "timeout") {
+        return { deny: "Command timed out after 120000ms" };
+      }
+
+      if (mode === "enoent") {
+        return { deny: "spawn grok ENOENT" };
+      }
+
+      if (mode === "unsigned") {
+        return {
+          value: {
+            exitCode: 1,
+            stdout: JSON.stringify({
+              type: "error",
+              message:
+                "Not signed in. Run `grok login` to authenticate (or `grok login --device-code` if no browser is available).",
+            }),
+            stderr:
+              "Error: Not signed in. Run `grok login` to authenticate (or `grok login --device-code` if no browser is available).",
+            isStdoutTruncated: false,
+            isStderrTruncated: false,
+          },
+        };
+      }
+
+      if (mode === "grok-error") {
+        return {
+          value: {
+            exitCode: 1,
+            stdout: JSON.stringify({
+              type: "error",
+              message: "Rate limit exceeded for your plan.",
+            }),
+            stderr: "",
+            isStdoutTruncated: false,
+            isStderrTruncated: false,
+          },
+        };
+      }
+
+      return {
+        value: {
+          exitCode: 1,
+          stdout: "",
+          stderr: "Error: TLS handshake failed",
+          isStdoutTruncated: false,
+          isStderrTruncated: false,
+        },
+      };
+    });
+
+    const readTimeout = await $.tool.call({ tool: READ, url: POST });
+    expect(readTimeout.deny).toContain("timed out after 120s");
+    expect(readTimeout.deny).toContain("reading this X post");
+
+    const searchTimeout = await $.tool.call({ tool: SEARCH, query: "Ravn" });
+    expect(searchTimeout.deny).toContain("timed out after 90s");
+    expect(searchTimeout.deny).toContain("searching X");
+
+    mode = "unsigned";
+    const unsigned = await $.tool.call({ tool: SEARCH, query: "Ravn" });
+    expect(unsigned.deny).toContain("not signed in");
+    expect(unsigned.deny).toContain("Not signed in.");
+    expect(unsigned.deny).toContain(
+      `GROK_HOME="${HOME}" grok login --device-auth`,
+    );
+
+    mode = "grok-error";
+    const grokError = await $.tool.call({ tool: SEARCH, query: "Ravn" });
+    expect(grokError.deny).toContain("Rate limit exceeded for your plan.");
+
+    mode = "stderr-error";
+    const stderrError = await $.tool.call({ tool: SEARCH, query: "Ravn" });
+    expect(stderrError.deny).toContain("TLS handshake failed");
+
+    mode = "enoent";
+    const missing = await $.tool.call({ tool: SEARCH, query: "Ravn" });
+    expect(missing.deny).toContain("installed and on PATH");
+  },
+);
+
+test("defaults to ~/.grok-x-reader when signed in and rejects unsigned empty auth.json", async ($, on) => {
+  let authBody = JSON.stringify({ access_token: "tok" });
+
+  on("env.get", async (_$, event) => ({
+    value: event.name === "HOME" ? "/Users/tester" : undefined,
+  }));
+  on("fs.exists", async (_$, event) => ({
+    value: event.path === "/Users/tester/.grok-x-reader/auth.json",
+  }));
+  on("fs.read", async () => ({ value: authBody }));
+  on("process.run", async (_$, event) => {
+    expect(event.init?.cwd).toBe("/Users/tester/.grok-x-reader");
+    expect(event.init?.env?.GROK_HOME).toBe("/Users/tester/.grok-x-reader");
+
+    return reply("x_keyword_search", "{}", `Summary. ${POST}`);
+  });
+
+  const ok = await $.tool.call({ tool: SEARCH, query: "Ravn" });
+  expect(ok.result).toContain("Grok-generated summary");
+
+  authBody = "{}";
+  const unsigned = await $.tool.call({ tool: SEARCH, query: "Ravn" });
+  expect(unsigned.deny).toContain("grok login --device-auth");
+});
+
+test(
+  "reports setup status from /x-reader-check",
+  { options: { grok_home: HOME } },
+  async ($, on) => {
+    const toasts: string[] = [];
+    let stdout = "You are logged in with grok.com.\n";
+
+    on("ui.toast", async (_$, event) => {
+      toasts.push(event.text);
+
+      return { value: undefined };
+    });
+    on("process.run", async (_$, event) => {
+      expect(event.argv).toEqual(["grok", "--no-auto-update", "models"]);
+
+      return {
+        value: {
+          exitCode: 0,
+          stdout,
+          stderr: "",
+          isStdoutTruncated: false,
+          isStderrTruncated: false,
+        },
+      };
+    });
+
+    await $.command.run({ command: "x-reader-check", args: "" });
+    expect(toasts.at(-1)).toContain(`X Reader is ready (${HOME}).`);
+
+    stdout = "You are using XAI_API_KEY.\n";
+    await $.command.run({ command: "x-reader-check", args: "" });
+    expect(toasts.at(-1)).toContain("not signed in");
+    expect(toasts.at(-1)).toContain(
+      `GROK_HOME="${HOME}" grok login --device-auth`,
+    );
+  },
+);
+
+test(
+  "retries once when a post read ends without calling x_thread_fetch",
+  { options: { grok_home: HOME } },
+  async ($, on) => {
+    let attempts = 0;
+
+    on("process.run", async () => {
+      attempts++;
+
+      if (attempts === 1) {
+        return {
+          value: {
+            exitCode: 0,
+            stdout: [
+              { type: "text", data: '{"availability":"unavailable"}' },
+              { type: "end", stopReason: "end_turn" },
+            ]
+              .map((m) => JSON.stringify(m))
+              .join("\n"),
+            stderr: "",
+            isStdoutTruncated: false,
+            isStderrTruncated: false,
+          },
+        };
+      }
+
+      return reply(
+        "x_thread_fetch",
+        '{"post_id":"20"}',
+        JSON.stringify({
+          availability: "available",
+          url: POST,
+          text: "Recovered on retry.",
+          author: "Jack (@jack)",
+          publishedAt: "2006-03-21T20:50:14Z",
+          mediaLinks: [],
+          quotedPost: "",
+          metrics: "",
+          threadContext: "",
+          limitations: "",
+        }),
+      );
+    });
+
+    const outcome = await $.tool.call({ tool: READ, url: POST });
+    expect(attempts).toBe(2);
+    expect(outcome.result).toContain("Recovered on retry.");
   },
 );
