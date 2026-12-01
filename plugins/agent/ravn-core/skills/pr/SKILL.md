@@ -42,7 +42,7 @@ Keep the blank lines around `<summary>` and before `</details>`: GitHub renders 
 
 ## Sections
 
-Skip all preambles and keep prose brief. Use the user's domain language from `GLOSSARY.md`.
+Skip all preambles and keep prose brief. Use the domain names from the codebase.
 
 ### Opener
 

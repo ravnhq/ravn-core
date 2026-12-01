@@ -4,8 +4,9 @@ version: 2
 scanner_version: 2.12.0
 rules: []
 fingerprints:
-- hash: sha256:19afdb751b9fd4c8fe843a0ca033b889fb720e35bc5a45b81975fd382bfc7f22
-  rule_id: MP1
-  file: SKILL.md
-  reason: Advice on wording skill instructions; 'change default behavior' describes
-    a model's defaults, not persistent context injection
+  - hash: >-
+      sha256:dfc8862162e160a5440941f273a093a3496885c6a8e157e8826b9e423878c9c5
+    rule_id: MP1
+    file: SKILL.md
+    reason: Advice on wording skill instructions; 'change default behavior' describes
+      a model's defaults, not persistent context injection
