@@ -40,6 +40,8 @@ If the change adds a module or reshapes an interface, use the `codebase-design` 
 
 Apply these principles when their conditions hold:
 
+- When the new requirement strains the existing design, use [Redesign From First Principles](../principle-redesign-from-first-principles/SKILL.md).
+- When evolving or refactoring an existing area, sequence removal first with [Subtract Before You Add](../principle-subtract-before-you-add/SKILL.md).
 - For types or function signatures in a statically typed language, read [Type System Discipline](../codebase-design/references/type-system-discipline.md), and in TypeScript also use [TypeScript Best Practices](../typescript-best-practices/SKILL.md).
 - For validation, error handling, or framework adapters, read [Boundary Discipline](../codebase-design/references/boundary-discipline.md) and use [Fix Root Causes](../principle-fix-root-causes/SKILL.md).
 - For mutating commands, lifecycle steps, or loops that retries or interruptions can repeat, use [Make Operations Idempotent](../principle-make-operations-idempotent/SKILL.md).

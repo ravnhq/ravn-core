@@ -32,8 +32,8 @@ A few edge cases leave a sketch standing, and complexity in the data is not comp
 When you scrap, name the signal you saw, then:
 
 1. Trace what has been built.
-2. Re-sketch as if the new constraints had been day-one assumptions, fixing the shape that produced the workaround, per [Fix Root Causes](../principle-fix-root-causes/SKILL.md).
-3. Subtract first: the new sketch is smaller than the old one before it grows.
+2. Re-sketch as if the new constraints had been day-one assumptions with [Redesign From First Principles](../principle-redesign-from-first-principles/SKILL.md), fixing the shape that produced the workaround per [Fix Root Causes](../principle-fix-root-causes/SKILL.md).
+3. Apply [Subtract Before You Add](../principle-subtract-before-you-add/SKILL.md): the new sketch is smaller than the old one before it grows.
 4. Return to step 1.
 
 ## Red flags

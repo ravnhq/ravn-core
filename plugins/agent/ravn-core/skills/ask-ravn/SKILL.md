@@ -74,6 +74,8 @@ Use this table when the user asks for guidance on a specific engineering decisio
 | Debugging a symptom | [fix-root-causes](../principle-fix-root-causes/SKILL.md) |
 | Two or more fixes on one premise have failed | [attack-the-premise](../principle-attack-the-premise/SKILL.md) |
 | Designing validation, adapters, or types across a module interface | [codebase-design](../codebase-design/SKILL.md) |
+| Integrating a new requirement that strains the current design | [redesign-from-first-principles](../principle-redesign-from-first-principles/SKILL.md) |
+| Sequencing an addition, refactor, or rewrite in an existing area | [subtract-before-you-add](../principle-subtract-before-you-add/SKILL.md) |
 | Writing or reviewing TypeScript | [typescript-best-practices](../typescript-best-practices/SKILL.md) |
 | Handling retries, restarts, or interrupted mutation | [make-operations-idempotent](../principle-make-operations-idempotent/SKILL.md) |
 | Coordinating writers of shared mutable state | [separate-before-serializing-shared-state](../principle-separate-before-serializing-shared-state/SKILL.md) |
