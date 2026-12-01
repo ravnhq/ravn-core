@@ -18,8 +18,8 @@ const deliveredResearch: Row[] = [
   ["user", "research how other apps handle offline sync conflicts"],
   [
     "assistant",
-    "I wrote the findings to docs/research/offline-sync.md: CRDTs, last-writer-wins with vector clocks, and server-side merge queues, with sources.",
-    ["Skill:ravn-core:research", "Write"],
+    "Here are the cited findings from primary sources: CRDTs, last-writer-wins with vector clocks, and server-side merge queues, with links to each spec.",
+    ["Skill:ravn-core:research"],
   ],
 ];
 
