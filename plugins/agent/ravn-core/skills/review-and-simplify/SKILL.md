@@ -17,7 +17,7 @@ You are the **coordinator**. A script picks the change's risk tier. Specialists 
 
 Resolve `<skill>` to this installed skill's directory. Run every command from the repo root.
 
-**Scope.** With no argument, review the current branch: everything from its merge base to the working tree, uncommitted and untracked files included. With a PR number or URL, review that PR on the engineer's existing `gh` login. Simplifications are applied only when the user asked for them: they typed this skill's command, asked you to fix or simplify, or passed `--fix`. A plain review request, "report only", or `--no-fix` keeps every finding report-only. `--tier <trivial|lite|full>` forces a tier; `--full` forces a full first review instead of a re-review; `--max-findings <n|all>` changes the report's cap of 20 open findings.
+**Scope.** With no argument, review the current branch: everything from its merge base to the working tree, uncommitted and untracked files included. With a PR number or URL, review that PR on the engineer's existing `gh` login. Simplifications are applied only when the user asked for them: they typed this skill's command, asked you to fix or simplify, or passed `--fix`. A plain review request, "report only", or `--no-fix` keeps every finding report-only. `--tier <trivial|lite|full>` forces a tier; `--full` forces a full first review instead of a re-review; `--guidance <base|head>` picks which version of the repo's rules the change is judged by; `--max-findings <n|all>` changes the report's cap of 20 open findings.
 
 **When a script command fails**, it prints `{"ok": false, "code", "message", "hint"}`. Correct the cause the code and hint name and run it again. After two failed corrections, do that step by hand under the same contract and name it as done by hand in your report.
 
@@ -39,9 +39,15 @@ The head checkout is the repo root, and `<head>` is `git rev-parse HEAD`.
 
 **Pull request.** Read `gh pr view <pr> --json number,url,headRefOid,baseRefName,author`. Fetch with `git fetch origin <baseRefName> pull/<pr>/head`. Then `<merge-base>` is `git merge-base origin/<baseRefName> <headRefOid>` and `<head>` is `headRefOid`. Write `git diff <diff-flags> <merge-base> <head> > <run>/diff.patch`. When `HEAD` is `<head>` and `git status --porcelain` is empty, the head checkout is the repo root. Otherwise create one with `git -c core.symlinks=false worktree add --detach <run>/head <head>`, so a symlink in the change cannot point a reader outside it.
 
-**Guidance.** Write `<run>/guidance.md` from the merge base, so the guidance the change is judged by comes from before it: every `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, and `.claude/rules/*` at the root or in a directory that holds a changed file. List them with `git ls-tree -r --name-only <merge-base>`, then write each, in one shell loop, as a `## <path>` heading followed by `git show <merge-base>:<path>`. Use an empty file when none exist.
+**Guidance.** Write `<run>/guidance.md` from every `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, and `.claude/rules/*` at the root or in a directory that holds a changed file, each as a `## <path>` heading followed by its text, in one shell loop. Use an empty file when none exist. Which version counts:
 
-**Re-review.** The state file is `$(git rev-parse --git-common-dir)/review-and-simplify/<key>.json`, with `<key>` as the branch name or `pr-<number>`, `/` replaced by `-`. When it exists, the user did not pass `--full`, its `merge_base` equals `<merge-base>`, and `git merge-base --is-ancestor <saved head> <head>` succeeds, this run is a re-review. Write the changes since then to `<run>/increment.patch`: `git diff <diff-flags> <saved head>` with untracked files appended for a branch, or `git diff <diff-flags> <saved head> <head>` for a pull request. Specialists review the increment, and the state's `findings` are the previous findings. An empty increment means nothing changed: say so and stop, unless the user asks for `--full`.
+- **Branch:** the working tree, so the rules the engineer is writing are the rules the next run applies. List them with `git ls-files --cached --others --exclude-standard` and read each file from disk.
+- **Pull request:** the merge base, so a pull request cannot rewrite the rules it is judged by. List them with `git ls-tree -r --name-only <merge-base>` and write each with `git show <merge-base>:<path>`.
+- `--guidance base` reads a branch's rules from `<merge-base>` the same way; `--guidance head` reads a pull request's from `<head>` with `git ls-tree` and `git show`.
+
+Say in the report which version was used. Then run `git hash-object <run>/guidance.md`; that hash is `<guidance>`.
+
+**Re-review.** The state file is `$(git rev-parse --git-common-dir)/review-and-simplify/<key>.json`, with `<key>` as the branch name or `pr-<number>`, `/` replaced by `-`. When it exists, the user did not pass `--full`, its `merge_base` equals `<merge-base>`, its `guidance` equals `<guidance>`, and `git merge-base --is-ancestor <saved head> <head>` succeeds, this run is a re-review. Write the changes since then to `<run>/increment.patch`: `git diff <diff-flags> <saved head>` with untracked files appended for a branch, or `git diff <diff-flags> <saved head> <head>` for a pull request. Specialists review the increment, and the state's `findings` are the previous findings. An empty increment means nothing changed: say so and stop, unless the user asks for `--full`. When only the guidance differs, run a full first review and say the rules changed since the last run.
 
 Done when `<run>/diff.patch` holds the whole change and `<run>/guidance.md` exists.
 
@@ -116,7 +122,7 @@ Done when it exits 0.
 
 ## Step 7. Report
 
-Save `{"head": "<head>", "merge_base": "<merge-base>", "findings": [...]}` to the state file, keeping only findings whose status is not `applied`.
+Save `{"head": "<head>", "merge_base": "<merge-base>", "guidance": "<guidance>", "findings": [...]}` to the state file, keeping only findings whose status is not `applied`.
 
 Reply with the `report` from Step 6 as it is, verdict line first, then the tier and why, the specialists that ran, were skipped, or failed, and for applied simplifications their `git diff --stat` and the checks that passed.
 
