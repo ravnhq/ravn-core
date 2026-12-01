@@ -16,18 +16,26 @@ runs Claude Code. In Claude Code, run:
 /plugin install x-reader@ravn
 ```
 
-Sign in with OAuth under a separate Grok home:
+Sign in under a dedicated Grok home with the device-code flow:
 
 ```sh
-GROK_HOME="$HOME/.grok-x-reader" grok login --oauth
+GROK_HOME="$HOME/.grok-x-reader" grok login --device-auth
 ```
 
-Use `--device-auth` instead on a remote machine without a browser. Set
-**Signed-in Grok CLI home** under **/plugin → Installed → x-reader →
-Configure options** to that directory's absolute path. For CLI and headless
-sessions, you can set `RAVN_X_READER_GROK_HOME` before launching Claude Code.
-Grok stores and refreshes its own credentials. Keep the dedicated home free
-of project instructions, plugins, and extra tools.
+Device-code login prints a URL and code to confirm in your browser and polls
+xAI directly, without a loopback redirect on `127.0.0.1`. Use it on both local
+desktops and remote or headless machines (browser `--oauth` redirects to
+`127.0.0.1` and can stall if your browser blocks local-network callbacks).
+
+Once `~/.grok-x-reader` is signed in, X Reader picks it up automatically. To use
+a different path, set **Signed-in Grok CLI home** under **/plugin → Installed →
+x-reader → Configure options** to that directory's absolute path, or set
+`RAVN_X_READER_GROK_HOME` before launching Claude Code. Run `/x-reader-check`
+in an interactive session to verify that `grok` is on PATH and signed in.
+
+Grok stores and refreshes its own credentials. X Reader runs Grok with global
+Claude, Cursor, and user skills, plugins, and local tools disabled. Keep the
+dedicated home free of extra project instructions and tools.
 
 ## Data and cost
 
