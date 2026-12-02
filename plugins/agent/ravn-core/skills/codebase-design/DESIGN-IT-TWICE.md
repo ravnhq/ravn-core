@@ -23,7 +23,7 @@ Spawn 3+ sub-agents in parallel, each producing a **radically different** interf
 - Agent 3: "Optimise for the most common caller: make the default case trivial."
 - Agent 4 (if applicable): "Design around ports & adapters for cross-seam dependencies."
 
-Include the [SKILL.md](SKILL.md) vocabulary and the codebase's domain names in each brief. Each sub-agent returns:
+Include the [SKILL.md](SKILL.md) vocabulary and GLOSSARY.md vocabulary in each brief. Each sub-agent returns:
 
 1. Interface: types, methods, params, invariants, ordering, error modes
 2. Usage example for callers

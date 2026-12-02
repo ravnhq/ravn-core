@@ -16,7 +16,7 @@ Every line in an always-loaded document (`AGENTS.md`, a skill `description`) pay
 
 - **Always-loaded**: include only what nearly every task needs, plus pointers to conditional material.
 - **Behind a pointer (progressive disclosure)**: move branch-specific rules, workflows, and bulky reference into separate files loaded only when relevant.
-- **Leave in the code**: do not restate what the agent can read from source, types, `package.json`, config files, directory layout, or `--help` unless lookup is expensive. Keep change rationale in commit messages and PRs rather than prose docs; write down only unwritten operational conventions and non-obvious gotchas the code cannot express.
+- **Leave in the repo**: do not restate what the agent can read from `package.json`, config files, directory layout, or `--help` unless lookup is expensive. Document what the repo cannot confess: unwritten conventions, rationale behind choices, and non-obvious gotchas.
 
 ## 2. Write sharp pointers
 

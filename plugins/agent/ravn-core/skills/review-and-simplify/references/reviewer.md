@@ -64,7 +64,7 @@ Find correctness defects: wrong results, broken edge cases, error paths that los
 
 ### documentation
 
-Check for existing documentation the change makes wrong: README and docs pages, code-adjacent prose, configuration comments, help text, error messages, and changelog entries that now misstate the supported API, behavior, configuration, or safety constraints. When an existing doc describes a surface this change alters, flag the stale doc (recommend updating or deleting it; never ask to add new standalone docs or ADRs). Leave out cosmetic wording, headings, and typos that do not mislead.
+Check every changed file for documentation the change makes wrong: README and docs pages, code-adjacent prose, configuration comments, help text, error messages, and changelog entries that now misstate the supported API, behavior, configuration, or safety constraints. Also flag a user-visible change in behavior, configuration, or interface that leaves the documentation describing it unchanged. Leave out cosmetic wording, headings, and typos that do not mislead.
 
 ### release
 
@@ -76,13 +76,13 @@ Enforce the rules in `guidance.md`. Check the change against each rule that appl
 
 ### agents_md
 
-Judge whether the repository's agent instructions are still true after the change: `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, and `.claude/rules`, at the root and in nested directories. Leave code that breaks those instructions to `engineering_standards`. Decide whether the change makes an existing instruction false or adds an undocumented repo-level command or gate:
+Judge whether the repository's agent instructions are still true after the change: `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, and `.claude/rules`, at the root and in nested directories. Leave code that breaks those instructions to `engineering_standards`. Decide whether the change needs an instruction update:
 
 - High materiality: a package manager, test framework, or build tool change; a major directory restructure; a new required environment variable; a CI or deploy workflow change.
-- Medium materiality: new lint rules or build gates that agents must run or honor.
-- Low materiality: code, library, API client, or state management changes that the source and types already express, bug fixes, features that follow existing patterns, and styling changes.
+- Medium materiality: a major dependency bump, new lint rules, an API client change, or a state management change.
+- Low materiality: bug fixes, features that follow existing patterns, minor dependency updates, and styling changes.
 
-Report a missing update only at high or medium materiality, or when an existing instruction line became false, as a `suggestion` that names the instruction file and the line to update or delete. When the change edits an instruction file, flag generic filler, architecture prose already visible in code, files over 200 lines, and tool names without a runnable command.
+Report a missing update only at high or medium materiality, as a `suggestion` that names the instruction file and the sentence to add or change. When the change edits an instruction file, flag generic filler, files over 200 lines, and tool names without a runnable command.
 
 ### simplify
 

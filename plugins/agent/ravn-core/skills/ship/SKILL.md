@@ -30,7 +30,7 @@ Use the `grilling` skill on the goal and everything you assumed while gathering 
 
 ## Step 4. Settle the terms
 
-If the change introduces a domain term, or the user and the code name one thing differently, use the `domain-modeling` skill to settle the name in code.
+If the change introduces a domain term, or the user and the code name one thing differently, use the `domain-modeling` skill to settle the term and record any decision worth an ADR.
 
 If the change introduces stateful logic or repeated shape assumptions, use `domain-modeling`'s [Model the Domain](../domain-modeling/MODEL-THE-DOMAIN.md) guidance to choose the representation.
 
@@ -64,7 +64,7 @@ Write a short plan with these sections, dropping any that are empty:
 
 For multi-step work or stacked delivery, use [Sequence Verifiable Units](SEQUENCE-VERIFIABLE-UNITS.md). Pair each principle's decision with a verification check in Steps.
 
-Show the plan in your reply. Keep plans out of the repository; write one to a file only if the user explicitly asks, and otherwise carry decisions forward in the reply, commit messages, or PR body.
+Show the plan in your reply. Write it to a file only when the user asks, or when the work will span sessions; then put it where the repo keeps its docs and report the path.
 
 ## Step 7. Confirm the plan
 
