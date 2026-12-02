@@ -36,29 +36,200 @@ function reply(name: string, input: string, output: string) {
   };
 }
 
-test("registers both tools and tells users how to sign in when setup is missing", async ($, on) => {
+const CHECK = {
+  command: "x-reader-check",
+  args: "",
+  origin: { kind: "composer" as const },
+  presentation: { layout: "main" as const, isFullscreen: false, columns: 80 },
+};
+
+const SYNDICATION = "https://cdn.syndication.twimg.com/tweet-result";
+
+function response(status: number, text: string, type = "application/json") {
+  return {
+    value: {
+      status,
+      ok: status >= 200 && status < 300,
+      headers: { "content-type": type },
+      text,
+    },
+  };
+}
+
+// The post as X's public embed endpoint returns it, trimmed to used fields.
+const JACK = JSON.stringify({
+  __typename: "Tweet",
+  id_str: "20",
+  text: "just setting up my twttr https://t.co/abc",
+  created_at: "2006-03-21T20:50:14.000Z",
+  favorite_count: 300000,
+  conversation_count: 12,
+  user: { screen_name: "jack", name: "jack" },
+  entities: {
+    urls: [{ url: "https://t.co/abc", expanded_url: "https://example.com/a" }],
+  },
+  mediaDetails: [
+    { type: "photo", media_url_https: "https://pbs.twimg.com/media/a.jpg" },
+    { type: "photo", media_url_https: "javascript:alert(1)" },
+  ],
+});
+
+test("registers search_x only when a signed-in Grok home exists", async ($, on) => {
   const tools: string[] = [];
+  let signedIn = false;
+
   on("session.start", async (_$, event) => ({ cwd: event.cwd }));
   on("tool.register", async (_$, event) => {
     tools.push(event.name);
 
     return { value: { tool: event.name } };
   });
-  on("env.get", async () => ({ value: undefined }));
+  on("env.get", async (_$, event) => ({
+    value:
+      signedIn && event.name === "RAVN_X_READER_GROK_HOME" ? HOME : undefined,
+  }));
 
-  await $.session.start({
+  const start = {
     cwd: "/work",
     surface: "terminal",
     isInteractive: true,
-  });
+  } as const;
 
+  await $.session.start(start);
+  expect(tools).toEqual(["read_x_post", "search_x_bookmarks"]);
+
+  tools.length = 0;
+  signedIn = true;
+  await $.session.start(start);
   expect(tools).toEqual(["search_x", "read_x_post", "search_x_bookmarks"]);
+});
+
+test("search without a Grok home tells users how to sign in", async ($, on) => {
+  on("env.get", async () => ({ value: undefined }));
 
   const outcome = await $.tool.call({ tool: SEARCH, query: "Ravn" });
 
   expect(outcome.deny).toContain('GROK_HOME="$HOME/.grok-x-reader"');
   expect(outcome.deny).toContain("grok login --device-auth");
-  expect(outcome.deny).toContain("RAVN_X_READER_GROK_HOME");
+});
+
+test("reads a public post without Grok or a login", async ($, on) => {
+  const requested: string[] = [];
+  const programs: string[] = [];
+
+  on("env.get", async () => ({ value: undefined }));
+  on("clock.now", async () => ({ value: 0 }));
+  on("process.run", async (_$, event) => {
+    programs.push(event.argv[0] ?? "");
+
+    return { deny: "unexpected process" };
+  });
+  on("http.fetch", async (_$, event) => {
+    requested.push(event.url);
+
+    if (event.url.startsWith(`${SYNDICATION}?id=20&`))
+      return response(200, JACK);
+
+    if (event.url === "https://x.com/jack/status/20") {
+      return response(
+        200,
+        '<script>{\\"rest_id\\":\\"20\\"}</script>',
+        "text/html",
+      );
+    }
+
+    return response(404, "{}");
+  });
+
+  const found = await $.tool.call({
+    tool: READ,
+    url: "https://twitter.com/i/web/status/20?s=tracking-example",
+  });
+
+  expect(found.result).toContain(`Source: ${POST}`);
+  expect(found.result).toContain(
+    "just setting up my twttr https://example.com/a",
+  );
+  expect(found.result).toContain("https://pbs.twimg.com/media/a.jpg");
+  expect(found.result).not.toContain("javascript:");
+  expect(found.result).not.toContain("tracking-example");
+  expect(programs).toEqual([]);
+  expect(requested.every((url) => !url.includes("tracking-example"))).toBe(
+    true,
+  );
+});
+
+test("rejects a non-X URL before any request", async ($, on) => {
+  let requests = 0;
+
+  on("http.fetch", async () => {
+    requests++;
+
+    return response(200, JACK);
+  });
+
+  const outcome = await $.tool.call({
+    tool: READ,
+    url: "https://example.org/jack/status/20",
+  });
+
+  expect(outcome.deny).toContain("Supply a public HTTPS");
+  expect(requests).toBe(0);
+});
+
+test("falls back to the local bookmark when the public post is unavailable", async ($, on) => {
+  let bookmarked = true;
+
+  on("env.get", async (_$, event) => ({
+    value: event.name === "HOME" ? "/Users/tester" : undefined,
+  }));
+  on("fs.exists", async (_$, event) => ({
+    value: event.path === "/Users/tester/.fieldtheory/bookmarks/bookmarks.db",
+  }));
+  on("clock.now", async () => ({ value: 0 }));
+  on("http.fetch", async () => response(404, "{}"));
+  on("process.run", async (_$, event) => {
+    expect(event.argv).toEqual(["ft", "show", "20", "--json"]);
+
+    return {
+      value: {
+        exitCode: bookmarked ? 0 : 1,
+        stdout: bookmarked
+          ? JSON.stringify({
+              id: "20",
+              url: POST,
+              authorHandle: "jack",
+              text: "Cached locally from bookmarks.",
+            })
+          : "",
+        stderr: bookmarked ? "" : "Bookmark not found: 20",
+        isStdoutTruncated: false,
+        isStderrTruncated: false,
+      },
+    };
+  });
+
+  const cached = await $.tool.call({ tool: READ, url: POST });
+  expect(cached.result).toContain("Cached locally from bookmarks.");
+
+  bookmarked = false;
+  const missing = await $.tool.call({ tool: READ, url: POST });
+  expect(missing.deny).toContain("unavailable");
+});
+
+test("/x-reader-check reports search as off without a Grok home", async ($, on) => {
+  const toasts: string[] = [];
+
+  on("env.get", async () => ({ value: undefined }));
+  on("ui.toast", async (_$, event) => {
+    toasts.push(event.text);
+
+    return { value: undefined };
+  });
+
+  await $.command.run(CHECK);
+  expect(toasts.at(-1)).toContain("X search is off");
+  expect(toasts.at(-1)).toContain("grok login --device-auth");
 });
 
 test(
@@ -96,139 +267,8 @@ test(
   },
 );
 
-test("returns the complete available rendition after the matching thread fetch", async ($, on) => {
-  let reportedId = "20";
-
-  let returnedUrl = POST;
-
-  const body =
-    "First line.\n\nSecond line with a link https://example.com/path 🎉";
-
-  on("env.get", async (_$, event) => ({
-    value: event.name === "RAVN_X_READER_GROK_HOME" ? HOME : undefined,
-  }));
-
-  on("process.run", async (_$, event) => {
-    expect(event.argv).toContain("--json-schema");
-    expect(event.argv.at(-1)).toContain("x_thread_fetch with post_id 20");
-    expect(event.argv.at(-1)).not.toContain("tracking-example");
-
-    return reply(
-      "x_thread_fetch",
-      JSON.stringify({ post_id: reportedId }),
-      JSON.stringify({
-        availability: "available",
-        url: returnedUrl,
-        text: body,
-        author: "Jack (@jack)",
-        publishedAt: "2006-03-21T20:50:14Z",
-        mediaLinks: ["https://pbs.twimg.com/media/example.jpg"],
-        quotedPost: "Comment on the cited post.",
-        metrics: "1 like",
-        threadContext: `Parent post at ${POST}`,
-        limitations: "",
-      }),
-    );
-  });
-
-  const found = await $.tool.call({
-    tool: READ,
-    url: "https://twitter.com/i/web/status/20?s=tracking-example",
-  });
-
-  expect(found.result).toContain("Public X post rendered by Grok");
-  expect(found.result).toContain(`Source: ${POST}`);
-  expect(found.result).toContain("Author: Jack (@jack)");
-  expect(found.result).toContain("Posted: 2006-03-21T20:50:14Z");
-  expect(found.result).toContain(`## Post text\n\n${body}`);
-  expect(found.result).toContain(
-    "## Quoted post\n\nComment on the cited post.",
-  );
-  expect(found.result).toContain(
-    "## Media\n\n- https://pbs.twimg.com/media/example.jpg",
-  );
-  expect(found.result).toContain("## Engagement\n\n1 like");
-  expect(found.result).toContain("## Thread context");
-  expect(found.result).not.toContain("Preamble before hosted fetch.");
-
-  reportedId = "21";
-
-  const wrongFetch = await $.tool.call({ tool: READ, url: POST });
-
-  expect(wrongFetch.deny).toContain("did not return a sourced X result");
-
-  reportedId = "20";
-  returnedUrl = "https://x.com/jack/status/21";
-
-  const wrongSource = await $.tool.call({ tool: READ, url: POST });
-
-  expect(wrongSource.deny).toContain("did not return a sourced X result");
-});
-
 test(
-  "labels partial results and refuses an unavailable post",
-  { options: { grok_home: HOME } },
-  async ($, on) => {
-    let availability = "partial";
-
-    on("process.run", async () =>
-      reply(
-        "x_thread_fetch",
-        '{"post_id":"20"}',
-        JSON.stringify({
-          availability,
-          url: POST,
-          text: "Start of a longer post",
-          mediaLinks: ["javascript:alert(1)"],
-          limitations: "The provider returned a shortened body.",
-        }),
-      ),
-    );
-
-    const partial = await $.tool.call({ tool: READ, url: POST });
-
-    expect(partial.result).toContain(
-      "Public X post rendered by Grok (partial)",
-    );
-    expect(partial.result).toContain("Author: Unavailable");
-    expect(partial.result).toContain(
-      "## Limitations\n\nThe provider returned a shortened body.",
-    );
-    expect(partial.result).not.toContain("javascript:");
-
-    availability = "unavailable";
-
-    const unavailable = await $.tool.call({ tool: READ, url: POST });
-
-    expect(unavailable.deny).toContain(
-      "Grok did not return this public X post.",
-    );
-  },
-);
-
-test(
-  "rejects a non-X URL before invoking Grok",
-  { options: { grok_home: HOME } },
-  async ($, on) => {
-    let requests = 0;
-    on("process.run", async () => {
-      requests++;
-
-      return reply("x_thread_fetch", "{}", POST);
-    });
-
-    const outcome = await $.tool.call({
-      tool: READ,
-      url: "https://example.org/jack/status/20",
-    });
-
-    expect(outcome.deny).toContain("Supply a public HTTPS");
-    expect(requests).toBe(0);
-  },
-);
-
-test(
-  "reports distinct messages for timeout, not signed in, and Grok errors",
+  "reports distinct search messages for timeout, not signed in, and Grok errors",
   { options: { grok_home: HOME } },
   async ($, on) => {
     let mode:
@@ -289,10 +329,6 @@ test(
         },
       };
     });
-
-    const readTimeout = await $.tool.call({ tool: READ, url: POST });
-    expect(readTimeout.deny).toContain("timed out after 120s");
-    expect(readTimeout.deny).toContain("reading this X post");
 
     const searchTimeout = await $.tool.call({ tool: SEARCH, query: "Ravn" });
     expect(searchTimeout.deny).toContain("timed out after 90s");
@@ -371,11 +407,11 @@ test(
       };
     });
 
-    await $.command.run({ command: "x-reader-check", args: "" });
-    expect(toasts.at(-1)).toContain(`X Reader is ready (${HOME}).`);
+    await $.command.run(CHECK);
+    expect(toasts.at(-1)).toContain(`X search is ready (${HOME}).`);
 
     stdout = "You are using XAI_API_KEY.\n";
-    await $.command.run({ command: "x-reader-check", args: "" });
+    await $.command.run(CHECK);
     expect(toasts.at(-1)).toContain("not signed in");
     expect(toasts.at(-1)).toContain(
       `GROK_HOME="${HOME}" grok login --device-auth`,
@@ -384,7 +420,7 @@ test(
 );
 
 test(
-  "retries once when a post read ends without calling x_thread_fetch",
+  "retries a search once when Grok ends without calling an X tool",
   { options: { grok_home: HOME } },
   async ($, on) => {
     let attempts = 0;
@@ -397,7 +433,7 @@ test(
           value: {
             exitCode: 0,
             stdout: [
-              { type: "text", data: '{"availability":"unavailable"}' },
+              { type: "text", data: "No X tool was called." },
               { type: "end", stopReason: "end_turn" },
             ]
               .map((m) => JSON.stringify(m))
@@ -409,25 +445,10 @@ test(
         };
       }
 
-      return reply(
-        "x_thread_fetch",
-        '{"post_id":"20"}',
-        JSON.stringify({
-          availability: "available",
-          url: POST,
-          text: "Recovered on retry.",
-          author: "Jack (@jack)",
-          publishedAt: "2006-03-21T20:50:14Z",
-          mediaLinks: [],
-          quotedPost: "",
-          metrics: "",
-          threadContext: "",
-          limitations: "",
-        }),
-      );
+      return reply("x_keyword_search", "{}", `Recovered on retry. ${POST}`);
     });
 
-    const outcome = await $.tool.call({ tool: READ, url: POST });
+    const outcome = await $.tool.call({ tool: SEARCH, query: "Ravn" });
     expect(attempts).toBe(2);
     expect(outcome.result).toContain("Recovered on retry.");
   },
@@ -546,85 +567,6 @@ test("returns setup hint when ft CLI is missing or has no bookmarks", async ($, 
 });
 
 test(
-  "read_x_post uses local Field Theory bookmark cache before falling back to Grok",
-  { options: { grok_home: HOME } },
-  async ($, on) => {
-    let hitLocal = true;
-    const programs: string[] = [];
-
-    on("env.get", async (_$, event) => ({
-      value: event.name === "HOME" ? "/Users/tester" : undefined,
-    }));
-    on("fs.exists", async (_$, event) => ({
-      value: event.path === "/Users/tester/.fieldtheory/bookmarks/bookmarks.db",
-    }));
-    on("process.run", async (_$, event) => {
-      programs.push(event.argv[0] ?? "");
-
-      if (event.argv[0] === "ft") {
-        if (hitLocal) {
-          return {
-            value: {
-              exitCode: 0,
-              stdout: JSON.stringify({
-                id: "20",
-                url: POST,
-                authorName: "Jack",
-                authorHandle: "jack",
-                postedAt: "2006-03-21T20:50:14Z",
-                text: "Cached locally from bookmarks.",
-              }),
-              stderr: "",
-              isStdoutTruncated: false,
-              isStderrTruncated: false,
-            },
-          };
-        }
-
-        return {
-          value: {
-            exitCode: 1,
-            stdout: "",
-            stderr: "Bookmark not found: 20",
-            isStdoutTruncated: false,
-            isStderrTruncated: false,
-          },
-        };
-      }
-
-      return reply(
-        "x_thread_fetch",
-        '{"post_id":"20"}',
-        JSON.stringify({
-          availability: "available",
-          url: POST,
-          text: "Fetched via Grok.",
-          author: "Jack (@jack)",
-          publishedAt: "2006-03-21T20:50:14Z",
-          mediaLinks: [],
-          quotedPost: "",
-          metrics: "",
-          threadContext: "",
-          limitations: "",
-        }),
-      );
-    });
-
-    const cached = await $.tool.call({ tool: READ, url: POST });
-    expect(cached.result).toContain(
-      "Local X bookmark (cached by Field Theory)",
-    );
-    expect(cached.result).toContain("Cached locally from bookmarks.");
-    expect(programs).toEqual(["ft"]);
-
-    hitLocal = false;
-    const fallback = await $.tool.call({ tool: READ, url: POST });
-    expect(fallback.result).toContain("Fetched via Grok.");
-    expect(programs).toEqual(["ft", "ft", "grok"]);
-  },
-);
-
-test(
   "includes synced bookmark count in /x-reader-check when local cache exists",
   { options: { grok_home: HOME } },
   async ($, on) => {
@@ -665,8 +607,8 @@ test(
       };
     });
 
-    await $.command.run({ command: "x-reader-check", args: "" });
-    expect(toasts.at(-1)).toContain(`X Reader is ready (${HOME}).`);
+    await $.command.run(CHECK);
+    expect(toasts.at(-1)).toContain(`X search is ready (${HOME}).`);
     expect(toasts.at(-1)).toContain("Local bookmarks: 42 synced.");
   },
 );

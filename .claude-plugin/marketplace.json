@@ -81,15 +81,23 @@
     },
     {
       "name": "x-reader",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "license": "MIT",
-      "description": "Search public X posts and read full posts using your Grok CLI login.",
+      "description": "Read public X posts and threads without a login, search your synced X bookmarks, and optionally search X through your Grok CLI login.",
       "author": {
         "name": "Ravn AI Enablement Team"
       },
       "homepage": "https://github.com/ravnhq/ravn-core",
       "repository": "https://github.com/ravnhq/ravn-core",
-      "keywords": ["search", "grok", "mod", "claude-code"],
+      "keywords": [
+        "x",
+        "twitter",
+        "search",
+        "grok",
+        "bookmarks",
+        "mod",
+        "claude-code"
+      ],
       "source": "./plugins/mods/x-reader",
       "category": "productivity"
     }

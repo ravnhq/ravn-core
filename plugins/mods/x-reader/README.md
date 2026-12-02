@@ -1,18 +1,53 @@
 # X Reader
 
-Ask Claude Code to search public posts on X, read a specific post from
-its URL, or search your own locally synced X bookmarks. Public search and
-post reads use your [official Grok CLI](https://docs.grok.com/build/overview)
-login. Search returns a summary with links. A post read returns Grok's
-rendition of the full available text with its source, author, timestamp,
-and any quote, media links, or thread context Grok received.
+Ask Claude Code to read a post on X from its URL, search your own locally
+synced X bookmarks, or search public posts on X.
+
+- **Read a post** (`read_x_post`) works with no account, key, or setup. It
+  returns the post's full text, long posts and articles included, with its
+  author, time, engagement, media links, quoted posts, the author's whole
+  thread around it, and the replies X shows without a login.
+- **Search your bookmarks** (`search_x_bookmarks`) needs
+  [Field Theory CLI](https://github.com/afar1/fieldtheory-cli).
+- **Search X** (`search_x`) needs the
+  [official Grok CLI](https://docs.grok.com/build/overview), signed in.
+
+## Install
+
+Requires Claude Code 2.1.287 or later. In Claude Code, run:
+
+```text
+/plugin marketplace add ravnhq/ravn-core
+/plugin install x-reader@ravn
+```
+
+Reading posts works right away. Run `/x-reader-check` in an interactive
+session to see which optional parts are set up.
+
+## How a post is read
+
+X Reader fetches two public sources that need no login: X's embed endpoint
+(`cdn.syndication.twimg.com`), which returns one post as data, and the
+post's public page on `x.com`, which carries the rest of the thread and the
+full text of long posts and articles. It walks up to the thread's first
+post, down the author's own replies to the last one, and follows quoted
+posts. Each request sends only the post ID.
+
+Limits:
+
+- X does not document the embed endpoint and can change or retire it
+  without notice.
+- Deleted, protected, and age-restricted posts cannot be read this way. When
+  such a post is in your synced bookmarks, X Reader returns the local copy.
+- Replies are the ones X shows without a login, which is often not all of
+  them.
+- Media come back as links. X Reader does not download images or video.
+- The result lists anything it could not read, such as a page that did not
+  load or a thread cut short by the 60-second limit.
 
 ## Optional: Search your own X bookmarks
 
-Grok's hosted X tools access public posts only. To search your own X
-bookmarks with `search_x_bookmarks` (and serve bookmarked posts from local
-cache in `read_x_post`), install [Field Theory CLI](https://github.com/afar1/fieldtheory-cli)
-and sync your bookmarks locally:
+Install Field Theory CLI and sync your bookmarks locally:
 
 ```sh
 npm install -g fieldtheory
@@ -20,21 +55,16 @@ ft sync --no-media --folders
 ```
 
 To sync through the official X OAuth API instead of browser cookies, run
-`ft auth` followed by `ft sync --api --no-media`. Once `~/.fieldtheory/bookmarks/bookmarks.db`
-exists, `search_x_bookmarks` queries your local SQLite index directly without
-network calls, and `/x-reader-check` reports your synced bookmark count.
+`ft auth` followed by `ft sync --api --no-media`. Once
+`~/.fieldtheory/bookmarks/bookmarks.db` exists, `search_x_bookmarks` queries
+your local SQLite index directly without network calls, and
+`/x-reader-check` reports your synced bookmark count.
 
-## Install
+## Optional: Search X with Grok
 
-Requires Claude Code 2.1.287 or later and `grok` on PATH on the machine that
-runs Claude Code. In Claude Code, run:
-
-```text
-/plugin marketplace add ravnhq/ravn-core
-/plugin install x-reader@ravn
-```
-
-Sign in under a dedicated Grok home with the device-code flow:
+No public endpoint searches X, so `search_x` runs through your Grok CLI
+login. Install `grok` on the machine that runs Claude Code, then sign in
+under a dedicated Grok home with the device-code flow:
 
 ```sh
 GROK_HOME="$HOME/.grok-x-reader" grok login --device-auth
@@ -45,20 +75,20 @@ xAI directly, without a loopback redirect on `127.0.0.1`. Use it on both local
 desktops and remote or headless machines (browser `--oauth` redirects to
 `127.0.0.1` and can stall if your browser blocks local-network callbacks).
 
-Once `~/.grok-x-reader` is signed in, X Reader picks it up automatically. To use
-a different path, set **Signed-in Grok CLI home** under **/plugin → Installed →
-x-reader → Configure options** to that directory's absolute path, or set
-`RAVN_X_READER_GROK_HOME` before launching Claude Code. Run `/x-reader-check`
-in an interactive session to verify that `grok` is on PATH and signed in.
+Once `~/.grok-x-reader` is signed in, X Reader offers `search_x` from the next
+session on. To use a different path, set **Signed-in Grok CLI home** under
+**/plugin → Installed → x-reader → Configure options** to that directory's
+absolute path, or set `RAVN_X_READER_GROK_HOME` before launching Claude Code.
 
 Grok stores and refreshes its own credentials. X Reader runs Grok with global
 Claude, Cursor, and user skills, plugins, and local tools disabled. Keep the
-dedicated home free of extra project instructions and tools.
+dedicated home free of extra project instructions and tools. Grok receives
+the search query, returns a summary, and X Reader keeps it only when it cites
+X post links. Your Grok CLI plan and usage limits apply.
 
-## Data and cost
+## Credits
 
-Grok receives the search query or post ID. Claude sees the result and its
-source links. A post read requires a completed fetch for the requested ID and
-a matching canonical URL. Grok renders the post from the fetch. Completeness
-depends on what Grok receives and renders. The result labels reported gaps. Your Grok CLI plan and usage limits
-apply. Grok manages local session history in the configured home.
+The post reader is a TypeScript port of the `x-thread` OpenCode plugin from
+[nyanshiba/harness-bonsai](https://github.com/nyanshiba/harness-bonsai)
+(MIT), with the article support its Python port added in
+[nyanshiba/muse-tan](https://github.com/nyanshiba/muse-tan) (MIT).
