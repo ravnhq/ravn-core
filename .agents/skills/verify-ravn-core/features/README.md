@@ -56,7 +56,7 @@ Claude Code mods:
 - [Repo gates without private evals](./repo-gates.md) covers the eval-config skip reason, `evals/run.ts` stopping before it spends tokens, and the `validate` skill's eval fetch step.
 - [Dependency overrides](./dependency-overrides.md) covers the frozen install, the resolved versions of the overridden packages, and each open Dependabot alert's first patched version.
 - [Marketplace install](./marketplace-install.md) covers installing `ravn-core` from the marketplace.
-- [ship idea-to-PR workflow](./ship.md) covers `ship`, including the applicable create or maintain branch of `verification-skill` and passing CI on the final head.
+- [ship-this idea-to-PR workflow](./ship-this.md) covers `ship-this`, including the applicable create or maintain branch of `verification-skill` and passing CI on the final head.
 - [babysit merge-readiness workflow](./babysit.md) covers gate discovery, thread triage, merge-ready reporting, proof before merging, merging on request, merge-queue drops, and background watching, against a simulated GitHub.
 - [bug-fix workflow](./bug-fix.md) covers the repro, the root cause, red-then-green history on a new branch, and isolating a dirty tree in a worktree.
 - [Formal verification skill](./formal-verification.md) covers a seeded race and a rerunnable proof guide, then resyncing verification after the code changes.
@@ -66,7 +66,7 @@ Claude Code mods:
 - [Figure it out](./figure-it-out.md) covers the phase plan and done predicate written before code, the baseline captured before the first change, a committed decision trail with a keep-or-revert verdict per unit, and one validated config loader replacing three hand-rolled ones.
 - [Learn from sessions](./learn-from-sessions.md) covers evidence-backed prevention proposals, structure-first destination choices, approval boundaries, approved application, and routing across all three harnesses.
 - [TypeScript best practices](./typescript-best-practices.md) covers loading the skill unprompted for a TypeScript change, applying its rules, and staying out of other languages.
-- [Engineering principles in ship](./engineering-principles.md) covers conditional dispatch, decisions paired with checks, root-cause fixes, retry safety, write ownership, type and boundary discipline, measured-result validation, and the newly disclosed references in existing skills.
+- [Engineering principles in ship-this](./engineering-principles.md) covers conditional dispatch, decisions paired with checks, root-cause fixes, retry safety, write ownership, type and boundary discipline, measured-result validation, and the newly disclosed references in existing skills.
 - [Attack the Premise and Build the Lever](./principles-premise-lever.md) covers naming and testing the premise two failed fixes shared, reverting the refuted fixes, and doing a 30-file caller migration with a rerunnable codemod.
 - [Bad test terminator](./bad-test-terminator.md) covers the vendored plugin with its provenance record, exact matching pins, the guards block, the seven Vitest settings with a repeat run, findings settled on the request's route, and the self-check proving the renamed rules bite, in all three harnesses.
 - [Verification skill lifecycle](./verification-skill.md) covers the create and maintain modes on a real CLI.
@@ -82,4 +82,4 @@ Claude Code mods:
 
 These have no dedicated complete live recipe yet. Report them as unverified when a change touches them. Skills exercised only as a link in another recipe are not thereby fully verified.
 
-- `ravn-core` skills without a complete live recipe: `agent-readiness`, `blast-radius`, `domain-modeling`, `explain-change` (the `explain-change` feature covers only the mod's parser), `pause-safely`, `pr` beyond its use in `ship`, `principle-explain-the-number`, `principle-fix-root-causes`, `principle-make-operations-idempotent`, `principle-prove-it-works` beyond the focused engineering-principles cases, `research` beyond its use in `ship`, `session-pickup`, and `show-me-your-work`.
+- `ravn-core` skills without a complete live recipe: `agent-readiness`, `blast-radius`, `domain-modeling`, `explain-change` (the `explain-change` feature covers only the mod's parser), `pause-safely`, `pr` beyond its use in `ship-this`, `principle-explain-the-number`, `principle-fix-root-causes`, `principle-make-operations-idempotent`, `principle-prove-it-works` beyond the focused engineering-principles cases, `research` beyond its use in `ship-this`, `session-pickup`, and `show-me-your-work`.

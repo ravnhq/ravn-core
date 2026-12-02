@@ -25,7 +25,7 @@ Done when you hold a repro that is _red_: a command or recipe that shows the wro
 
 ## Step 2. Binary-search the cause
 
-List candidate hypotheses. Seed them with a trace of the affected subsystem, and with [Why](../why/SKILL.md) when the bug looks like a regression or the code looks deliberate. Each pass, pick the check that rules out the most remaining hypotheses, run it, and eliminate. When program state is unclear, add logging or instrumentation and read it as the code runs. For large logs or traces, read [Guard the Context Window](../ship/references/guard-the-context-window.md) before collecting them.
+List candidate hypotheses. Seed them with a trace of the affected subsystem, and with [Why](../why/SKILL.md) when the bug looks like a regression or the code looks deliberate. Each pass, pick the check that rules out the most remaining hypotheses, run it, and eliminate. When program state is unclear, add logging or instrumentation and read it as the code runs. For large logs or traces, read [Guard the Context Window](../ship-this/references/guard-the-context-window.md) before collecting them.
 
 When two or more fixes that share one premise have failed, use [Attack the Premise](../principle-attack-the-premise/SKILL.md) before you try another.
 
@@ -49,12 +49,12 @@ If the fix touches shared code, a data or wire format, or a public interface, us
 
 ## Step 6. Commit the history
 
-Always commit, even when the user said not to push: the failing test or check first, then the fix on top, so a reviewer can watch it go red, then green. See [Sequence Verifiable Units](../ship/SEQUENCE-VERIFIABLE-UNITS.md). Use the repo's commit convention.
+Always commit, even when the user said not to push: the failing test or check first, then the fix on top, so a reviewer can watch it go red, then green. See [Sequence Verifiable Units](../ship-this/SEQUENCE-VERIFIABLE-UNITS.md). Use the repo's commit convention.
 
 Done when `git log` on the branch shows the test commit, then the fix commit, and `git status` shows none of your changes uncommitted.
 
 ## Step 7. Deliver
 
-Push only with the user's authorization, asking when they have not given it; when they said not to push, stop here. Otherwise push, open a draft PR with a body written by the `pr` skill, and put the red and green repro output under Evidence. Deliver it with [Deliver Green CI](../ship/DELIVER-GREEN-CI.md). Never push to the default branch, force-push, or merge.
+Push only with the user's authorization, asking when they have not given it; when they said not to push, stop here. Otherwise push, open a draft PR with a body written by the `pr` skill, and put the red and green repro output under Evidence. Deliver it with [Deliver Green CI](../ship-this/DELIVER-GREEN-CI.md). Never push to the default branch, force-push, or merge.
 
 **Reply:** what was broken, the root cause and the evidence for it, the fix, and how you verified it. Paste the failing and passing repro output verbatim. Give the branch, its worktree if you made one, and its two commits, and the PR URL when you delivered. For a delivered PR, end with how to land it: the user runs [Babysit](../babysit/SKILL.md) on it, which clears later review threads and merges only when they ask.

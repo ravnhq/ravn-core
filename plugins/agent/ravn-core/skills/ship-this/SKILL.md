@@ -1,12 +1,12 @@
 ---
-name: ship
+name: ship-this
 description: Take a change from idea to a ready PR with passing CI, running research, grilling, design, verification, and the pr skill in sequence.
 disable-model-invocation: true
 metadata:
   proof: subjective
 ---
 
-# Ship
+# Ship This
 
 Take a change from a loose idea to a ready pull request with evidence that it works and passing CI on its latest commit. The clarifying in the first steps matters more than any document they produce.
 

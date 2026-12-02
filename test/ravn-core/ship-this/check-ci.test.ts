@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { inspectCI } from "../../../plugins/agent/ravn-core/skills/ship/scripts/check-ci.ts";
+import { inspectCI } from "../../../plugins/agent/ravn-core/skills/ship-this/scripts/check-ci.ts";
 
 const sha = "a".repeat(40);
 
@@ -145,7 +145,7 @@ test("the CLI executes through an installed skill directory link", () => {
     symlinkSync(
       join(
         import.meta.dirname,
-        "../../../plugins/agent/ravn-core/skills/ship/scripts",
+        "../../../plugins/agent/ravn-core/skills/ship-this/scripts",
       ),
       join(root, "linked"),
       "junction",

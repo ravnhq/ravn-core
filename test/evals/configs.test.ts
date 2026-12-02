@@ -70,7 +70,7 @@ const requiredDisclosures = [
   "codebase-design/references/type-system-discipline.md",
   "deprecate-and-migrate/references/internal-callers.md",
   "principle-build-the-lever/SKILL.md",
-  "ship/references/guard-the-context-window.md",
+  "ship-this/references/guard-the-context-window.md",
   "bad-test-terminator/references/install.md",
   "bad-test-terminator/references/prune.md",
   "statechart/references/view-model.md",

@@ -4,7 +4,7 @@ description: >-
   Design and run an auditable phase plan for ambitious, multi-part work that no
   narrower playbook fits: a falsifiable done predicate, riskiest-first units
   that are kept or reverted on measurement, and a committed decision trail.
-  For an idea that becomes one PR, use ship; to replace or remove an API that
+  For an idea that becomes one PR, use ship-this; to replace or remove an API that
   still has callers, use deprecate-and-migrate.
 disable-model-invocation: true
 license: See LICENSE.txt
@@ -16,7 +16,7 @@ metadata:
 
 When no fixed playbook fits, design one: a phase plan with a falsifiable done predicate, riskiest-first experiments, and a committed decision trail a human can audit after stepping away.
 
-If the task fits a narrower playbook — [ship](../ship/SKILL.md) (one PR from an idea), [bug-fix](../bug-fix/SKILL.md) (known bug), or [deprecate-and-migrate](../deprecate-and-migrate/SKILL.md) (replacing/removing an API with callers) — switch to it, or invoke it for any phase that fits.
+If the task fits a narrower playbook — [ship-this](../ship-this/SKILL.md) (one PR from an idea), [bug-fix](../bug-fix/SKILL.md) (known bug), or [deprecate-and-migrate](../deprecate-and-migrate/SKILL.md) (replacing/removing an API with callers) — switch to it, or invoke it for any phase that fits.
 
 Add the phases below as todos. Read linked guidance when its condition holds.
 
@@ -43,7 +43,7 @@ Add the concrete units to the todolist between Phase C and Phase D, and log each
 
 ## Phase C: Run the loop
 
-Treat each unit as an experiment: state the hypothesis, make the smallest change, measure against the predicate on the real artifact, keep if it advances, revert if not. Verify each unit before starting the next ([Sequence Verifiable Units](../ship/SEQUENCE-VERIFIABLE-UNITS.md)).
+Treat each unit as an experiment: state the hypothesis, make the smallest change, measure against the predicate on the real artifact, keep if it advances, revert if not. Verify each unit before starting the next ([Sequence Verifiable Units](../ship-this/SEQUENCE-VERIFIABLE-UNITS.md)).
 
 - Inspect the artifact directly, never a self-report. When something passes too easily, suspect the observation method first.
 - Verify delegated work against its diff and gate yourself. If a worker games the gate, reset its work and harden the contract; if the gate is wrong, fix the gate in its own change.

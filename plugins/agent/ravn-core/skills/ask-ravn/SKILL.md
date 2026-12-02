@@ -28,14 +28,14 @@ Recommend the fitting `ravn-core` skill from this map.
 
 ## Main flow: idea to ready PR
 
-For an idea that should become one ready PR, recommend [ship](../ship/SKILL.md). It owns the full sequence through a ready PR with all applicable checks passing on its current head. For a PR body alone, recommend [pr](../pr/SKILL.md).
+For an idea that should become one ready PR, recommend [ship-this](../ship-this/SKILL.md). It owns the full sequence through a ready PR with all applicable checks passing on its current head. For a PR body alone, recommend [pr](../pr/SKILL.md).
 
 ## On-ramps
 
 - **Something is broken:** [bug-fix](../bug-fix/SKILL.md) reproduces the bug, proves its cause with runtime evidence, and delivers a PR whose history shows the failure before the fix (applies [fix-root-causes](../principle-fix-root-causes/SKILL.md)).
 - **PR or stack is open and needs to land:** [babysit](../babysit/SKILL.md) discovers repo gates and clears conflicts, review threads, and failing CI; merges only when asked and after an independent verifier passes.
-- **Architecture is causing friction:** [improve-codebase-architecture](../improve-codebase-architecture/SKILL.md) surveys deepening opportunities using [codebase-design](../codebase-design/SKILL.md) vocabulary; a chosen change can enter `ship`.
-- **Ambitious work no playbook fits:** [figure-it-out](../figure-it-out/SKILL.md) designs a phase plan with a falsifiable done predicate, runs each unit as a keep-or-revert experiment, and commits a decision trail. Use after confirming `ship`, `bug-fix`, and `deprecate-and-migrate` do not fit.
+- **Architecture is causing friction:** [improve-codebase-architecture](../improve-codebase-architecture/SKILL.md) surveys deepening opportunities using [codebase-design](../codebase-design/SKILL.md) vocabulary; a chosen change can enter `ship-this`.
+- **Ambitious work no playbook fits:** [figure-it-out](../figure-it-out/SKILL.md) designs a phase plan with a falsifiable done predicate, runs each unit as a keep-or-revert experiment, and commits a decision trail. Use after confirming `ship-this`, `bug-fix`, and `deprecate-and-migrate` do not fit.
 - **Work already started:** [session-pickup](../session-pickup/SKILL.md) finds the resume point from a handoff or prior trail and continues through the fitting skill.
 
 ## Standalone work
@@ -90,6 +90,6 @@ At a natural boundary, after recording decisions and proof for the next phase:
 
 - **Continue** while current evidence still fits and the next step depends on it.
 - **Clear** when the phase is complete and the next step can start from durable artifacts alone.
-- **Compact** when the next step needs a concise summary of decisions, evidence, and open questions (for large reads before compaction, see [Guard the Context Window](../ship/references/guard-the-context-window.md)).
+- **Compact** when the next step needs a concise summary of decisions, evidence, and open questions (for large reads before compaction, see [Guard the Context Window](../ship-this/references/guard-the-context-window.md)).
 - **Pause or hand off** when asked to stop or transfer work: [pause-safely](../pause-safely/SKILL.md) writes the checkpoint; [session-pickup](../session-pickup/SKILL.md) resumes it. Automatic compaction is not a pause.
 - **Use a subagent** for a bounded, independent slice when the active skill calls for one and the harness permits it; the main thread integrates and verifies the result.

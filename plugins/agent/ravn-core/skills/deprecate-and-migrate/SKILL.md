@@ -54,7 +54,7 @@ Treat HTTP routes/aliases, queue topics, webhooks, published exports, CLI flags,
 
 ### 4. Migrate
 
-- Move callers one at a time, verifying each before the next ([Sequence Verifiable Units](../ship/SEQUENCE-VERIFIABLE-UNITS.md)). Keep public callers' own signatures and outputs unchanged.
+- Move callers one at a time, verifying each before the next ([Sequence Verifiable Units](../ship-this/SEQUENCE-VERIFIABLE-UNITS.md)). Keep public callers' own signatures and outputs unchanged.
 - Compare old and new entry points on edge inputs and report any differences in output, errors, or timing.
 - Switch reads to a new column only after backfill completes.
 - Before finishing local migration, rerun the inventory and prove the legacy entry still works. (Unmeasured outside usage keeps the deletion gate closed.)

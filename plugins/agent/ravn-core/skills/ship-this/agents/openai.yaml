@@ -1,5 +1,5 @@
 interface:
-  display_name: "Ship"
+  display_name: "Ship This"
   short_description: "Take a change from idea to an open PR"
 policy:
   allow_implicit_invocation: false

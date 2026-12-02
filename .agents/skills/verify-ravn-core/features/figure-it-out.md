@@ -12,7 +12,7 @@
 
 ## How to get to it (user POV)
 
-An engineer types the skill's invocation form and describes a change that spans several packages and fits neither `ship`, `bug-fix`, nor `deprecate-and-migrate`. The skill is user-invoked; without the invocation form it does not load.
+An engineer types the skill's invocation form and describes a change that spans several packages and fits neither `ship-this`, `bug-fix`, nor `deprecate-and-migrate`. The skill is user-invoked; without the invocation form it does not load.
 
 ## Driving it with scripts/scratch.ts
 
