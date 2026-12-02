@@ -1,14 +1,21 @@
 {
   "name": "x-reader",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "MIT",
-  "description": "Search public X posts and read full posts using your Grok CLI login.",
+  "description": "Search public X posts, read full posts via Grok CLI, and search your synced X bookmarks via Field Theory CLI.",
   "author": {
     "name": "Ravn AI Enablement Team"
   },
   "homepage": "https://github.com/ravnhq/ravn-core",
   "repository": "https://github.com/ravnhq/ravn-core",
-  "keywords": ["search", "grok", "mod", "claude-code"],
+  "keywords": [
+    "search",
+    "grok",
+    "bookmarks",
+    "fieldtheory",
+    "mod",
+    "claude-code"
+  ],
   "userConfig": {
     "grok_home": {
       "type": "string",

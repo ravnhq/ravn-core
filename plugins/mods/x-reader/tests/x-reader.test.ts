@@ -4,6 +4,8 @@ const SEARCH = "mcp__x-reader__search_x";
 
 const READ = "mcp__x-reader__read_x_post";
 
+const BOOKMARKS = "mcp__x-reader__search_x_bookmarks";
+
 const POST = "https://x.com/jack/status/20";
 
 const HOME = "/work/grok-home";
@@ -50,7 +52,7 @@ test("registers both tools and tells users how to sign in when setup is missing"
     isInteractive: true,
   });
 
-  expect(tools).toEqual(["search_x", "read_x_post"]);
+  expect(tools).toEqual(["search_x", "read_x_post", "search_x_bookmarks"]);
 
   const outcome = await $.tool.call({ tool: SEARCH, query: "Ravn" });
 
@@ -428,5 +430,243 @@ test(
     const outcome = await $.tool.call({ tool: READ, url: POST });
     expect(attempts).toBe(2);
     expect(outcome.result).toContain("Recovered on retry.");
+  },
+);
+
+test("searches local X bookmarks via ft list and validates filters", async ($, on) => {
+  const calls: string[][] = [];
+
+  on("process.run", async (_$, event) => {
+    calls.push([...event.argv]);
+
+    return {
+      value: {
+        exitCode: 0,
+        stdout: JSON.stringify([
+          {
+            id: "20",
+            url: POST,
+            authorName: "Jack",
+            authorHandle: "jack",
+            postedAt: "2006-03-21T20:50:14Z",
+            text: "just setting up my twttr",
+            folderNames: ["History"],
+            quotedTweet: { text: "Quoted context." },
+            links: ["https://example.com/ok", "javascript:alert(1)"],
+            articleTitle: "Origin Story",
+          },
+        ]),
+        stderr: "",
+        isStdoutTruncated: false,
+        isStderrTruncated: false,
+      },
+    };
+  });
+
+  const found = await $.tool.call({
+    tool: BOOKMARKS,
+    query: "twttr",
+    author: "@jack",
+    folder: "History",
+    after: "2006-01-01",
+    before: "2007-01-01",
+    limit: 100,
+  });
+
+  expect(calls).toEqual([
+    [
+      "ft",
+      "list",
+      "--json",
+      "--limit",
+      "50",
+      "--query",
+      "twttr",
+      "--author",
+      "jack",
+      "--folder",
+      "History",
+      "--after",
+      "2006-01-01",
+      "--before",
+      "2007-01-01",
+    ],
+  ]);
+  expect(found.result).toContain("Local X bookmarks (1 result)");
+  expect(found.result).toContain("Jack (@jack)");
+  expect(found.result).toContain(`Source: ${POST}`);
+  expect(found.result).toContain("Folders: History");
+  expect(found.result).toContain("just setting up my twttr");
+  expect(found.result).toContain("> Quoted: Quoted context.");
+  expect(found.result).toContain("Article: Origin Story");
+  expect(found.result).toContain("https://example.com/ok");
+  expect(found.result).not.toContain("javascript:");
+
+  const badAuthor = await $.tool.call({
+    tool: BOOKMARKS,
+    author: "not a handle!",
+  });
+
+  expect(badAuthor.deny).toContain("valid X handle");
+
+  const badDate = await $.tool.call({ tool: BOOKMARKS, after: "2006/01/01" });
+  expect(badDate.deny).toContain("YYYY-MM-DD");
+  expect(calls.length).toBe(1);
+});
+
+test("returns setup hint when ft CLI is missing or has no bookmarks", async ($, on) => {
+  let mode: "enoent" | "empty" = "enoent";
+
+  on("process.run", async () => {
+    if (mode === "enoent") {
+      return { deny: "spawn ft ENOENT" };
+    }
+
+    return {
+      value: {
+        exitCode: 0,
+        stdout: "[]",
+        stderr: "",
+        isStdoutTruncated: false,
+        isStderrTruncated: false,
+      },
+    };
+  });
+
+  const missing = await $.tool.call({ tool: BOOKMARKS, query: "test" });
+  expect(missing.deny).toContain("npm install -g fieldtheory");
+  expect(missing.deny).toContain("ft sync --no-media");
+
+  mode = "empty";
+  const emptyUnfiltered = await $.tool.call({ tool: BOOKMARKS });
+  expect(emptyUnfiltered.result).toContain("ft sync --no-media");
+
+  const emptyFiltered = await $.tool.call({ tool: BOOKMARKS, query: "nope" });
+  expect(emptyFiltered.result).toContain("No matching X bookmarks found");
+});
+
+test(
+  "read_x_post uses local Field Theory bookmark cache before falling back to Grok",
+  { options: { grok_home: HOME } },
+  async ($, on) => {
+    let hitLocal = true;
+    const programs: string[] = [];
+
+    on("env.get", async (_$, event) => ({
+      value: event.name === "HOME" ? "/Users/tester" : undefined,
+    }));
+    on("fs.exists", async (_$, event) => ({
+      value: event.path === "/Users/tester/.fieldtheory/bookmarks/bookmarks.db",
+    }));
+    on("process.run", async (_$, event) => {
+      programs.push(event.argv[0] ?? "");
+
+      if (event.argv[0] === "ft") {
+        if (hitLocal) {
+          return {
+            value: {
+              exitCode: 0,
+              stdout: JSON.stringify({
+                id: "20",
+                url: POST,
+                authorName: "Jack",
+                authorHandle: "jack",
+                postedAt: "2006-03-21T20:50:14Z",
+                text: "Cached locally from bookmarks.",
+              }),
+              stderr: "",
+              isStdoutTruncated: false,
+              isStderrTruncated: false,
+            },
+          };
+        }
+
+        return {
+          value: {
+            exitCode: 1,
+            stdout: "",
+            stderr: "Bookmark not found: 20",
+            isStdoutTruncated: false,
+            isStderrTruncated: false,
+          },
+        };
+      }
+
+      return reply(
+        "x_thread_fetch",
+        '{"post_id":"20"}',
+        JSON.stringify({
+          availability: "available",
+          url: POST,
+          text: "Fetched via Grok.",
+          author: "Jack (@jack)",
+          publishedAt: "2006-03-21T20:50:14Z",
+          mediaLinks: [],
+          quotedPost: "",
+          metrics: "",
+          threadContext: "",
+          limitations: "",
+        }),
+      );
+    });
+
+    const cached = await $.tool.call({ tool: READ, url: POST });
+    expect(cached.result).toContain(
+      "Local X bookmark (cached by Field Theory)",
+    );
+    expect(cached.result).toContain("Cached locally from bookmarks.");
+    expect(programs).toEqual(["ft"]);
+
+    hitLocal = false;
+    const fallback = await $.tool.call({ tool: READ, url: POST });
+    expect(fallback.result).toContain("Fetched via Grok.");
+    expect(programs).toEqual(["ft", "ft", "grok"]);
+  },
+);
+
+test(
+  "includes synced bookmark count in /x-reader-check when local cache exists",
+  { options: { grok_home: HOME } },
+  async ($, on) => {
+    const toasts: string[] = [];
+
+    on("env.get", async (_$, event) => ({
+      value: event.name === "HOME" ? "/Users/tester" : undefined,
+    }));
+    on("fs.exists", async (_$, event) => ({
+      value: event.path === "/Users/tester/.fieldtheory/bookmarks/bookmarks.db",
+    }));
+    on("ui.toast", async (_$, event) => {
+      toasts.push(event.text);
+
+      return { value: undefined };
+    });
+    on("process.run", async (_$, event) => {
+      if (event.argv[0] === "ft") {
+        return {
+          value: {
+            exitCode: 0,
+            stdout: JSON.stringify({ bookmarks: { bookmarkCount: 42 } }),
+            stderr: "",
+            isStdoutTruncated: false,
+            isStderrTruncated: false,
+          },
+        };
+      }
+
+      return {
+        value: {
+          exitCode: 0,
+          stdout: "You are logged in with grok.com.\n",
+          stderr: "",
+          isStdoutTruncated: false,
+          isStderrTruncated: false,
+        },
+      };
+    });
+
+    await $.command.run({ command: "x-reader-check", args: "" });
+    expect(toasts.at(-1)).toContain(`X Reader is ready (${HOME}).`);
+    expect(toasts.at(-1)).toContain("Local bookmarks: 42 synced.");
   },
 );
