@@ -11,7 +11,7 @@ test("a marker-less Write runs as it would without the mod", async ($, on) => {
   on("session.start", async (_$, e) => ({ cwd: e.cwd }));
   on("tool.register", async (_$, e) => ({ value: { tool: e.name } }));
   on("command.register", async (_$, e) => ({ value: { command: e.name } }));
-  on("tool.call", { tool: ["Write", "Edit"] }, async () => ({
+  on("tool.run", { tool: ["Write", "Edit"] }, async () => ({
     result: "the engine wrote it",
   }));
 
@@ -21,7 +21,7 @@ test("a marker-less Write runs as it would without the mod", async ($, on) => {
     isInteractive: true,
   });
 
-  const result = await $.tool.call({
+  const result = await $.tool.run({
     tool: "Write",
     file_path: "plain.txt",
     content: "no secrets here",
@@ -41,7 +41,7 @@ test("a non-interactive session refuses instead of holding", async ($, on) => {
     isInteractive: false,
   });
 
-  const result = await $.tool.call({
+  const result = await $.tool.run({
     tool: "Write",
     file_path: ".env",
     content: "{{secret:X}}",
