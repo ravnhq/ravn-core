@@ -490,7 +490,7 @@ export const register: Register = (on) => {
     return next(e);
   });
 
-  on("tool.call", { tool: ["Write", "Edit"] }, async ($, e, next) => {
+  on("tool.run", { tool: ["Write", "Edit"] }, async ($, e, next) => {
     const args = parseToolArgs(JSON.stringify(e));
     const file = args.filePath ?? null;
     const writeContent = args.content;
@@ -551,7 +551,7 @@ export const register: Register = (on) => {
         },
   );
 
-  on("tool.call", { tool: "mcp__secret-entry__write" }, async ($, e, next) => {
+  on("tool.run", { tool: "mcp__secret-entry__write" }, async ($, e, next) => {
     const args = parseToolArgs(JSON.stringify(e));
     const file = args.filePath ?? null;
     const content = args.content ?? null;
