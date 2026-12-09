@@ -68,7 +68,7 @@ Run `opencode plugin update` to pick up changes.
 | Pi | `/skill:ask-ravn` | `/skill:ship-this` |
 | OpenCode v2 (preview) | `/ask-ravn` | `/ship-this` |
 
-Read-only and advisory skills, such as `why`, `how`, `review-and-simplify`, and most principles, start on their own when a request fits them. Skills that push, open or merge PRs, or write a new skill into your project, such as `ship-this`, `bug-fix`, and `babysit`, set `disable-model-invocation: true` and run only when you invoke them. Each skill's frontmatter controls whether the agent can start it on its own.
+Read-only and advisory skills, such as `why`, `how`, and most principles, start on their own when a request fits them. `review-and-simplify` starts the same way: it reports by default, edits files only when you ask it to fix or simplify, and commits or pushes those edits only when you ask for that. Skills that push, open or merge PRs, or write a new skill into your project, such as `ship-this`, `bug-fix`, and `babysit`, set `disable-model-invocation: true` and run only when you invoke them. Each skill's frontmatter controls whether the agent can start it on its own.
 
 Evals prove `ravn-core` in Claude Code, Codex, and Pi. Cursor installs the same package but isn't in the eval matrix yet.
 
