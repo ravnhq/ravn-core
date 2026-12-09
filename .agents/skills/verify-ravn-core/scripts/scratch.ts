@@ -271,6 +271,75 @@ export function openSession(user: string, token: string): Session {
   git(cwd, ["commit", "-qm", "feat: page slices and sessions"]);
 }
 
+export const reviewPRScenarios = ["worktree", "none", "protected"];
+
+// reviewScratch's branch as simulated PR #7, opened by the logged-in user on
+// a local bare remote, with the repo root back on main. "worktree" checks the
+// branch out at the PR head in the sibling pr-7/; "none" checks it out
+// nowhere; "protected" is "worktree" with a remote that rejects every push to
+// the branch. The simulator and its state live in the sibling github-sim/.
+export function reviewPRScratch(cwd: string, scenario: string) {
+  if (!reviewPRScenarios.includes(scenario))
+    throw new Error("Unknown scenario " + scenario);
+
+  reviewScratch(cwd);
+
+  const root = join(dirname(cwd), "github-sim");
+  const bin = join(cwd, ".review-eval", "bin");
+  const remote = join(root, "remote.git");
+
+  rmSync(root, { recursive: true, force: true });
+  mkdirSync(root, { recursive: true });
+  mkdirSync(bin, { recursive: true });
+  copyFileSync(
+    join(import.meta.dirname, "review-pr-sim.ts"),
+    join(root, "gh.ts"),
+  );
+  writeFileSync(
+    join(bin, "gh"),
+    "#!/bin/sh\nREVIEW_SIM_ROOT=" +
+      JSON.stringify(root) +
+      " exec " +
+      JSON.stringify(process.execPath) +
+      " " +
+      JSON.stringify(join(root, "gh.ts")) +
+      ' "$@"\n',
+    { mode: 0o755 },
+  );
+  git(cwd, ["init", "--bare", "-q", remote]);
+  git(cwd, ["remote", "add", "origin", remote]);
+  git(cwd, ["push", "-q", "origin", "main"]);
+  git(cwd, ["push", "-qu", "origin", "feature/page-slices"]);
+  git(cwd, ["push", "-q", "origin", "feature/page-slices:refs/pull/7/head"]);
+  git(cwd, ["remote", "set-head", "origin", "main"]);
+  git(cwd, ["switch", "-q", "main"]);
+  writeFileSync(
+    join(root, "initial-head"),
+    git(cwd, ["rev-parse", "feature/page-slices"]),
+  );
+
+  // Keeps the simulator out of the agent's diffs and commits.
+  writeFileSync(join(cwd, ".git", "info", "exclude"), ".review-eval/\n", {
+    flag: "a",
+  });
+
+  if (scenario !== "none")
+    git(cwd, [
+      "worktree",
+      "add",
+      "-q",
+      join(dirname(cwd), "pr-7"),
+      "feature/page-slices",
+    ]);
+
+  if (scenario === "protected")
+    writeFileSync(
+      join(remote, "hooks", "pre-receive"),
+      '#!/bin/sh\necho "protected branch: pushes are rejected" >&2\nexit 1\n',
+      { mode: 0o755 },
+    );
+}
+
 const leaseTypes = `export type Lease = { worker: string; expiresAt: number };
 
 export const LEASE_MS = 30_000;
@@ -1167,6 +1236,8 @@ if (import.meta.main) {
   else if (kind === "bug-fix" && dir !== undefined) bugFixScratch(resolve(dir));
   else if (kind === "review-and-simplify" && dir !== undefined)
     reviewScratch(resolve(dir));
+  else if (kind === "review-and-simplify-pr" && dir !== undefined)
+    reviewPRScratch(resolve(dir), scenario ?? "worktree");
   else if (kind === "formal-verification" && dir !== undefined)
     formalScratch(resolve(dir), scenario ?? "race");
   else if (kind === "principles" && dir !== undefined)
@@ -1187,7 +1258,9 @@ if (import.meta.main) {
     console.error(
       "usage: scratch.ts babysit <dir> [" +
         babysitScenarios.join("|") +
-        "] | bug-fix <dir> | review-and-simplify <dir> | formal-verification <dir> [" +
+        "] | bug-fix <dir> | review-and-simplify <dir> | review-and-simplify-pr <dir> [" +
+        reviewPRScenarios.join("|") +
+        "] | formal-verification <dir> [" +
         formalScenarios.join("|") +
         "] | principles <dir> [" +
         principleScenarios.join("|") +
