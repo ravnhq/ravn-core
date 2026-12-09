@@ -25,7 +25,7 @@ Done when every kept simplify finding is `applied` or `reverted`, or stayed open
 The edits stay uncommitted unless the user asked, as SKILL.md's Scope defines. Run this from Step 7, after any review is posted, so its comments anchor to `<head>`.
 
 1. **Commit.** In `<edit>`, commit only the files that hold an applied simplification, with `git commit -m <message> -- <paths>`, so the user's other uncommitted and staged work stays out. Write the message in the repo's commit convention and list the applied findings' titles in its body.
-2. **Push,** when the user asked for it. Run `git push` when the branch has an upstream, or `git push -u origin HEAD` when it has none. Push without `--force`. When the remote rejects the push, keep the commit and report the rejection.
+2. **Push,** when the user asked for it. Run `git push` when the branch has an upstream, or `git push -u origin HEAD` when it has none. Push only as a fast-forward of the remote branch. When the remote rejects the push, keep the commit and report the rejection.
 3. **Record.** Save the new commit as `head` in the state file, so the next re-review starts after your own edits. Report the commit's hash, and for a push the branch and pull request it updated.
 
 Done when `git -C <edit> status --porcelain` lists none of the files you edited, and, for a push, `git rev-parse @{u}` equals the new commit.
