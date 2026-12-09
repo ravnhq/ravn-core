@@ -30,7 +30,6 @@ A **pointer** is a short line in context that names an out-of-context file and t
 ## 3. Structure for execution
 
 - **Co-locate**: keep a concept's definition, rules, and caveats under one heading. Do not scatter one rule across sections or duplicate it in two places.
-- **Keep steps clean**: in a procedural document, push bulky reference behind a pointer so it does not bury the steps.
 - **Prescribe order only when it matters**: enforce a sequence only when order protects correctness or user authority.
 - **Offload deterministic checks to scripts**: use a script for mechanical verification and leave judgment calls to the agent.
 
@@ -47,12 +46,8 @@ Every step or phase needs an explicit condition for "done."
 
 - **Prompt the positive**: state the target behavior ("write one-line comments") rather than negations ("don't write long comments"), which prime the forbidden behavior. Use prohibitions only for hard guardrails that cannot be phrased positively, and pair them with the positive target.
 - **Prefer established, high-signal terms**: use a single standard term the model already understands instead of a multi-sentence restatement or a coined term.
-  - "fast, deterministic, low-overhead" → *tight* loop
-  - "a test you trust to catch the bug" → a *red* test
 - **Replace weak exhortations**: generic modifiers ("be thorough", "be careful") rarely change default behavior. Replace them with concrete criteria or a stronger, specific term.
 
 ## 6. Prune ruthlessly
 
-- **Single source of truth**: keep each rule in one authoritative place so updates are a one-place edit.
-- **Delete no-ops**: if an instruction produces no behavioral change over the model's default, delete the whole sentence rather than trimming words. Settle doubts by running the document, not by debate.
-- **Remove stale lines**: treat every edit as a chance to delete instructions that no longer apply. Accumulated stale layers dilute attention on what still matters.
+Delete stale instructions and claims that add nothing to default behavior. When auditing existing instructions, use [Prose audit and ablation](SKILL-MECHANICS.md#prose-audit-and-ablation).

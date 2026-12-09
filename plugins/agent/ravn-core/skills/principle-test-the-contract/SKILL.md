@@ -52,15 +52,11 @@ Turn a red test green only through a spec-supported code change or a justified, 
 
 ## Choose the strongest check
 
-Rank checks by how hard they are to fool:
+Use the strongest check the repo can run. Add others for risks it misses:
 
 1. **End-to-end** through the real surface (`verify-<app>` or [Prove It Works](../principle-prove-it-works/SKILL.md)).
 2. **Property** tests for invariants (round-trip, idempotency, ordering, equivalence with a simpler reference).
 3. **Differential** tests for rewrites or migrations (old vs. new on the same inputs).
 4. **Example** tests with expected values from the spec.
 
-Use the strongest check the repo's test command can run, and add others where risk warrants.
-
-You skipped this principle if a test changed without a reported reason, production code changed to satisfy a spec-contradicting test, a fourth round started on the same failing check, or an expected value came from running the code.
-
-Distinct from [Prove It Works](../principle-prove-it-works/SKILL.md) (verifying a finished output) and [Fix Root Causes](../principle-fix-root-causes/SKILL.md) (debugging a failure).
+See [Prove It Works](../principle-prove-it-works/SKILL.md) and [Fix Root Causes](../principle-fix-root-causes/SKILL.md).

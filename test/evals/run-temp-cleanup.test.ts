@@ -57,7 +57,12 @@ function runEvals(
   home: string,
   args: string[],
 ) {
-  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, TMPDIR: tmp };
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    CLAUDE_CODE_OAUTH_TOKEN: "test-token",
+    HOME: home,
+    TMPDIR: tmp,
+  };
 
   delete env.CODEX_HOME;
 

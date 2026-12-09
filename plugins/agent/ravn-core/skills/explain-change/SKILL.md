@@ -11,8 +11,6 @@ metadata:
 
 # Explain change
 
-Teach one code change well enough that the reader could review it.
-
 ## 1. Pin the change
 
 The argument names it: a PR (`gh pr diff <number>`), a branch or ref range, a commit, or uncommitted work. With no argument, take the current branch against its merge base with the default branch, plus uncommitted changes.
@@ -32,27 +30,13 @@ Write in classic style, with the clarity and flow of Martin Kleppmann; transitio
 
 ### Diagrams
 
-Draw flows between components or steps as a `mermaid` flowchart: the pane lays it out to fit its width, and chat shows the source. Draw every other diagram as text in a `text` fence, or a `diff` fence when it shows a change, at most 60 columns wide. Quote real source in a fence named for its language (`ts`, `css`, `sql`), so it is highlighted. Choose a few diagram families and reuse them across the parts, so the reader learns each one once. Use the smallest view that makes the point, and place it beside the sentence it supports:
-
-- logic or an algorithm: pseudocode
-- runtime control flow: a call tree
-- UI structure: a component tree with the state and module boundaries that matter, or a simplified sketch of the screen
-- file responsibilities: a shallow file tree, one comment per entry
-- components talking, or steps and decisions: a `flowchart TD` with `[box]`, `(round)`, and `{decision}` nodes, edges labelled with example data
-
-```mermaid
-flowchart TD
-  Cart[Cart] -- "{id: 7, qty: 2}" --> Checkout[Checkout]
-  Checkout --> Paid{Card accepted?}
-  Paid -- "yes: $18.00" --> Payments([Payments])
-  Paid -- no --> Cart
-```
+Place the smallest useful diagram beside the claim it supports. Use a `mermaid` flowchart for component or step flows. Keep other diagrams in `text` or `diff` fences up to 60 columns wide. Use language fences for real source.
 
 To show what the change does to any of these shapes, draw the same shape in a `diff` fence, marking added and removed nodes with `+` and `-`. Show a whole block instead when most of it is new, or when cutting context would hide ownership or order.
 
 ## 3. Show it
 
-Where the `mcp__explain-change__show` tool exists (Claude Code with the `explain-change` mod), load it with ToolSearch (`select:mcp__explain-change__show`) and call it with `title`, a one-sentence `summary`, `background`, `intuition`, `code`, and `quiz`. A denial names the field to fix: fix it and call again. Then reply in one line saying what the change does, and pass on the tool's result.
+When available, load `mcp__explain-change__show` with ToolSearch and submit the lesson. Fix any field the tool rejects and retry. Reply with the change in one sentence and the tool result.
 
 Everywhere else, write the four parts in chat. Gather the quiz answers after the last question, so the reader can try the quiz before reading why, with a line for every option, the wrong ones too:
 

@@ -17,12 +17,12 @@ Read [Type System Discipline](../codebase-design/references/type-system-discipli
 | Rule | Summary |
 |------|---------|
 | Discriminated unions | Model variants with a `kind` literal discriminant so impossible states can't be represented. No optional-field bags. |
-| Branded types | Brand primitives with `& { readonly __brand: "X" }`. Validate once at the boundary. A brand comes from a verifying type guard (`input is AgentId`), never from `as`. |
-| Constructive modeling | Build the shape so the illegal value can't be constructed: `[T, ...T[]]` for non-empty, `[T, T][]` for even length, `start` plus `duration` for a range. No runtime guard, no wish for refinement types. |
+| Branded types | Validate semantic primitives once at entry. Only a verifying type guard may establish a brand. |
+| Constructive modeling | Choose a shape that makes illegal values impossible to construct. |
 | Simplest total type | Keep `T[]` while every operation on it stays total. Strengthen to `NonEmpty<T>` only where the loose type forces `!`, a cast, or a "should never happen" throw. |
 | `unknown` over `any` | External data is `unknown`. |
 | Schemas before guards | Before hand-writing a property-by-property type guard, use the repository's runtime schema library and infer the type from it (`z.infer`). Add no schema dependency for one guard. |
-| No `as` casts | Every `as` is a runtime crash waiting. Cast only after validation. |
+| No `as` casts | What validation establishes the asserted type here? Require it before a cast. |
 | Narrowing hierarchy | Discriminant switch > `in` operator > `typeof`/`instanceof` > user-defined type guard > `as`. |
 | Type guards | Verify the claim: a lying guard is worse than `as`, since its name says it's safe. Name them `isX` or `hasX`. |
 | Exhaustiveness | Assign the discriminant to `const _exhaustive: never = x;` in default arms so a new variant fails to compile. |

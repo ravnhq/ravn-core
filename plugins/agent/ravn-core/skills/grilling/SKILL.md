@@ -10,8 +10,6 @@ metadata:
 
 # Grilling
 
-Interview the user relentlessly until you reach a shared understanding. (Explicit command: `grilling`, formerly `grill-me`.)
-
 ## How to run it
 
 1. **Map the design tree.** Break the plan, design, or decision into a tree of dependent decisions.
@@ -30,12 +28,6 @@ Text format:
 
 ```markdown
 ❓ **Q1** - **<question title>**: <question body, including multiple choices>
-
-➡️ <your recommended answer>
-
----
-
-❓ **Q2** - **<question title>**: <question body, including multiple choices>
 
 ➡️ <your recommended answer>
 ```

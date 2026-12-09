@@ -62,24 +62,21 @@ Done when every gate has a source and a check.
 ## Step 3. Read the status
 
 ```bash
-node <babysit-directory>/scripts/watch-pr.ts <PR-url|number>... [--require <check>]... [--status-only] [--until-merged <PR>]
+node <babysit-directory>/scripts/watch-pr.ts <PR> --require "<check>" --status-only
 ```
 
-Pass every PR bottom to top, and `--require` once for each required check from Step 2, so a check that has not reported yet reads as a wait, not a pass. `--status-only` reads once; otherwise the script polls until a verdict other than `WAITING`, returning within 9 minutes. `--since-last` adds a `changes` list against this clone's previous run with the same arguments, and polling waits for any change. Add `--allow-draft` only for a PR meant to stay a draft, and `--allow-no-checks` only after confirming the repo runs no CI.
+Pass the stack bottom to top and include every required check so an unreported check stays pending. Allow a draft only if it should stay a draft, and allow no checks only after confirming the repo runs no CI. Act on the frontier verdict:
 
-The JSON's `stack` holds each PR's verdict; `frontier` holds the frontier's full detail (failing and pending checks, unresolved threads with their `replyTo` IDs, requested changes) and is `null` when no PR needs work. The verdict and exit code are the frontier's, or `READY` when every open PR is merge-ready. `next` repeats this table's last column:
-
-| Exit | Verdict | Next |
-|---|---|---|
-| 0 | `READY` | Step 8. |
-| 2 | `CONFLICT` | Step 5. |
-| 3 | `THREADS` | Step 4. |
-| 4 | `FAILING` | Step 5. |
-| 5 | `WAITING` | Not an end state. Run it again with the same arguments, dropping only `--status-only`, so it waits for the next change. |
-| 6 | `GATE` | Draft, changes requested, closed, not stacked on the PR below, or blocked by a rule GitHub does not name. Step 4 for requested changes; otherwise Step 10. |
-| 7 | `QUERY_ERROR` | `gh` failed 3 times in a row. Check `gh auth status` and the network, run it again, and go to Step 10 if it persists. |
-| 8 | `DROPPED` | Only with `--until-merged`: the PR left the merge queue or auto-merge without merging, or the merge request never registered. `reason` carries GitHub's latest removal reason and its time. Handle it as Step 9 says. |
-| 64 | | Usage error. Fix the arguments. |
+| Verdict | Next |
+|---|---|
+| `READY` | Step 8. |
+| `CONFLICT` | Step 5. |
+| `THREADS` | Step 4. |
+| `FAILING` | Step 5. |
+| `WAITING` | Not an end state. Run it again with the same arguments, dropping only `--status-only`, so it waits for the next change. |
+| `GATE` | Draft, changes requested, closed, not stacked on the PR below, or blocked by a rule GitHub does not name. Step 4 for requested changes; otherwise Step 10. |
+| `QUERY_ERROR` | `gh` failed 3 times in a row. Check `gh auth status` and the network, run it again, and go to Step 10 if it persists. |
+| `DROPPED` | Only with `--until-merged`: the PR left the merge queue or auto-merge without merging, or the merge request never registered. `reason` carries GitHub's latest removal reason and its time. Handle it as Step 9 says. |
 
 ## Step 4. Batch the review work
 

@@ -2,7 +2,7 @@
   "name": "ravn-core",
   "private": true,
   "type": "module",
-  "version": "0.32.1",
+  "version": "0.33.0",
   "license": "MIT",
   "exports": {
     ".": "./opencode/index.ts",

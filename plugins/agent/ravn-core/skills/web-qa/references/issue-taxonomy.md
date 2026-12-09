@@ -21,79 +21,31 @@ Reference for categorizing issues found during web QA. Read it at the start of a
 
 ### Visual / UI
 
-- Layout broken or misaligned elements
-- Overlapping or clipped text
-- Inconsistent spacing, padding, or margins
-- Missing or broken icons/images
-- Dark mode / light mode rendering issues
-- Responsive layout problems (viewport sizes)
-- Z-index stacking issues (elements hidden behind others)
-- Font rendering issues (wrong font, size, weight)
-- Color contrast problems
-- Animation glitches or jank
+Check clipping, stacking, contrast, and rendering across themes and viewport sizes.
 
 ### Functional
 
-- Broken links (404, wrong destination)
-- Buttons or controls that do nothing on click
-- Form validation that rejects valid input or accepts invalid input
-- Incorrect redirects
-- Features that fail silently
-- State not persisted when expected (lost on refresh, navigation)
-- Race conditions (double-submit, stale data)
-- Broken search or filtering
-- Pagination issues
-- File upload/download failures
+Refresh and navigate back to check persistence. Double-submit and change filters mid-request to expose races. Exercise pagination and file transfers.
 
 ### UX
 
-- Confusing or unclear navigation
-- Missing loading indicators or feedback after actions
-- Slow or unresponsive interactions (>300ms perceived delay)
-- Unclear error messages
-- Missing confirmation for destructive actions
-- Dead ends (no way to go back or proceed)
-- Inconsistent patterns across similar features
-- Missing keyboard shortcuts or focus management
-- Unintuitive defaults
-- Missing empty states or unhelpful empty states
+Look for missing feedback, destructive actions without confirmation, navigation dead ends, and unhelpful defaults.
 
 ### Content
 
-- Typos or grammatical errors
-- Outdated or incorrect text
-- Placeholder or lorem ipsum content left in
-- Truncated text without tooltip or expansion
-- Missing or wrong labels
-- Inconsistent terminology
+Check for stale or placeholder copy, misleading labels, truncated text, and inconsistent terminology.
 
 ### Performance
 
-- Slow page loads (>3s)
-- Janky scrolling or animations
-- Large layout shifts (content jumping)
-- Excessive network requests (check via console/network)
-- Memory leaks (page slows over time)
-- Unoptimized images (large file sizes)
+Investigate loads over three seconds, layout shifts, excessive requests, large images, and slowdowns after repeated use.
 
 ### Console / Errors
 
-- JavaScript exceptions in console
-- Failed network requests (4xx, 5xx)
-- Deprecation warnings
-- CORS errors
-- Mixed content warnings
-- Unhandled promise rejections
+Inspect exceptions, rejected promises, failed requests, and deprecation, cross-origin or mixed-content warnings.
 
 ### Accessibility
 
-- Missing alt text on images
-- Unlabeled form inputs
-- Poor keyboard navigation (can't tab to elements)
-- Focus traps
-- Insufficient color contrast
-- Missing ARIA attributes on dynamic content
-- Screen reader incompatible patterns
+Navigate by keyboard to find unreachable controls and focus traps. Check accessible names, image alternatives, contrast, and announcements of dynamic content.
 
 ## Exploration Checklist
 

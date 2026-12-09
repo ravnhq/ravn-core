@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   cpSync,
+  globSync,
+  statSync,
   existsSync,
   mkdtempSync,
   readdirSync,
@@ -10,6 +12,9 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
+import { isBuiltin } from "node:module";
+import { isStringLiteral } from "typescript/unstable/ast";
+import { API } from "typescript/unstable/sync";
 import { tmpdir } from "node:os";
 import { basename, join, relative } from "node:path";
 import { test } from "node:test";
@@ -385,3 +390,104 @@ for (const dir of plugins) {
     assert.equal(entry?.version, readJson(manifestPath).version);
   });
 }
+
+test("bundled scripts import only explicit Node built-ins and relative modules", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "bundled-imports-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const fixture = join(dir, "probe.ts");
+  writeFileSync(
+    fixture,
+    `
+    import "fs";
+    import type { X } from "external";
+    export { x } from "node:missing";
+    export * from "../local.ts";
+    void import("dynamic");
+    void import("./local.ts");
+    import "node:fs";
+  `,
+  );
+
+  const scripts = globSync("plugins/agent/*/skills/*/scripts/**/*.ts", {
+    cwd: repoDir,
+  }).map((path) => join(repoDir, path));
+
+  assert.ok(scripts.length > 0);
+  const config = join(dir, "tsconfig.json");
+  writeFileSync(
+    config,
+    JSON.stringify({
+      compilerOptions: { noResolve: true },
+      files: [fixture, ...scripts],
+    }),
+  );
+  const api = new API();
+  t.after(() => api.close());
+
+  const project = api
+    .updateSnapshot({ openProjects: [config] })
+    .getProject(config);
+
+  assert.ok(project);
+
+  function violations(path: string) {
+    const source = project?.program.getSourceFile(path);
+    assert.ok(source, path);
+
+    return source.imports
+      .filter(isStringLiteral)
+      .map((node) => node.text)
+      .filter(
+        (name) =>
+          !(name.startsWith("node:") && isBuiltin(name)) &&
+          !name.startsWith("./") &&
+          !name.startsWith("../"),
+      );
+  }
+
+  assert.deepEqual(violations(fixture).sort(), [
+    "dynamic",
+    "external",
+    "fs",
+    "node:missing",
+  ]);
+
+  for (const path of scripts) assert.deepEqual(violations(path), [], path);
+});
+
+function checkHookModule(hooksDir: string) {
+  const manifest = join(hooksDir, "hooks.json");
+
+  const { modules } = z
+    .object({ modules: z.tuple([z.string()]) })
+    .parse(readJson(manifest));
+
+  assert.ok(statSync(join(hooksDir, modules[0])).isFile(), manifest);
+}
+
+test("each mod registers one existing hook module", () => {
+  for (const entry of readdirSync(join(pluginsDir, "mods"), {
+    withFileTypes: true,
+  })) {
+    if (entry.isDirectory())
+      checkHookModule(join(pluginsDir, "mods", entry.name, "hooks"));
+  }
+});
+
+test("rejects missing hook manifests, invalid module lists and missing files", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "hook-module-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "register.ts"), "");
+  assert.throws(() => checkHookModule(dir));
+
+  for (const modules of [
+    undefined,
+    "./register.ts",
+    [],
+    ["register.ts", "register.ts"],
+    ["missing.ts"],
+  ]) {
+    writeFileSync(join(dir, "hooks.json"), JSON.stringify({ modules }));
+    assert.throws(() => checkHookModule(dir));
+  }
+});

@@ -14,10 +14,10 @@ license: See LICENSE.txt
 Give the reader a labeled chart of how the system moves and the shortest path to each rule that breaks. Start from a TLA+ spec and its config. When creating them, work outside the repo and write every agreed rule as an `INVARIANT`. Describe `Next` as named actions in a disjunction. Distinguish valid terminal states from deadlocks: give a valid terminal state a `Done` action that changes nothing.
 
 ```sh
-node <this-skill-dir>/scripts/statechart.ts SPEC.tla [--config FILE] [--view FILE] [--out DIR]
+node <this-skill-dir>/scripts/statechart.ts SPEC.tla
 ```
 
-The command needs Java 11 or later, from `PATH` or `JAVA`. First run downloads and checks the SHA-256 of TLC 1.7.4; offline, set `TLA2TOOLS` to a local jar. An exit 2 that names Java is a setup failure, not a verification result.
+The command needs Java 11 or later, from `PATH` or `JAVA`. First run downloads and checks the SHA-256 of TLC 1.7.4; offline, set `TLA2TOOLS` to a local jar. Report missing Java as a setup failure.
 
 - When projecting model states and actions into a reader-facing diagram, read [View model](references/view-model.md) before writing `--view`.
 - Read [TLC output](references/read-tlc-report.md) before interpreting a check, especially a bounded run or a chart that omitted states.

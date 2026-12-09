@@ -13,12 +13,8 @@ metadata:
   proof: subjective
 ---
 
-Spin up a **background agent** to do the research, so you keep working while it reads. If your harness cannot spawn one, do the research yourself before continuing.
+Delegate research to a background agent when available. Otherwise do it directly before continuing.
 
-Its job:
-
-1. Investigate the question against **primary sources** (official docs, source code, specs, first-party APIs), not a secondary write-up of them. Follow every claim back to the source that owns it. Start from what this repo already contains: quote the local code, config, and comments that raised the question, and never assume a file or setting the repo does not contain.
+1. Lead with local evidence. Quote the code, config, or comments that raised the question. Trace each claim to its primary source in official docs, source, specs, or first-party APIs.
 2. Write the findings to a single Markdown file, citing each claim's source.
-3. Save it where the repo already keeps such notes; match the existing convention, and if there is none, put it somewhere sensible and say where.
-
-The note leads with what the repo already shows — the local code, config, and comments, quoted — then what the primary sources say, each claim cited. Say where you saved it.
+3. Follow the repo’s convention for research notes, or choose a sensible location. Report the path.

@@ -10,7 +10,7 @@ Prefer the narrowest test the repo already uses for this code path (unit, compon
 
 When a test would need broad harness setup, mocks of most collaborators, slow end-to-end infrastructure, production-only state, or large unrelated fixtures, use the closest executable check instead: a targeted script, a repro command, browser automation through the verification skill, a one-off snapshot comparison of the output before and after the fix, or a log assertion. A saved snapshot counts once someone confirms the new output is right before it is updated.
 
-No new test beats a bad test: one that mostly exercises mocks, encodes the current implementation, depends on timing or unrelated global state, or would be deleted right after it proves the fix. Judge it by [Test the Contract](../principle-test-the-contract/SKILL.md).
+Use [Test the Contract](../principle-test-the-contract/SKILL.md) to judge the check. Prefer a repro over a test that depends on timing or unrelated state, or that you would immediately delete.
 
 ## Run it red
 
@@ -20,7 +20,6 @@ No new test beats a bad test: one that mostly exercises mocks, encodes the curre
 
 ## Guardrails
 
-- Change an existing test only when the expected behavior itself changed, and say why. Keep its assertions as strong as they were.
 - For a flaky bug, make the check deterministic where you can, and name the signal it locks down.
 - When the bug exposes a class of failures, land the focused check first, then add sibling coverage.
 

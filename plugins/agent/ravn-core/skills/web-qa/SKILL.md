@@ -18,7 +18,7 @@ Only the target is required: a URL, or the app in this repo. Unless the user say
 2. Reach the app. When the repo has a `verify-<app>` skill, launch, seed, and sign in through it, and take the feature list from its map. Otherwise use the repo's documented start command. Sign in only with credentials the user gave or the repo seeds; ask the user for a one-time code.
 3. Create `<out>/screenshots` and `<out>/videos`, write a `.gitignore` holding `*` in `<out>` so git leaves the evidence out, copy [the report template](assets/report-template.md) to `<out>/report.md`, fill in its header, and run `agent-browser --session <session> open <url>`.
 
-Done when the app's first page renders in the session.
+Begin exploration once the first page renders. If launch is blocked, report the attempted route and the observed failure.
 
 ## 2. Explore and document
 
@@ -33,7 +33,7 @@ When something looks wrong, reproduce it once more, then document it before you 
 
 Each issue gets numbered repro steps, each step pointing at its screenshot, and says what was expected and what happened. When the app shows real people's data, redact each capture by [the PR screenshot rules](../pr/references/screenshots.md#3-redact-and-audit).
 
-Done when every section in scope has been visited and every issue found has its report entry. Depth beats count: on a large app, stop at 5 to 10 fully evidenced issues.
+Cover every section in scope. On a large app, stop after 5 to 10 fully evidenced issues and identify any sections left unexplored.
 
 ## 3. Wrap up
 

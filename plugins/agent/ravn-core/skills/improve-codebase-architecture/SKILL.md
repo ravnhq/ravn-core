@@ -40,9 +40,9 @@ Write a self-contained HTML file to `<tmpdir>/architecture-review-<timestamp>.ht
 
 Follow [HTML-REPORT.md](HTML-REPORT.md) for the scaffold, card contents, diagram patterns, and tone. Every candidate gets a card with a before/after diagram; the report ends with a **Top recommendation**.
 
-Name the domain with `GLOSSARY.md` terms ("the Order intake module," not "the FooBarHandler"), the architecture with `codebase-design` terms.
+Name candidates with glossary terms and describe their architecture with `codebase-design` terms.
 
-**ADR conflicts**: surface a candidate that contradicts an existing ADR only when the friction warrants reopening it, and mark it in the card (_"contradicts ADR-0007, but worth reopening because..."_). Skip refactors an ADR forbids that are merely theoretical.
+Skip refactors ruled out by an ADR unless the friction warrants reopening it. Cite the ADR and the reason in the card.
 
 The shortlist is ready when every card cites actual code and shows what callers would no longer need to know. If the source changes before the choice, recheck those citations. Ask the user: "Which of these would you like to explore?" Wait for the pick before proposing interfaces.
 
@@ -52,6 +52,6 @@ Once the user picks a candidate, use the grilling skill to walk the decision tre
 
 As decisions crystallize, use the domain-modeling skill to keep the model current inline:
 
-- **A deepened module named after a concept missing from `GLOSSARY.md`**, or **a fuzzy term sharpened**: update `GLOSSARY.md` right there, creating it lazily.
-- **User rejects the candidate with a load-bearing reason:** offer an ADR: _"Want me to record this as an ADR so future architecture reviews don't re-suggest it?"_ Offer only when a future explorer would need the reason to avoid re-suggesting it; skip ephemeral reasons ("not worth it right now") and self-evident ones.
+- Update `GLOSSARY.md` as soon as a concept gains a name or a term becomes precise. Create it lazily.
+- If the user rejects a candidate, offer an ADR only when a future explorer needs the reason to avoid proposing it again.
 - **User wants alternative interfaces:** use the `codebase-design` skill's design-it-twice pattern.

@@ -159,23 +159,9 @@ function area(s: Shape): number {
     }
   }
 }
-
-// Void switch
-function handle(s: Shape): void {
-  switch (s.kind) {
-    case "circle":
-      drawCircle(s);
-      break;
-    case "rect":
-      drawRect(s);
-      break;
-    default: {
-      const _exhaustive: never = s;
-      void _exhaustive;
-    }
-  }
-}
 ```
+
+In a void switch, keep the same `never` assignment and end the default arm with `void _exhaustive;`.
 
 ## `satisfies` over `as`
 

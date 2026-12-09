@@ -11,6 +11,7 @@ import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import GithubSlugger from "github-slugger";
 import MarkdownIt from "markdown-it";
 import { parse } from "yaml";
+import { z } from "zod";
 
 // After a compaction, Claude Code re-attaches each invoked skill cut short:
 // its docs give 5,000 tokens, and current releases cut at 20,000 characters.
@@ -41,9 +42,9 @@ const sortedGlob = (root: string, pattern: string) =>
 const frontmatter = (text: string) =>
   /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(text)?.[1];
 
-const hasDescriptionText = (meta: string) =>
-  /^description:[ \t]*(?![>|])\S/m.test(meta) ||
-  /^description:[ \t]*[>|][-+]?[ \t]*\n[ \t]+\S/m.test(meta);
+const frontmatterFields = z.record(z.string(), z.unknown());
+
+const hasDescriptionText = z.string().trim().min(1);
 
 const skillMeta = (root: string, relative: string, errors: string[]) => {
   const meta = frontmatter(read(root, relative));
@@ -54,7 +55,17 @@ const skillMeta = (root: string, relative: string, errors: string[]) => {
     return undefined;
   }
 
-  const name = /^name:\s*(\S+)\s*$/m.exec(meta)?.[1];
+  let fields: z.infer<typeof frontmatterFields>;
+
+  try {
+    fields = frontmatterFields.parse(parse(meta));
+  } catch {
+    errors.push(`${relative}: frontmatter must be valid YAML`);
+
+    return undefined;
+  }
+
+  const name = fields.name;
 
   const directory = basename(dirname(relative));
 
@@ -66,7 +77,11 @@ const skillMeta = (root: string, relative: string, errors: string[]) => {
     );
   }
 
-  return meta;
+  if (!hasDescriptionText.safeParse(fields.description).success) {
+    errors.push(`${relative}: frontmatter must define a non-empty description`);
+  }
+
+  return fields;
 };
 
 export const repoSkills = (root: string) => [
@@ -76,12 +91,25 @@ export const repoSkills = (root: string) => [
 
 const repoSkillErrors = (root: string, errors: string[]) => {
   for (const relative of repoSkills(root)) {
-    const meta = skillMeta(root, relative, errors);
+    skillMeta(root, relative, errors);
+  }
 
-    if (meta !== undefined && !hasDescriptionText(meta)) {
-      errors.push(
-        `${relative}: frontmatter must define a non-empty description`,
-      );
+  for (const relative of sortedGlob(root, ".agents/skills/*")) {
+    const shipped = join(
+      root,
+      "plugins/agent/ravn-core/skills",
+      basename(relative),
+    );
+
+    const entry = join(root, relative);
+
+    if (
+      existsSync(shipped) &&
+      (!lstatSync(entry).isSymbolicLink() ||
+        !existsSync(entry) ||
+        realpathSync(entry) !== realpathSync(shipped))
+    ) {
+      errors.push(`${relative}: must link to the shipped skill directory`);
     }
   }
 
@@ -110,28 +138,29 @@ const repoSkillErrors = (root: string, errors: string[]) => {
 export const shippedSkills = (root: string) =>
   sortedGlob(root, "plugins/agent/*/skills/*/SKILL.md");
 
-const fieldErrors = (relative: string, meta: string, errors: string[]) => {
-  let fields: unknown;
-
-  try {
-    fields = parse(meta);
-  } catch {
-    errors.push(`${relative}: frontmatter must be valid YAML`);
-
-    return;
-  }
-
-  const entries = Object.entries(fields ?? {});
+const fieldErrors = (
+  relative: string,
+  fields: z.infer<typeof frontmatterFields>,
+  errors: string[],
+) => {
+  const entries = Object.entries(fields);
 
   for (const [field, value] of entries) {
     if (!shippedFields.has(field)) {
       errors.push(`${relative}: frontmatter field \`${field}\` is not allowed`);
     } else if (field === "metadata") {
-      for (const key of Object.keys(value ?? {})) {
+      if (value == null || Object.getPrototypeOf(value) !== Object.prototype) {
+        errors.push(`${relative}: metadata must be a plain object`);
+        continue;
+      }
+
+      for (const [key, setting] of Object.entries(value)) {
         if (!shippedMetadataFields.has(key)) {
           errors.push(
             `${relative}: frontmatter field \`metadata.${key}\` is not allowed`,
           );
+        } else if (setting !== "subjective") {
+          errors.push(`${relative}: metadata.proof must equal subjective`);
         }
       }
     }
@@ -140,7 +169,7 @@ const fieldErrors = (relative: string, meta: string, errors: string[]) => {
 
 const shippedSkillErrors = (root: string, errors: string[]) => {
   for (const relative of shippedSkills(root)) {
-    const meta = frontmatter(read(root, relative));
+    const meta = skillMeta(root, relative, errors);
 
     if (meta !== undefined) {
       fieldErrors(relative, meta, errors);

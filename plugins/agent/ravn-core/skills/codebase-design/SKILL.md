@@ -19,11 +19,11 @@ Design **deep modules**: much behaviour behind a small interface, placed at a cl
 
 ## Glossary
 
-**Module**: anything with an interface and an implementation, at any scale: function, class, package, tier-spanning slice. _Avoid_: unit, component, service, layer, wrapper.
+**Module**: anything with an interface and an implementation, from a function to a tier-spanning slice.
 
 **Interface**: everything a caller must know to use the module correctly: type signature, invariants, ordering constraints, error modes, required configuration, performance characteristics. Not the TypeScript `interface` keyword or a class's public methods. _Avoid_: API, signature.
 
-**Implementation**: a module's body of code. A small adapter can have a large implementation (a Postgres repo); a large adapter a small one (an in-memory fake). Say "adapter" when the seam is the topic, "implementation" otherwise.
+**Implementation**: the code behind an interface. “Adapter” names its role at a seam.
 
 **Depth**: leverage at the interface, the behaviour a caller or test can exercise per unit of interface learned. **Deep**: much behaviour behind a small interface. **Shallow**: interface nearly as complex as the implementation, a pass-through. Not Ousterhout's implementation-lines to interface-lines ratio, which rewards padding.
 
@@ -41,13 +41,12 @@ Design **deep modules**: much behaviour behind a small interface, placed at a cl
 - **The deletion test.** Imagine deleting the module. If complexity vanishes, it was a pass-through. If complexity reappears across N callers, it earned its keep.
 - **The interface is the test surface.** Callers and tests cross the same seam. A test that must reach past the interface says the module has the wrong shape.
 - **One adapter means a hypothetical seam. Two adapters means a real one.** Introduce a seam only where something actually varies across it.
-- **Shrink the interface.** Fewer methods, simpler parameters, more complexity hidden inside.
 
 ## Designing for testability
 
 - **Accept dependencies, don't create them:** `processOrder(order, paymentGateway)`, not a body that calls `new StripeGateway()`.
 - **Return results, don't produce side effects:** `calculateDiscount(cart): Discount`, not `applyDiscount(cart): void` mutating `cart.total`.
-- **Small surface area.** Fewer methods mean fewer tests; fewer params mean simpler setup.
+- Keep methods few and parameters simple so callers and tests need less setup.
 
 ## Going deeper
 

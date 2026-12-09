@@ -14,7 +14,7 @@ import { parseArgs } from "node:util";
 // Lists every line in a repo that names an old symbol, endpoint, column, or
 // key, so a migration knows its callers before it removes anything. Exit 0
 // means files were searched (the count may be 0); exit 1 means no file was
-// searched, so the empty result measures nothing; exit 2 is a usage or
+// searched or --expect-zero found matches; exit 2 is a usage or
 // search error.
 
 type Match = { location: string; text: string };
@@ -37,7 +37,7 @@ const maxText = 200;
 const skippedDirs = new Set([".git", "node_modules"]);
 
 const usage =
-  "Usage: node inventory.ts <pattern> [--word] [--regex] [--exclude <path>]... [--root <dir>]";
+  "Usage: node inventory.ts <pattern> [--expect-zero] [--word] [--regex] [--exclude <path>]... [--root <dir>]";
 
 function fail(message: string): never {
   console.error(message);
@@ -206,6 +206,7 @@ const { positionals, values } = (() => {
     return parseArgs({
       allowPositionals: true,
       options: {
+        "expect-zero": { type: "boolean" },
         regex: { type: "boolean", default: false },
         word: { type: "boolean", default: false },
         exclude: { type: "string", multiple: true, default: [] },
@@ -259,3 +260,5 @@ if (filesSearched === 0) {
   );
   process.exit(1);
 }
+
+if (values["expect-zero"] && matches.length > 0) process.exitCode = 1;

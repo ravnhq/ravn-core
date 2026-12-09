@@ -35,3 +35,10 @@ Split off a new model-invoked skill only when an independent trigger or cross-sk
 ## Router skills
 
 When user-invoked skills grow too numerous to remember, add a **router skill** that maps intents to skill names. Make the router model-invoked when "which skill fits this?" should load it automatically (as `ask-ravn` does). A router only maps and recommends; it does not execute the target skills.
+
+## Prose audit and ablation
+
+1. Inventory unstructured agent-facing text by path, span, and byte size. Classify each claim. Delete restatements of code or types, preserving pointers needed to find the owner. For mechanically enforceable claims, move the rule into a type, lint, test, or script. Verify a violating and an allowed case before deleting the prose. Keep concise expressions of irreducible judgment as candidates.
+2. Before seeing results, freeze the cases, repetitions, model and harness settings, rubric, critical checks, and prune rule. For example, retain a larger variant only if it passes every critical check and its median score beats the smaller variant by a specified margin. Require the version you ship to pass the critical checks.
+3. Run isolated replicates on clean commits differing only in the text under test (full, pruned to domain guidance, and minimal). Hold inputs and mechanical checks fixed. Audit transcripts for skill selection and files actually opened. Randomize and anonymize diffs or artifacts for a separate judge and run automated probes against the same outputs.
+4. Apply the registered rule, delete text that fails to earn its place, and record the decision and bytes saved. Turn recurring failures into tests or lints.

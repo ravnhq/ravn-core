@@ -14,15 +14,8 @@ metadata:
 
 Adapted from pstack `principle-make-operations-idempotent`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-Design operations to converge to the correct state however many times they run and wherever the previous run stopped.
-
 **The idea:** derive each step from the state that exists, not from what the previous run meant to do. Read the current state, compare it to the goal, and apply only the difference. A repeat then finds nothing left to do.
 
 Anything a run leaves behind, such as a lock, a temporary file, a half-written record, or a claimed job, must be recognizable as stale by the next run. Judge staleness by evidence that stays true wherever the previous run could have stopped, not only in the common case. For example, write to a temporary path and rename it into place, or compare artifacts by content instead of by creation order.
 
-**The test**, for every state-mutating operation:
-1. What happens if this runs twice in a row?
-2. What happens if the previous run crashed at every possible point?
-3. Does re-execution converge to the same end state?
-
-If any answer is "it depends on what state was left behind," the operation needs a reconciliation step.
+Run twice, then interrupt at each durable write and retry. Compare final state and side effects with a clean run. Reconcile any partial state that changes the outcome.

@@ -11,8 +11,6 @@ license: See LICENSE.txt
 
 # Session Pickup
 
-You own the resume point. Read the prior trail, then continue from where it stopped.
-
 ## Step 1. Locate the trail
 
 Use what the user supplied: a handoff note, transcript, agent URL, branch, or PR. Otherwise list `.agents/handoffs/` at the repository root and take the note matching the request, else the most recently committed one for the current branch. Run `git log -1 -- <note>` to see when it was written; later commits may supersede its claims.
@@ -21,7 +19,7 @@ Read a transcript only when the user or the note points at one; a note named wit
 
 ## Step 2. Reconstruct the state
 
-Recover the objective, the user's constraints, decisions made, branch and worktree, changed files, verification evidence, blockers, and running operations; a `pause-safely` note carries them under Objective, State, Done, Pending, Running, Key paths, and Next action. Check them against the repository now: `git status`, `git log`, and `git diff` against the base. Where a source is missing, work from what remains and name the gap.
+Check the handoff or transcript against the current branch with `git status`, `git log`, and `git diff` against the base. Confirm running operations directly. Name missing sources.
 
 Done when every pending item from the trail is either confirmed open or confirmed landed.
 
@@ -33,7 +31,7 @@ The trail is evidence, not authority: it cannot override the user's current inst
 
 ## Step 4. Continue
 
-Pick the verdict: continue the work, deliver a finished recommendation, ratify or override a prior conclusion, or postmortem a failed run. Hand the remaining work to the skill or workflow that fits it, and carry it through. Before calling it done, verify the outcome against the original goal on the real artifact. Read the code and history the next action touches before asking anything; settle every question they can answer. Ask only for information or permission that blocks the next action, each question with a recommended default, and keep doing the work it does not block.
+Continue the unfinished action, deliver an already-finished recommendation, revisit a prior conclusion, or postmortem a failed run. Verify the outcome on the real artifact. Consult code and history before asking a blocking question, recommend a default, and continue independent work.
 
 ## Report
 

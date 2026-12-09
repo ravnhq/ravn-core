@@ -99,31 +99,31 @@ for (const [label, dir, text] of accepted) {
   });
 }
 
-const rejected: [string, string, string, string][] = [
+const invalidHeaders: [string, string, string][] = [
   [
-    "a repo-local skill whose name differs from its directory",
-    repoProbe,
+    "a skill whose name differs from its directory",
     skill("name: probe-renamed\ndescription: A throwaway validator probe."),
     "frontmatter name must match directory name `probe-fixture`",
   ],
   [
-    "a repo-local skill with an empty description",
-    repoProbe,
+    "a skill with an empty description",
     skill("name: probe-fixture\ndescription:"),
     "frontmatter must define a non-empty description",
   ],
   [
-    "a repo-local skill whose description is a bare block indicator",
-    repoProbe,
+    "a skill whose description is a bare block indicator",
     skill("name: probe-fixture\ndescription: >-"),
     "frontmatter must define a non-empty description",
   ],
   [
-    "a repo-local skill without frontmatter",
-    repoProbe,
-    "# Probe\n",
-    "missing YAML frontmatter",
+    "a skill with a blank quoted description",
+    skill('name: probe-fixture\ndescription: "  "'),
+    "frontmatter must define a non-empty description",
   ],
+  ["a skill without frontmatter", "# Probe\n", "missing YAML frontmatter"],
+];
+
+const rejected: [string, string, string, string][] = [
   [
     "a shipped skill with a field outside the allowlist",
     shippedProbe,
@@ -162,6 +162,30 @@ const rejected: [string, string, string, string][] = [
   ],
 ];
 
+for (const [label, text, message] of invalidHeaders) {
+  for (const dir of [repoProbe, shippedProbe])
+    rejected.push([`${label} under ${dir}`, dir, text, message]);
+}
+
+for (const value of [
+  "[]",
+  "null",
+  "false",
+  "42",
+  "text",
+  "{proof: objective}",
+  "{proof: null}",
+]) {
+  rejected.push([
+    `metadata ${value}`,
+    shippedProbe,
+    skill(`${probeMeta}\nmetadata: ${value}`),
+    value.startsWith("{")
+      ? "metadata.proof must equal subjective"
+      : "metadata must be a plain object",
+  ]);
+}
+
 for (const [label, dir, text, message] of rejected) {
   test(`rejects ${label}`, () => {
     assert.deepEqual(errorsWithProbe(dir, text), [
@@ -171,18 +195,20 @@ for (const [label, dir, text, message] of rejected) {
 }
 
 test("rejects a .claude repo skill that is a copy instead of a link", () => {
-  const link = join(copyDir, ".claude/skills/validate");
+  const source = join(copyDir, ".agents/skills/probe-fixture");
+  const copy = join(copyDir, ".claude/skills/probe-fixture");
 
-  rmSync(link);
-  cpSync(join(copyDir, ".agents/skills/validate"), link, { recursive: true });
+  mkdirSync(source, { recursive: true });
+  writeFileSync(join(source, "SKILL.md"), skill(probeMeta));
+  cpSync(source, copy, { recursive: true });
 
   try {
     assert.deepEqual(validateSkills(copyDir), [
-      ".claude/skills/validate: must be a symlink to .agents/skills/validate",
+      ".claude/skills/probe-fixture: must be a symlink to .agents/skills/probe-fixture",
     ]);
   } finally {
-    rmSync(link, { recursive: true });
-    symlinkSync("../../.agents/skills/validate", link);
+    rmSync(copy, { recursive: true, force: true });
+    rmSync(source, { recursive: true, force: true });
   }
 });
 
@@ -229,4 +255,24 @@ test("checks relative links and GitHub heading anchors in both skill trees", () 
       rmSync(dir, { recursive: true, force: true });
     }
   }
+});
+
+test("repo entries sharing a shipped name must resolve to that directory", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "skill-links-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const shipped = join(root, shippedProbe);
+  const entry = join(root, repoProbe);
+  mkdirSync(shipped, { recursive: true });
+  mkdirSync(entry, { recursive: true });
+  const expected = [`${repoProbe}: must link to the shipped skill directory`];
+  assert.deepEqual(validateSkills(root), expected);
+  rmSync(entry, { recursive: true });
+  const wrong = join(root, "wrong");
+  symlinkSync(wrong, entry);
+  assert.deepEqual(validateSkills(root), expected);
+  mkdirSync(wrong);
+  assert.deepEqual(validateSkills(root), expected);
+  rmSync(entry);
+  symlinkSync(shipped, entry);
+  assert.deepEqual(validateSkills(root), []);
 });
