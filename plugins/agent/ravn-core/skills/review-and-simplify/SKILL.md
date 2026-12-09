@@ -124,7 +124,7 @@ Done when it exits 0.
 
 Save `{"head": "<head>", "merge_base": "<merge-base>", "guidance": "<guidance>", "findings": [...]}` to the state file, keeping only findings whose status is not `applied`.
 
-Reply with the `report` from Step 6 as it is, verdict line first, then the tier and why, the specialists that ran, were skipped, or failed, and for applied simplifications the checkout they are in, their `git diff --stat`, and the checks that passed. When simplify findings stayed open because a condition in [simplify.md](references/simplify.md) failed, name the condition and quote the command that would meet it.
+Reply with the `report` from Step 6 as it is, verdict line first, then the tier and why, the specialists that ran, were skipped, or failed, and for applied simplifications the checkout they are in, their `git diff --stat`, and the checks that passed. When simplify findings stayed open because a condition in [simplify.md](references/simplify.md) failed, name the condition and add the line `To apply them, run: <command>`, with the command simplify.md gives for that condition.
 
 Post to the pull request only when the user asks:
 
