@@ -51,11 +51,13 @@ Claude Code mods:
 - [Harness skill loading](./harness-skill-loading.md) covers Claude Code, Codex, and Pi loading a skill.
 - [Plugin skill evals](./skill-evals.md) covers one `ravn-core` skill's promptfoo cases.
 - [review-and-simplify](./review-and-simplify.md) covers the tier, the specialist fan-out in each harness, the seeded findings, and the applied simplification.
+- [review-and-simplify on a pull request](./review-and-simplify-pr.md) covers fixing the user's own PR in the worktree that holds its branch, staying report-only when no checkout holds it, committing and pushing the fixes on request, and a rejected push, against a simulated GitHub.
 - [why and how](./why-and-how.md) covers `why` citing the commit that records a rationale and `how` walking a call path read-only, in all three harnesses.
 - [Repo check](./repo-check.md) covers `pnpm check`.
 - [Repo gates without private evals](./repo-gates.md) covers the eval-config skip reason, `evals/run.ts` stopping before it spends tokens, and the `validate` skill's eval fetch step.
 - [Dependency overrides](./dependency-overrides.md) covers the frozen install, the resolved versions of the overridden packages, and each open Dependabot alert's first patched version.
 - [Marketplace install](./marketplace-install.md) covers installing `ravn-core` from the marketplace.
+- [Local marketplace install](./local-install.md) covers installing `ravn-core` from a checkout in an isolated config directory and reading the installed version.
 - [ship-this idea-to-PR workflow](./ship-this.md) covers `ship-this`, including the applicable create or maintain branch of `verification-skill` and passing CI on the final head.
 - [babysit merge-readiness workflow](./babysit.md) covers gate discovery, thread triage, merge-ready reporting, proof before merging, merging on request, merge-queue drops, and background watching, against a simulated GitHub.
 - [bug-fix workflow](./bug-fix.md) covers the repro, the root cause, red-then-green history on a new branch, and isolating a dirty tree in a worktree.
@@ -63,6 +65,7 @@ Claude Code mods:
 - [Deprecate and migrate](./deprecate-and-migrate.md) covers inventorying a deprecated function's callers with the bundled script, moving them to the replacement, keeping the public old export, and planning expand, migrate, contract.
 - [Web QA and PR screenshots](./web-qa.md) covers `web-qa` reporting a seeded invisible button label with a screenshot and repro steps, and `pr` laying out before/after screenshots of its fix.
 - [Statechart](./statechart.md) covers `statechart` running TLC through its bundled script on a seeded checkout model, the shortest path to the broken rule in the report and the reply, the labeled Mermaid chart, and the spec left unchanged.
+- [Statechart view errors](./statechart-view-errors.md) covers the bundled script's exit code and stderr when a view module throws as it loads, on Node 24 and Node 26, and a valid view still loading.
 - [Figure it out](./figure-it-out.md) covers the phase plan and done predicate written before code, the baseline captured before the first change, a committed decision trail with a keep-or-revert verdict per unit, and one validated config loader replacing three hand-rolled ones.
 - [Learn from sessions](./learn-from-sessions.md) covers evidence-backed prevention proposals, structure-first destination choices, approval boundaries, approved application, and routing across all three harnesses.
 - [TypeScript best practices](./typescript-best-practices.md) covers loading the skill unprompted for a TypeScript change, applying its rules, and staying out of other languages.
