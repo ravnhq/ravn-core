@@ -10,11 +10,26 @@ import { check } from "./run.ts";
 
 const [stage, specFile, configFile, viewFile] = process.argv.slice(2);
 
-try {
-  const view = checkView(
-    viewFile ? await import(pathToFileURL(path.resolve(viewFile)).href) : {},
-    inspect,
+// Node 26 evaluates an imported module synchronously when its graph has no
+// top-level await, and then prints a source banner to stderr for a thrown
+// primitive even though the import is caught. A loader that awaits keeps the
+// view on the asynchronous path, where only this script reports the throw.
+async function loadView(file: string) {
+  const loader = path.join(stage, "view-loader.mjs");
+  const url = JSON.stringify(pathToFileURL(path.resolve(file)).href);
+
+  fs.writeFileSync(
+    loader,
+    "import * as view from " + url + ";\nawait null;\nexport { view };\n",
   );
+
+  const loaded: { view: object } = await import(pathToFileURL(loader).href);
+
+  return loaded.view;
+}
+
+try {
+  const view = checkView(viewFile ? await loadView(viewFile) : {}, inspect);
 
   const { files, exit } = compile(await check(specFile, configFile), view);
   const draft = path.join(stage, "draft");

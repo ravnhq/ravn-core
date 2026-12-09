@@ -17,7 +17,7 @@ You are the **coordinator**. A script picks the change's risk tier. Specialists 
 
 Resolve `<skill>` to this installed skill's directory. Run every command from the repo root.
 
-**Scope.** With no argument, review the current branch: everything from its merge base to the working tree, uncommitted and untracked files included. With a PR number or URL, review that PR on the engineer's existing `gh` login. Simplifications are applied only when the user asked for them: they typed this skill's command, asked you to fix or simplify, or passed `--fix`. A plain review request, "report only", or `--no-fix` keeps every finding report-only. `--tier <trivial|lite|full>` forces a tier; `--full` forces a full first review instead of a re-review; `--guidance <base|head>` picks which version of the repo's rules the change is judged by; `--max-findings <n|all>` changes the report's cap of 20 open findings.
+**Scope.** With no argument, review the current branch: everything from its merge base to the working tree, uncommitted and untracked files included. With a PR number or URL, review that PR on the engineer's existing `gh` login. Simplifications are applied only when the user asked for them: they typed this skill's command, asked you to fix or simplify, or passed `--fix`. A plain review request, "report only", or `--no-fix` keeps every finding report-only. Applied simplifications stay uncommitted unless the user asks to commit them (`--commit`) or to push them or update the pull request (`--push`). `--tier <trivial|lite|full>` forces a tier; `--full` forces a full first review instead of a re-review; `--guidance <base|head>` picks which version of the repo's rules the change is judged by; `--max-findings <n|all>` changes the report's cap of 20 open findings.
 
 **When a script command fails**, it prints `{"ok": false, "code", "message", "hint"}`. Correct the cause the code and hint name and run it again. After two failed corrections, do that step by hand under the same contract and name it as done by hand in your report.
 
@@ -37,7 +37,7 @@ git status --porcelain                                      # the user's uncommi
 
 The head checkout is the repo root, and `<head>` is `git rev-parse HEAD`.
 
-**Pull request.** Read `gh pr view <pr> --json number,url,headRefOid,baseRefName,author`. Fetch with `git fetch origin <baseRefName> pull/<pr>/head`. Then `<merge-base>` is `git merge-base origin/<baseRefName> <headRefOid>` and `<head>` is `headRefOid`. Write `git diff <diff-flags> <merge-base> <head> > <run>/diff.patch`. When `HEAD` is `<head>` and `git status --porcelain` is empty, the head checkout is the repo root. Otherwise create one with `git -c core.symlinks=false worktree add --detach <run>/head <head>`, so a symlink in the change cannot point a reader outside it.
+**Pull request.** Read `gh pr view <pr> --json number,url,headRefOid,headRefName,baseRefName,author`. Fetch with `git fetch origin <baseRefName> pull/<pr>/head`. Then `<merge-base>` is `git merge-base origin/<baseRefName> <headRefOid>` and `<head>` is `headRefOid`. Write `git diff <diff-flags> <merge-base> <head> > <run>/diff.patch`. When `HEAD` is `<head>` and `git status --porcelain` is empty, the head checkout is the repo root. Otherwise create one with `git -c core.symlinks=false worktree add --detach <run>/head <head>`, so a symlink in the change cannot point a reader outside it.
 
 **Guidance.** Write `<run>/guidance.md` from every `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, and `.claude/rules/*` at the root or in a directory that holds a changed file, each as a `## <path>` heading followed by its text, in one shell loop. Use an empty file when none exist. Which version counts:
 
@@ -124,7 +124,7 @@ Done when it exits 0.
 
 Save `{"head": "<head>", "merge_base": "<merge-base>", "guidance": "<guidance>", "findings": [...]}` to the state file, keeping only findings whose status is not `applied`.
 
-Reply with the `report` from Step 6 as it is, verdict line first, then the tier and why, the specialists that ran, were skipped, or failed, and for applied simplifications their `git diff --stat` and the checks that passed.
+Reply with the `report` from Step 6 as it is, verdict line first, then the tier and why, the specialists that ran, were skipped, or failed, and for applied simplifications the checkout they are in, their `git diff --stat`, and the checks that passed. When simplify findings stayed open because a condition in [simplify.md](references/simplify.md) failed, name the condition and quote the command that would meet it.
 
 Post to the pull request only when the user asks:
 
@@ -132,5 +132,7 @@ Post to the pull request only when the user asks:
 - **Branch:** first find its pull request with `gh pr view --json number,url,headRefOid`. Post only when `headRefOid` is `<head>` and Step 1's `git status --porcelain` was empty, so every anchor exists on GitHub. Otherwise tell the user to push and review again.
 
 The review's event is always `COMMENT`: the verdict is text, and the review never approves or blocks. Report the posted review's `html_url`.
+
+Then, when the user asked to commit or push and any simplification is `applied`, follow [Commit and push](references/simplify.md#commit-and-push).
 
 Finish by removing `<run>`, and `git worktree remove --force <run>/head` when you created it.
