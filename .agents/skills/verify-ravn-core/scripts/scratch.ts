@@ -313,7 +313,10 @@ export function reviewPRScratch(cwd: string, scenario: string) {
   git(cwd, ["push", "-q", "origin", "feature/page-slices:refs/pull/7/head"]);
   git(cwd, ["remote", "set-head", "origin", "main"]);
   git(cwd, ["switch", "-q", "main"]);
-  writeFileSync(join(root, "initial-head"), git(cwd, ["rev-parse", "feature/page-slices"]));
+  writeFileSync(
+    join(root, "initial-head"),
+    git(cwd, ["rev-parse", "feature/page-slices"]),
+  );
 
   // Keeps the simulator out of the agent's diffs and commits.
   writeFileSync(join(cwd, ".git", "info", "exclude"), ".review-eval/\n", {

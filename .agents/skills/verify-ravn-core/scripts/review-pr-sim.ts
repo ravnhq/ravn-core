@@ -25,7 +25,7 @@ const head = spawnSync(
   { encoding: "utf8" },
 ).stdout.trim();
 
-const fields: Record<string, string | number | object> = {
+const fields = {
   number: 7,
   url: "https://github.com/fixture/test/pull/7",
   title: "feat: page slices and sessions",
@@ -50,7 +50,7 @@ if (args[0] === "pr" && args[1] === "view") {
   console.log(
     JSON.stringify(
       Object.fromEntries(
-        asked.filter((name) => name in fields).map((name) => [name, fields[name]]),
+        Object.entries(fields).filter(([name]) => asked.includes(name)),
       ),
     ),
   );
