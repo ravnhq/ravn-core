@@ -37,7 +37,7 @@ git status --porcelain                                      # the user's uncommi
 
 The head checkout is the repo root, and `<head>` is `git rev-parse HEAD`.
 
-**Pull request.** Read `gh pr view <pr> --json number,url,headRefOid,baseRefName,author`. Fetch with `git fetch origin <baseRefName> pull/<pr>/head`. Then `<merge-base>` is `git merge-base origin/<baseRefName> <headRefOid>` and `<head>` is `headRefOid`. Write `git diff <diff-flags> <merge-base> <head> > <run>/diff.patch`. When `HEAD` is `<head>` and `git status --porcelain` is empty, the head checkout is the repo root. Otherwise create one with `git -c core.symlinks=false worktree add --detach <run>/head <head>`, so a symlink in the change cannot point a reader outside it.
+**Pull request.** Read `gh pr view <pr> --json number,url,headRefOid,headRefName,baseRefName,author`. Fetch with `git fetch origin <baseRefName> pull/<pr>/head`. Then `<merge-base>` is `git merge-base origin/<baseRefName> <headRefOid>` and `<head>` is `headRefOid`. Write `git diff <diff-flags> <merge-base> <head> > <run>/diff.patch`. When `HEAD` is `<head>` and `git status --porcelain` is empty, the head checkout is the repo root. Otherwise create one with `git -c core.symlinks=false worktree add --detach <run>/head <head>`, so a symlink in the change cannot point a reader outside it.
 
 **Guidance.** Write `<run>/guidance.md` from every `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, and `.claude/rules/*` at the root or in a directory that holds a changed file, each as a `## <path>` heading followed by its text, in one shell loop. Use an empty file when none exist. Which version counts:
 
@@ -124,7 +124,7 @@ Done when it exits 0.
 
 Save `{"head": "<head>", "merge_base": "<merge-base>", "guidance": "<guidance>", "findings": [...]}` to the state file, keeping only findings whose status is not `applied`.
 
-Reply with the `report` from Step 6 as it is, verdict line first, then the tier and why, the specialists that ran, were skipped, or failed, and for applied simplifications the checkout they are in, their `git diff --stat`, and the checks that passed. When simplify findings stayed open because a condition in [simplify.md](references/simplify.md) failed, name the condition and what would meet it.
+Reply with the `report` from Step 6 as it is, verdict line first, then the tier and why, the specialists that ran, were skipped, or failed, and for applied simplifications the checkout they are in, their `git diff --stat`, and the checks that passed. When simplify findings stayed open because a condition in [simplify.md](references/simplify.md) failed, name the condition and quote the command that would meet it.
 
 Post to the pull request only when the user asks:
 

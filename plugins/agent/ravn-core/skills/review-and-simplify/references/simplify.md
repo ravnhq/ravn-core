@@ -8,7 +8,7 @@ All of these hold, or every simplify finding stays a reported `suggestion`:
 
 - The user asked for simplifications, as SKILL.md's Scope defines, and not for a report only.
 - The change is the user's own: a local branch, or a pull request whose author is the `gh` user (`gh api user --jq .login`).
-- An edit checkout, `<edit>`, exists. For a branch it is the repo root. For a pull request it is the repo root when `HEAD` is `<head>`, or else the worktree whose `git worktree list --porcelain` entry has `HEAD <head>` and a `branch` line. No such checkout means the pull request's branch is checked out nowhere at `<head>`: the findings stay open, and the report names the `git worktree add` or `git pull` that would provide one.
+- An edit checkout, `<edit>`, exists. For a branch it is the repo root. For a pull request it is the repo root when `HEAD` is `<head>`, or else the worktree whose `git worktree list --porcelain` entry has `HEAD <head>` and a `branch` line. No such checkout means the pull request's branch is checked out nowhere at `<head>`: the findings stay open, and the report quotes the command that provides one, ready to run. That is `git worktree add <path> <headRefName>` when no checkout holds the branch, or `git -C <checkout> pull` when one holds it at another commit.
 - The finding's file is absent from `git -C <edit> status --porcelain`, so it holds no uncommitted work of the user's. For a branch, that is Step 1's output. Run it once more just before you edit, and skip any file that appears in it now.
 
 ## Steps
