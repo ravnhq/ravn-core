@@ -2,6 +2,8 @@
 
 Use this when agents have become a tax on a repo: PRs wait days, CI stays red, tests eat RAM, and agents keep repeating the same mistakes. The numbers below come from one Ravn project that ran this sequence over six weeks.
 
+To have an agent run it for you, paste [the agent prompt](agent-ready-codebase-prompt.md).
+
 | | Before | After |
 |---|---|---|
 | PRs merged per day | 3.0 | 9.8 |
