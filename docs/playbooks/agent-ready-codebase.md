@@ -31,7 +31,7 @@ Agents copy what the repo shows, not what a markdown file asks for. Every bad pa
 | [1. Find what hurts](#step-1-find-what-hurts) | `learn-from-sessions` | A ranked list of repeated mistakes, with links |
 | [2. Delete dead prose](#step-2-delete-dead-prose) | `writing-for-agents`, `agent-readiness` | An agent sets up and tests a clean clone without help |
 | [3. Verify like a user](#step-3-verify-like-a-user) | `verification-skill`, `session-pickup` | Cheap models finish the main flow, and sign-in takes a few tool calls |
-| [4. Make mistakes impossible](#step-4-make-mistakes-impossible) | pstack `poteto-mode`, `correct` | 0 lint warnings, and every repeated mistake has a tested check |
+| [4. Make mistakes impossible](#step-4-make-mistakes-impossible) | `correct` | 0 lint warnings, and every repeated mistake has a tested check |
 | [5. Prove the checks fail](#step-5-prove-the-checks-fail) | `principle-prove-it-works` | Every planted violation turns CI red |
 | [6. Prune dead tests](#step-6-prune-dead-tests) | `bad-test-terminator` | A smaller suite, with no app code changed |
 | [7. Speed up](#step-7-speed-up) | a numeric target | Each slow loop meets its target |
@@ -39,7 +39,7 @@ Agents copy what the repo shows, not what a markdown file asks for. Every bad pa
 
 Keep the order. Pruning tests or adding speed gates before step 4 produces PRs nobody can trust: the project closed dozens of them unmerged before it learned this.
 
-Skills are from [ravn-core](../../plugins/agent/ravn-core/skills/) unless marked pstack ([cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack)).
+Install [ravn-core](../../README.md) 0.34.0 or later to use the skills in this playbook.
 
 ## Rules that hold throughout
 
@@ -111,10 +111,10 @@ verification-skill so agents drive the app like a real user.
 
 ## Step 4: Make mistakes impossible
 
-**Use:** pstack `/poteto-mode`, `/pstack:correct`
+**Use:** [ravn-core correct](../../plugins/agent/ravn-core/skills/correct/SKILL.md)
 
 ```text
-Use /poteto-mode. Find the mistakes agents and humans keep repeating. Make each one
+Use the ravn-core correct skill. Find the mistakes agents and humans keep repeating. Make each one
 impossible instead of documenting it.
 ```
 
@@ -244,4 +244,4 @@ rg -c 'toBeGreaterThanOrEqual\(0\)|typeof .*\)\.toBe\("|\.forEach\(.*expect|toBe
 - **Weekly:** run `learn-from-sessions` on the past week and turn new repeated mistakes into checks.
 - **Monthly:** redo the baseline, pick the slowest loop and set a target.
 - **When someone proposes a new skill or doc:** ask whether it could be a lint rule, a type or a script.
-- **When the app changes:** update the verification skill (pstack `maintain-verification-skill`).
+- **When the app changes:** update the verification guide with [verification-skill](../../plugins/agent/ravn-core/skills/verification-skill/SKILL.md) in maintain mode.
