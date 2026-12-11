@@ -2,7 +2,7 @@
 
 Paste the block below into your coding agent from the repo root. It runs the [playbook](agent-ready-codebase.md) one step at a time and stops for your review after each step. In later sessions, say "continue the cleanup".
 
-It works best with [ravn-core](../../README.md) and [pstack](https://github.com/cursor/plugins/tree/main/pstack) installed. Without them, the agent does each step by hand.
+Install [ravn-core](../../README.md) 0.34.0 or later before starting. Invoke the named skills using your agent’s skill commands.
 
 ````text
 Make this repository safe for coding agents. Agents copy what the repo shows, not
@@ -13,7 +13,7 @@ speed gates before the checks exist produces changes nobody can trust.
 
 Keep a progress file at AGENT_CLEANUP.md in the repo root with the baseline
 numbers, the current step, what's done and what's next. Read it at the start of
-every session (use /ravn-core:session-pickup if it's installed) and update it
+every session (give this file to ravn-core’s session-pickup skill) and update it
 before you stop. Every step ends at a STOP: show me the result and wait.
 
 Rules for every step:
@@ -25,8 +25,7 @@ Rules for every step:
 - Prove claims by running the real thing. "It compiles", a subagent's summary or
   an old screenshot is not proof.
 - Report numbers before and after, including targets you missed.
-- Use the skill named in a step if it's installed. If it isn't, do the step as
-  described.
+- Use the ravn-core skill named in each step.
 - If data isn't available (no session logs, no GitHub access), say so and work
   with what you have.
 
@@ -68,7 +67,7 @@ step 1. Where they waste turns, fix the commands or the data, not the wording.
 Done when they finish the main flow and sign-in takes a few tool calls.
 STOP with a PR and the eval results.
 
-STEP 4: MAKE MISTAKES IMPOSSIBLE (pstack /poteto-mode, /pstack:correct)
+STEP 4: MAKE MISTAKES IMPOSSIBLE (ravn-core correct)
 Take each root cause from step 1, plus any mistake that shows up twice in recent
 commits, reverts or reviews. Fix each at the highest level that works:
 architecture, then types, then a lint rule whose error message names the fix,
