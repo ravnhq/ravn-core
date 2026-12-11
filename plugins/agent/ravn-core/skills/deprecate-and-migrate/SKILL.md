@@ -16,8 +16,6 @@ metadata:
 
 Adapted from Addy Osmani's `deprecation-and-migration`, MIT License, Copyright (c) 2025 Addy Osmani. See [LICENSE.txt](LICENSE.txt).
 
-Every observable behavior of an old API has callers (Hyrum's law). Land the replacement beside it, move callers, and remove the old API last — only after measured usage is zero.
-
 **Gate before editing:** an externally reachable name stays working until a fresh local inventory is zero **and** measured traffic shows zero outside use. A request to delete it is not that evidence.
 
 - **Removal requested while the gate is closed:** make no removal edits (not even partial "cleanup"). Keep every old mapping working and report the three-step rollout: move outside callers to the replacement, measure zero use, then remove in a later change.
@@ -27,13 +25,8 @@ Every observable behavior of an old API has callers (Hyrum's law). Land the repl
 
 ### 1. Inventory
 
-For every name callers use (symbol, re-export, alias, route path, SQL column, mock or config key), run the bundled script (`--word` for a symbol):
+Run `scripts/inventory.ts` for each name callers use, including aliases, re-exports, stored keys, and mocks. Confirm the intended scope was actually searched.
 
-```bash
-node <this-skill-dir>/scripts/inventory.ts <name> [--word] [--regex] [--exclude <path>]... [--root <dir>]
-```
-
-- Exit 1 means nothing was searched — fix `--root` or `--exclude` and rerun.
 - Classify every match: caller, definition, test, or docs.
 - List outside callers no repo search can see: other services/repos, public API clients, external schedulers/config, stored rows in the old shape, and the prior release serving during rollout.
 
@@ -57,11 +50,11 @@ Treat HTTP routes/aliases, queue topics, webhooks, published exports, CLI flags,
 - Move callers one at a time, verifying each before the next ([Sequence Verifiable Units](../ship-this/SEQUENCE-VERIFIABLE-UNITS.md)). Keep public callers' own signatures and outputs unchanged.
 - Compare old and new entry points on edge inputs and report any differences in output, errors, or timing.
 - Switch reads to a new column only after backfill completes.
-- Before finishing local migration, rerun the inventory and prove the legacy entry still works. (Unmeasured outside usage keeps the deletion gate closed.)
+- Rerun the local inventory and prove the legacy entry still works.
 
 ### 5. Contract
 
-Before deleting anything, verify: the Step 2 path, a fresh local inventory of zero, and measured zero usage for every outside caller. Any new caller, deploy change, or unmeasured caller invalidates the proof; keep the old API working and report what is missing.
+Before deletion, rerun the inventory with `--expect-zero` and recheck the chosen deploy path against the gate above. A new caller or deploy change invalidates prior proof. Keep the API working and report any gap.
 
 Once the gate opens, delete the old API, its adapter, tests guarding only its contract, and deprecation notes. Ship destructive schema changes (drop, rename, tightened constraints) alone in a deploy after code stops using the old shape.
 

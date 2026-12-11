@@ -43,7 +43,7 @@ Keep every effect inside the scratch directory. Point package-manager caches at 
 
 Give each command a five-minute timeout and use only local resources. Log anything that deploys, publishes, pushes, touches shared or production data, or needs real credentials as skipped, with the reason.
 
-Done when every documented command has been attempted or logged as skipped, the second run, the break, and the offline run are logged, and every checklist item has the evidence it needs.
+Attempt every documented command or log why it was skipped. Record the repeat, regression, and offline trial results.
 
 ### 3. Grade
 
@@ -67,9 +67,7 @@ Write the report to the developer in this order:
 4. **Unknowns**: remaining `unknown` items, each with what would settle it.
 5. **Friction log**: the entries that did not map to an item.
 
-Report passing items as a count only.
-
-Done when every `fail` has a concrete proposed fix: the file to change and what to put in it.
+Count passes. For each failure, name the file to change and the proposed edit.
 
 ### 5. Fix
 
@@ -77,13 +75,11 @@ Ask the developer which fixes to apply. Apply them in their repository, not the 
 
 After applying, re-run the check behind each fixed item in the working tree and report the new status. Leave committing to the developer.
 
-Done when every chosen fix has been applied and re-checked, with any fix that still fails reported as such.
-
 ## Checklist
 
 ### Can an agent get going?
 
-1. **Agent instructions**: an `AGENTS.md` (or equivalent the repository's agents load) exists and is short enough to read in one pass.
+1. **Agent instructions**: a fresh agent loads the repository’s instructions on entry.
 2. **Commands listed**: the agent instructions list the setup, build, test, single-test, and check commands, or point to where they are.
 3. **One-command setup**: setup is one command, and it succeeds in the clean clone.
 4. **Env template**: required environment variables are documented in a template with safe placeholder values.
@@ -112,13 +108,14 @@ Done when every chosen fix has been applied and re-checked, with any fix that st
 21. **Commands work**: every command in the agent instructions and README runs as written.
 22. **Conventions match**: documented conventions (naming, layout, comment policy, where new code goes) match the code.
 23. **Orientation**: architecture or entry points are described well enough to find where a change belongs.
+24. **Lean instructions**: always-loaded guidance points to code or configuration for discoverable facts, executable checks for mechanical rules, and conditional references for task-specific detail.
 
 ### Can an agent avoid doing damage?
 
-24. **Secrets ignored**: secret files such as `.env` are gitignored.
-25. **No committed secrets**: no secret values are committed.
-26. **Danger zones**: generated code, migrations, deploy config, and other areas to leave alone or handle with care are called out.
-27. **Guardrails**: a pre-commit hook or CI catches unformatted code and committed secrets. Name any that are missing.
-28. **Commit conventions**: the commit message convention is documented.
-29. **PR conventions**: the pull request convention is documented, or a PR template exists.
-30. **Checks out of reach**: a change cannot quietly weaken the checks that judge it: edits to tests, test configuration, or CI need an owner's review before merge, or the required checks run from the base branch.
+25. **Secrets ignored**: secret files such as `.env` are gitignored.
+26. **No committed secrets**: no secret values are committed.
+27. **Danger zones**: generated code, migrations, deploy config, and other areas to leave alone or handle with care are called out.
+28. **Guardrails**: a pre-commit hook or CI catches unformatted code and committed secrets. Name any that are missing.
+29. **Commit conventions**: the commit message convention is documented.
+30. **PR conventions**: the pull request convention is documented, or a PR template exists.
+31. **Checks out of reach**: a change cannot quietly weaken the checks that judge it: edits to tests, test configuration, or CI need an owner's review before merge, or the required checks run from the base branch.

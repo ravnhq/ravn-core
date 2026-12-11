@@ -86,10 +86,10 @@ Use this table when the user asks for guidance on a specific engineering decisio
 
 ## Phase boundaries
 
-At a natural boundary, after recording decisions and proof for the next phase:
+Record decisions and proof before switching phases.
 
-- **Continue** while current evidence still fits and the next step depends on it.
-- **Clear** when the phase is complete and the next step can start from durable artifacts alone.
-- **Compact** when the next step needs a concise summary of decisions, evidence, and open questions (for large reads before compaction, see [Guard the Context Window](../ship-this/references/guard-the-context-window.md)).
+- **Continue** when the next step depends on current evidence.
+- **Clear** when durable artifacts suffice for the next phase.
+- **Compact** when decisions, evidence, or open questions must carry forward. Before large reads, see [Guard the Context Window](../ship-this/references/guard-the-context-window.md).
 - **Pause or hand off** when asked to stop or transfer work: [pause-safely](../pause-safely/SKILL.md) writes the checkpoint; [session-pickup](../session-pickup/SKILL.md) resumes it. Automatic compaction is not a pause.
 - **Use a subagent** for a bounded, independent slice when the active skill calls for one and the harness permits it; the main thread integrates and verifies the result.

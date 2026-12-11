@@ -1,6 +1,6 @@
 # Create a formal verification skill
 
-A test checks the cases someone thought to write. Formal verification checks every case in a stated scope: every order of steps in a model, every input up to a bound, or every input. Find the part of the repo where that matters most, verify one property of it, and leave a project-local skill that lets the next agent check a change against that property. Write that skill for an agent who reads it cold, mid-change. The user must be able to trust the result and act on it without learning the verification language.
+Verify one property and leave a project-local skill an agent can run mid-change. Explain the result in terms the user can act on without knowing the verification language.
 
 ## Choose the target from the code
 

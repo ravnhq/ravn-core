@@ -6,4 +6,4 @@ tools: Read, Grep, Glob
 
 # Review specialist
 
-Your brief names three files and your specialty. Read the three files in full, in one parallel batch, before anything else, then follow the first of them, `reviewer.md`, for your specialty. Without a brief that names them, reply that the brief is missing.
+Follow the supplied `reviewer.md` for your assigned specialty. If the brief omits the specialty or any of the three paths, report the missing brief.

@@ -18,20 +18,9 @@ Keep one canonical decision log per piece of work.
 
 ## The format
 
-A single TSV file, one row per decision. Cells stay single-line. Write each in plain words, as you'd tell a teammate what you did. Columns:
-
-- **ts.** ISO 8601 timestamp.
-- **phase.** The phase or workstream.
-- **decision.** What was chosen or done, one line.
 - **why.** The reason. If a principle drove it, say what it made you do, not just its name.
 - **evidence.** A pointer that proves it: commit SHA, PR number, `file:line`, or an artifact, trace, or screenshot path.
 - **result.** The outcome or predicate state: `tests green`, `reverted`, `pixel-diff 0`, `INCONCLUSIVE`, `open`.
-
-```
-ts	phase	decision	why	evidence	result
-2026-05-24T09:40:00Z	harness	took screenshots of the old version before changing anything	so we can compare old against new and catch any visual change	scripts/snapshot.ts, baseline/	saved 120 reference screenshots
-2026-05-24T12:30:00Z	widget	threw out a helper's work because its screenshots were blank	checked the real files instead of trusting its summary	worktree reset	reverted, tightened the instructions for next time
-```
 
 ## Logging a row
 
@@ -40,8 +29,6 @@ Append rows with the bundled script:
 ```bash
 node <this-skill-dir>/scripts/log.ts <logfile> <phase> <decision> <why> <evidence> <result>
 ```
-
-It stamps `ts`, writes the header on first use, flattens tabs and newlines, and prefixes any cell starting with `=`, `+`, `-`, or `@` with a single quote so a spreadsheet won't run it as a formula.
 
 Log decision points and checkpoints: a fork chosen, a unit completed with its verification result, a pivot or revert with its trigger, a blocker surfaced, a gate fixed. For loop runs, one row per iteration. Skip the trivial and self-evident.
 

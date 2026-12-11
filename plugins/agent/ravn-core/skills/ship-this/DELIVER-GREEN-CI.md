@@ -8,7 +8,7 @@ Run from the target repo on the existing `gh` login. Resolve the script path fro
    node <ship-this-directory>/scripts/check-ci.ts <PR-url> --expect "Check" --expect "Scan ravn-core skills"
    ```
 
-   Use the target repo's names. Exit 0 means the observed checks passed and the PR head stayed the same during inspection; 1 means delivery is incomplete; 2 means the inspection failed. The JSON output includes the head, check links, and blockers. Repeat with short waits while jobs are queued or running. Investigate a missing check's trigger, filters, permissions, and approval requirement; an empty check list is incomplete.
+   Use the target repo’s check names. Repeat while jobs are pending. For missing checks, investigate triggers, filters, permissions, and approvals. An empty list is incomplete.
 
 2. For a failing check, read its linked logs (`gh run view <run-id> --log-failed` for Actions), reproduce it when possible, and use [Fix Root Causes](../principle-fix-root-causes/SKILL.md). Run the repaired check and relevant regression checks, commit, push, and return to the gate. Each push requires fresh CI evidence. Rerun only an identified transient infrastructure failure. Preserve the repo's gates and thresholds. Bound the loop by [Test the Contract](../principle-test-the-contract/SKILL.md#bound-the-loop).
 

@@ -11,7 +11,7 @@ license: See LICENSE.txt
 
 # Learn from Sessions
 
-Turn corrections and friction from coding-agent sessions into an approved prevention mechanism: a retro on one session, or a sweep across many. Prefer structure over instructions, and keep each lesson in one authoritative place. To resume unfinished work, use [session-pickup](../session-pickup/SKILL.md).
+To resume unfinished work, use [session-pickup](../session-pickup/SKILL.md).
 
 ## 1. Bound the evidence
 
@@ -26,18 +26,9 @@ Done when every discovered session source is accounted for as searched, empty, o
 
 Find user corrections, repeated review findings, rework, and accepted fixes expressing a reusable expectation. Separate user intent from agent interpretation (an agent's claim of success is not user endorsement).
 
-Also look for friction in the agent's environment, which one session is enough to show:
-
-- **Navigation:** the agent took long to find a file or fact, or missed a hidden dependency between files. A pointer in `AGENTS.md` may fix it.
-- **Automated checks:** the agent made a mistake a lint rule, type, test, or hook could catch. Read the repo's own check commands and CI first: an existing check that is not wired in, or a repo with no pre-commit hook or CI check at all, is the finding.
-- **Review rules:** the reviewer missed something, or enforces a rule that is wrong or unclear.
-- **Bloat and no-ops:** steering files or skills too large to follow, or lines that do not change the agent's behavior.
-- **Tool economy:** expensive tool calls a cheaper tool or command would replace.
-- **Information access:** information the agent needed but could not reach, such as dev server logs or read-only access to a service.
+One session can show costly navigation, missing checks, flawed review rules, redundant instructions, expensive tools, or inaccessible information. Inspect local checks and CI to distinguish a missing check from one that never runs.
 
 For each candidate, record: failure mode, desired behavior, evidence locators, recurrence, and counterevidence. One explicit reusable user expectation qualifies, and so does friction the session shows with its cost; repeated agent behavior alone does not. Drop one-off requirements, unaccepted suggestions, and obsolete workarounds. Carry ambiguous items as questions.
-
-Done when every candidate has attributable evidence and a reuse rationale, or is discarded with a reason.
 
 ## 3. Reconcile with the current corpus
 
@@ -48,8 +39,6 @@ Classify each candidate as **covered**, **enforcement gap**, **new**, **revision
 - Strengthen an existing mechanism over adding a parallel rule.
 - Surface contradictions for the user to resolve; frequency does not override current instructions.
 - Run focused existing checks when safe. **Covered** means the current implementation satisfies the expectation; a failing regression test is an **enforcement gap**, not a reason to add another prose reminder.
-
-Done when every candidate has a disposition and verified target, or an explicit question.
 
 ## 4. Choose the strongest mechanism
 
@@ -75,8 +64,6 @@ Present a small batch, most severe first. For each proposal give:
 Wait for explicit item-level or batch approval before editing code, checks, or instructions. Analysis approval does not authorize edits, hooks, or commits.
 
 ## 6. Apply and prove
-
-Apply only approved changes, leaving unrelated work untouched:
 
 - **Checks:** demonstrate failure on the violating case, pass on the corrected case, and pass on allowed cases; run affected existing checks.
 - **Structural changes:** verify the original failure mode is prevented.

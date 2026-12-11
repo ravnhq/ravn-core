@@ -10,13 +10,11 @@ license: See LICENSE.txt
 
 # Pause Safely
 
-You own a clean stop. The checkpoint is a handoff note a cold-start agent resumes from without reconstructing this session. Only an explicit request pauses; on "keep going" or a context compaction, continue the authorized work.
+Pause only on explicit request. After context compaction, continue the authorized work.
 
 ## Step 1. Stop at a safe boundary
 
 Finish the current atomic step, or back out of only your own incomplete change; leave unrelated work as it is. Start nothing new. Stop or settle the background work you started (processes, subagents) where safe.
-
-Done when nothing you started is mid-edit and every running operation is either stopped or recorded.
 
 ## Step 2. Commit the work
 
@@ -46,4 +44,4 @@ Commit the note as `chore: pause handoff`. The pause request authorizes the work
 
 ## Report
 
-This is a pause, not a final report. Give the note path, the commits made, whether the tree is clean, anything unverified or still running, and the first action on resume.
+Give the note path, commits, tree status, outstanding checks or operations, and first action on resume.

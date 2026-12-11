@@ -131,6 +131,11 @@ for (const [method, dir, ignored] of [
     assert.equal(json.files, 3 + ignored.length);
   });
 
+  test(`${method}: --expect-zero requires a measured zero`, () => {
+    assert.equal(inventory(dir, ["removedHelper", "--expect-zero"]).status, 0);
+    assert.equal(inventory(dir, ["fetchUser", "--expect-zero"]).status, 1);
+  });
+
   test(`${method}: excluding the definition leaves only the callers`, () => {
     const { status, json } = inventory(dir, [
       "fetchUser",
@@ -212,6 +217,7 @@ test("an empty directory exits 1", () => {
   mkdirSync(empty);
 
   assert.equal(inventory(empty, ["fetchUser"]).status, 1);
+  assert.equal(inventory(empty, ["fetchUser", "--expect-zero"]).status, 1);
 });
 
 test("usage errors exit 2", () => {

@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { type AddressInfo, createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { agentPluginDirs } from "../scripts/plugins.ts";
 import { arms as allArms, runnerName, runners } from "./skill-eval.ts";
 import {
@@ -112,9 +112,17 @@ const needsClaudeLogin = selectedRunners.some(
   (runner) => runner.startsWith("claude-code/") && !runner.endsWith("-or"),
 );
 
-if (needsClaudeLogin && !process.env.CLAUDE_CODE_OAUTH_TOKEN) {
+const needsClaudeGraderLogin =
+  !smoke && process.env.RAVN_EVALS_GRADER_ROUTE !== "openrouter";
+
+if (
+  (needsClaudeLogin || needsClaudeGraderLogin) &&
+  !process.env.CLAUDE_CODE_OAUTH_TOKEN
+) {
   throw new Error(
-    "CLAUDE_CODE_OAUTH_TOKEN is unset. Claude Code runs with an isolated config dir, so create a token with `claude setup-token` and export it, or pick other runners with --runners.",
+    needsClaudeLogin
+      ? "CLAUDE_CODE_OAUTH_TOKEN is unset. Claude Code runs with an isolated config dir, so create a token with `claude setup-token` and export it, or pick other runners with --runners."
+      : "CLAUDE_CODE_OAUTH_TOKEN is unset. Skill evals use an isolated Claude Code rubric grader, so create a token with `claude setup-token` and export it, or set RAVN_EVALS_GRADER_ROUTE=openrouter with OPENROUTER_API_KEY.",
   );
 }
 
@@ -290,8 +298,17 @@ try {
 
     createWorkspaces(jobPristineDir);
 
+    const nodeBinDir = dirname(process.execPath);
+
+    const currentPath = process.env.PATH ?? "";
+
+    const pathWithNode = currentPath
+      ? `${nodeBinDir}${delimiter}${currentPath}`
+      : nodeBinDir;
+
     const env: NodeJS.ProcessEnv = {
       ...process.env,
+      PATH: pathWithNode,
       RAVN_EVALS_PRISTINE: jobPristineDir,
       RAVN_EVALS_WORKSPACES: join(jobDir, "workspaces"),
       RAVN_EVALS_HOME: isolatedHomeDir,

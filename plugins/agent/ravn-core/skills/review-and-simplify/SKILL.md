@@ -57,7 +57,7 @@ Done when `<run>/diff.patch` holds the whole change and `<run>/guidance.md` exis
 node <skill>/scripts/review.ts tier <run>/increment.patch   # re-review; otherwise <run>/diff.patch
 ```
 
-Add `--tier` when the user forced one. Save the JSON as `<run>/tier.json`: the `tier` and its reason, the `specialists`, each with a `model` class, and the `files` they review.
+Honor a user-forced tier with `--tier`. Save the result as `<run>/tier.json`.
 
 Drop a listed specialist that has nothing to review: `release` when no changed file is a build, dependency, CI, container, migration, or runtime-configuration file, and `engineering_standards` when `guidance.md` is empty. On a re-review, also drop one whose specialty the increment gives nothing to check and that has no open previous finding. `security` always runs when listed.
 
@@ -116,7 +116,7 @@ node <skill>/scripts/review.ts check <run>/diff.patch <run>/judged.json --commit
 
 Add `--max-findings <n>` or `--max-findings all` when the user asked for a different cap.
 
-Check against `<run>/diff.patch` even on a re-review: it is the diff GitHub shows. The script rejects and names each finding anchored outside that diff's hunks, drops exact duplicates, caps the open findings, computes the verdict from the unapplied ones, and returns the `report` Markdown. It writes `report.md` and `github-review.json` beside `judged.json`.
+Check anchors against the full `<run>/diff.patch` even on re-review. Use the resulting `report.md` for the reply and `github-review.json` for an authorized post.
 
 Done when it exits 0.
 

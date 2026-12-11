@@ -9,9 +9,7 @@ license: See LICENSE.txt
 
 Adapted from the pstack Bug fix playbook and `tdd` skill, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-You own the diagnosis and the proof. Work like a scientist: every shipped line traces to runtime evidence, and a change that "might help" is a hypothesis that stays out. Revert what a refuted hypothesis motivated. Ship the smallest change the evidence justifies.
-
-Apply [Fix Root Causes](../principle-fix-root-causes/SKILL.md) throughout.
+Apply [Fix Root Causes](../principle-fix-root-causes/SKILL.md) throughout. Revert edits motivated by a refuted hypothesis.
 
 Work on a new branch, never the default branch. If the working tree has changes you did not make, leave them untouched: do the work in a new worktree beside the repository (`git worktree add ../<repo>-<branch> -b <branch>`) and tell the user where it is.
 
@@ -33,9 +31,7 @@ Done when one mechanism survives and you have runtime evidence for it: a log lin
 
 ## Step 3. Lock the failure in a test
 
-Follow [Failing Test First](FAILING-TEST-FIRST.md). It decides whether the bug gets a regression test or another executable check, and keeps that check honest.
-
-Done when the check is _red_ for the bug's reason.
+Choose and run the red check per [Failing Test First](FAILING-TEST-FIRST.md).
 
 ## Step 4. Fix it
 
@@ -57,4 +53,4 @@ Done when `git log` on the branch shows the test commit, then the fix commit, an
 
 Push only with the user's authorization, asking when they have not given it; when they said not to push, stop here. Otherwise push, open a draft PR with a body written by the `pr` skill, and put the red and green repro output under Evidence. Deliver it with [Deliver Green CI](../ship-this/DELIVER-GREEN-CI.md). Never push to the default branch, force-push, or merge.
 
-**Reply:** what was broken, the root cause and the evidence for it, the fix, and how you verified it. Paste the failing and passing repro output verbatim. Give the branch, its worktree if you made one, and its two commits, and the PR URL when you delivered. For a delivered PR, end with how to land it: the user runs [Babysit](../babysit/SKILL.md) on it, which clears later review threads and merges only when they ask.
+Report the cause, fix, verbatim red and green output, branch, worktree, and both commits. For a delivered PR, give its URL and direct the user to [Babysit](../babysit/SKILL.md) for later reviews and merging on request.

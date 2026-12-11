@@ -16,19 +16,7 @@ Actively build and sharpen the project's domain model as you design: challenge t
 
 ## File structure
 
-A single-context repo has one `GLOSSARY.md` at the root and ADRs in `docs/adr/`. A `GLOSSARY-MAP.md` at the root marks a multi-context repo; the map points to each context's glossary, and each context may hold its own `docs/adr/` beside system-wide ones:
-
-```
-/
-├── GLOSSARY-MAP.md
-├── docs/adr/                         ← system-wide decisions
-└── src/
-    ├── ordering/
-    │   ├── GLOSSARY.md
-    │   └── docs/adr/                 ← context-specific decisions
-    └── billing/
-        └── GLOSSARY.md
-```
+A single-context repo keeps `GLOSSARY.md` at the root and ADRs in `docs/adr/`. In a multi-context repo, the root `GLOSSARY-MAP.md` points to each context’s glossary. Keep system-wide ADRs in the root `docs/adr/` and local ADRs in the context’s `docs/adr/`.
 
 Create files lazily: a `GLOSSARY.md` when the first term is resolved, `docs/adr/` when the first ADR is needed. With several contexts, infer which one the topic belongs to; ask if unclear.
 
@@ -44,7 +32,7 @@ When the user's term conflicts with `GLOSSARY.md`, call it out immediately: "You
 
 ### Sharpen fuzzy language
 
-Propose a precise canonical term for a vague or overloaded one: "You're saying 'account': do you mean the Customer or the User?"
+Propose a precise canonical term when one name could refer to multiple concepts.
 
 ### Discuss concrete scenarios
 
@@ -52,7 +40,7 @@ Stress-test domain relationships with invented scenarios that probe edge cases a
 
 ### Cross-reference with code
 
-When the user states how something works, check the code. Surface any contradiction: "Your code cancels entire Orders, but you just said partial cancellation is possible. Which is right?"
+Check claims about behavior against the code and ask the user to resolve contradictions.
 
 ### Update GLOSSARY.md inline
 
@@ -60,10 +48,6 @@ Update `GLOSSARY.md` the moment a term resolves, one term at a time, in the form
 
 ### Offer ADRs sparingly
 
-Offer an ADR only when all three hold, else skip it:
-
-1. **Hard to reverse**: changing your mind later costs meaningfully
-2. **Surprising without context**: a future reader will wonder "why did they do it this way?"
-3. **The result of a real trade-off**: genuine alternatives, picked for specific reasons
+Offer an ADR only for a hard-to-reverse choice whose rationale would surprise a future reader and that settled a real trade-off.
 
 Write it in the format of [ADR-FORMAT.md](./ADR-FORMAT.md).
