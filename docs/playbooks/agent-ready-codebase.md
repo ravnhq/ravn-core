@@ -71,7 +71,7 @@ Record these before you change anything. You'll set targets from them and compar
 
 **Use:** `/ravn-core:learn-from-sessions`
 
-First remove CLAUDE.md, old rule docs and every hook. You'll add back what the evidence supports. Then run:
+Leave `CLAUDE.md`, existing rule docs, and hooks in place while you diagnose the repo. Run:
 
 ```text
 Learn from the sessions of the past 6 months and the PR review comments. Find every
@@ -79,7 +79,7 @@ time QA or a dev asked for changes. What gets the agent stuck? Group the finding
 root cause and rank them by hours lost.
 ```
 
-Run it a second time to ask which hooks you actually can't live without. Keep the corrections that came from people and ignore the agent's claims about itself. The ranked root causes are your target list for step 4.
+Inventory the hooks and note which ones blocked real mistakes. Keep corrections that came from people and ignore the agent's claims about itself. Review the ranked list before moving on: use it to propose removals in step 2 and to choose what to enforce in step 4.
 
 > On the project: 506 sessions and 940 review comments. 24 of 61 PRs in one month had changes requested, and one hook ran 181 times, blocked nothing and cost 79 minutes.
 
@@ -87,7 +87,7 @@ Run it a second time to ask which hooks you actually can't live without. Keep th
 
 **Use:** `/ravn-core:agent-readiness`, `/ravn-core:writing-for-agents`
 
-1. Delete every skill and rule doc that doesn't earn its place. Git keeps them, and skills written for older models now hurt.
+1. List the skills, rule docs, and hooks you propose removing based on step 1. Review the list with the repo owner and remove only what they approve.
 2. Run `agent-readiness`. It clones HEAD into a clean directory, ignores what AGENTS.md claims, runs setup and tests cold, breaks a line of logic to see the tests fail, and tries offline. Fix whatever it can't do.
 3. Run `writing-for-agents` on what's left. Every always-loaded line costs tokens on every turn, so keep only gotchas the code and config don't already say. Have a fresh agent that never saw the old text write the replacements.
 4. Delete bad examples in the code too. Old test titles that broke the written rules taught agents to break them.
