@@ -4,7 +4,7 @@ version: 2
 scanner_version: 2.12.0
 rules: []
 fingerprints:
-- hash: sha256:3844173f69865b7b0adbb1851605c02fdc4be9f5129321b3d050c0dec95465f6
+- hash: sha256:bc23de32c9acd0ecce6bf07c9125fffd83ef06294fb703b159655ece415720fe
   rule_id: EA2
   file: SKILL.md
   reason: Accepted upstream mattpocock/skills text; grilling sends sub-agents to look
