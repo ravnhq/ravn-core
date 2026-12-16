@@ -1,17 +1,17 @@
 ---
 name: learn-from-sessions
 description: >-
-  Run a retro on one coding-agent session, a PR and its session, or a span of
-  sessions, and turn corrections and friction into structural fixes, project
-  checks, or instructions. Use for "retro", "learn from my sessions", "what do I
-  keep correcting", or applying approved session lessons. Use session-pickup to
-  resume work.
+  Run a retro on coding-agent sessions (one session, a PR and its session, or a
+  span of sessions) and propose approval-gated structural fixes, project checks,
+  or instructions. Use for "retro", "learn from my sessions", "what do I keep
+  correcting", or applying approved session lessons. Use session-pickup to
+  resume work, or correct to harden recurring git-history bugs directly.
 license: See LICENSE.txt
 ---
 
 # Learn from Sessions
 
-To resume unfinished work, use [session-pickup](../session-pickup/SKILL.md).
+To resume unfinished work, use [session-pickup](../session-pickup/SKILL.md). To mine git history (commits, reverts, workaround comments) and ship recurring bug fixes directly without a session retro, use [correct](../correct/SKILL.md).
 
 ## 1. Bound the evidence
 
@@ -42,14 +42,14 @@ Classify each candidate as **covered**, **enforcement gap**, **new**, **revision
 
 ## 4. Choose the strongest mechanism
 
-Try destinations in order:
+Follow [Prevention Ladder](../correct/references/prevention-ladder.md) and map each lesson to the strongest destination that fits:
 
-1. **Structure:** change an API, type, default, schema, ownership boundary, or workflow so the mistake is impossible or harder to make.
-2. **Project check:** encode an observable violation in a test, lint rule, validation script, or CI gate (define failing/passing examples, narrowest scope, false-positive handling, and where it runs).
-3. **Project instructions:** for judgment that structure or checks cannot express, add a concise rule in the narrowest applicable instruction file. Put coding standards in the file only the review step reads, such as `REVIEW.md`: the reviewer holds a diff and little else, while the implementing agent is already short on context. Keep `AGENTS.md` and `CLAUDE.md` for navigation pointers and rules every session needs.
+1. **Structure:** architecture or type changes (ladder levels 1–2) that make the mistake impossible or harder to make.
+2. **Project check:** lint, CI, validation script, or behavior test (ladder levels 3–4).
+3. **Project instructions:** narrow rule in the narrowest applicable instruction file (ladder level 5).
 4. **Global instructions:** only for an explicitly cross-project expectation, in the user's confirmed global instruction file (confirm global scope; repetition in one project is insufficient).
 
-For any instruction, state why earlier destinations cannot capture it. Do not duplicate a complete structural fix in prose. Check which instruction paths the user's harnesses actually read.
+For any instruction, state why earlier destinations cannot capture it and verify which instruction paths the user's harnesses actually read.
 
 ## 5. Propose and obtain approval
 
@@ -65,9 +65,7 @@ Wait for explicit item-level or batch approval before editing code, checks, or i
 
 ## 6. Apply and prove
 
-- **Checks:** demonstrate failure on the violating case, pass on the corrected case, and pass on allowed cases; run affected existing checks.
-- **Structural changes:** verify the original failure mode is prevented.
-- **Instructions:** review relevant current code and active changes against the approved wording.
+Follow [Prove the fix](../correct/references/prevention-ladder.md#prove-the-fix) for each approved change (checks, structural changes, or instructions).
 
 Report findings with `file:line` evidence. Fix violations within approved scope; propose broader cleanup separately. Rerun until clean or a blocker is explicit.
 
