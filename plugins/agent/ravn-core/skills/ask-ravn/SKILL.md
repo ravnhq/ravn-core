@@ -35,6 +35,7 @@ For an idea that should become one ready PR, recommend [ship-this](../ship-this/
 - **Something is broken:** [bug-fix](../bug-fix/SKILL.md) reproduces the bug, proves its cause with runtime evidence, and delivers a PR whose history shows the failure before the fix (applies [fix-root-causes](../principle-fix-root-causes/SKILL.md)).
 - **PR or stack is open and needs to land:** [babysit](../babysit/SKILL.md) discovers repo gates and clears conflicts, review threads, and failing CI; merges only when asked and after an independent verifier passes.
 - **Architecture is causing friction:** [improve-codebase-architecture](../improve-codebase-architecture/SKILL.md) surveys deepening opportunities using [codebase-design](../codebase-design/SKILL.md) vocabulary; a chosen change can enter `ship-this`.
+- **Codebase is rotting and needs a full reset for agents:** [carlos-mode](../carlos-mode/SKILL.md) baselines bottlenecks, strips dead prose and tests, enforces proven zero-escape checks, speeds up slow loops, and unlocks major refactors in strict order.
 - **Ambitious work no playbook fits:** [figure-it-out](../figure-it-out/SKILL.md) designs a phase plan with a falsifiable done predicate, runs each unit as a keep-or-revert experiment, and commits a decision trail. Use after confirming `ship-this`, `bug-fix`, and `deprecate-and-migrate` do not fit.
 - **Work already started:** [session-pickup](../session-pickup/SKILL.md) finds the resume point from a handoff or prior trail and continues through the fitting skill.
 

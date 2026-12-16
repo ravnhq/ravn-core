@@ -2,7 +2,7 @@
 
 Use this when agents have become a tax on a repo: PRs wait days, CI stays red, tests eat RAM, and agents keep repeating the same mistakes. The numbers below come from one Ravn project that ran this sequence over six weeks.
 
-To have an agent run it for you, paste [the agent prompt](agent-ready-codebase-prompt.md).
+To have an agent run it for you, invoke the [`carlos-mode`](../../plugins/agent/ravn-core/skills/carlos-mode/SKILL.md) skill (`/carlos-mode` in Cursor/OpenCode, `/ravn-core:carlos-mode` in Claude Code, `$carlos-mode` in Codex, `/skill:carlos-mode` in Pi) or paste [the agent prompt](agent-ready-codebase-prompt.md).
 
 | | Before | After |
 |---|---|---|

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Carlos Mode"
+  short_description: "Rebuild a rotting codebase for coding agents in ordered phases"
+policy:
+  allow_implicit_invocation: false
