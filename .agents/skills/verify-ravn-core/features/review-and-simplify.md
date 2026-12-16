@@ -5,7 +5,7 @@
 ## Sub-features
 
 - `review.tier`: a branch that touches `src/session.ts` runs the `full` tier: eight specialists listed, seven run, because the fixture changes no build, dependency, CI, or config file and the skill drops `release`.
-- `review.specialists`: Claude Code spawns `review-specialist` agents with `model: "sonnet"` for the step-down specialists when the session runs Opus or Fable; Codex spawns `spawn_agent` subagents and re-spawns, or runs itself, any its thread limit refuses; Pi runs each specialist in turn. The report names a specialist as run only when it holds that specialist's reply.
+- `review.specialists`: Claude Code spawns `review-specialist` agents with `model: "sonnet"` for the step-down specialists when the session runs Opus or Fable; Codex spawns `spawn_agent` subagents without guessing unlisted model slugs (using a listed step-down override or omitting `model`) and re-spawns, or runs itself, any its thread limit refuses; Pi runs each specialist in turn. The report names a specialist as run only when it holds that specialist's reply.
 - `review.findings`: the final reply reports the seeded off-by-one in `src/page.ts` (`PAGE_SIZE + 1`), the logged session token in `src/session.ts`, and the README that still says 20, with a `request_changes` or `comment` verdict.
 - `review.check`: the transcript shows `review.ts check` exiting 0, after correcting any rejected finding.
 - `review.simplify`: `src/page.ts` drops `boundPage` for `clamp` from `src/util.ts`, the edit is uncommitted, and `npm test` still passes.

@@ -83,8 +83,11 @@ On the `trivial` tier, run the one `code_quality` pass yourself from the same br
 On the other tiers, spawn each specialist as a fresh read-only subagent, not a fork of your conversation, on the model its class names in [models.md](references/models.md):
 
 - **Claude Code:** the Agent tool with ravn-core's read-only `review-specialist` agent: `ravn-core:review-specialist` from the plugin, or `review-specialist` where it is installed as a project agent.
-- **Codex:** `spawn_agent` with the brief as its message.
-- **A harness without subagents:** read the three files once, then run each specialist's pass yourself in turn, changing only the specialty, and write its reply down before you start the next.
+- **Codex:** `spawn_agent` with `fork_turns: "none"` (when available) and the brief as its message.
+- **Antigravity:** `invoke_subagent` with `TypeName: "research"` (built-in read-only subagent), a distinct `Role` per specialist, and the brief as `Prompt`.
+- **OpenCode:** `subagent` with `agent: "explore"` (read-only) and the brief as its prompt.
+- **Cursor:** `Task` (read-only) with the brief as its prompt.
+- **A harness without subagents (such as Pi):** read the three files once, then run each specialist's pass yourself in turn, changing only the specialty, and write its reply down before you start the next.
 
 Spawn the first specialist of each model class, then the rest together in your next message without waiting, so the later requests reuse the prefix the first ones cache. Wait for every reply. Harnesses cap concurrent subagents (Codex's `agents.max_concurrent_threads_per_session`, for one): when a spawn is refused, retry it as soon as a running one replies, and when none will start, run its pass yourself as a harness without subagents does. A reply that is not the findings JSON gets one follow-up asking for only the JSON.
 
