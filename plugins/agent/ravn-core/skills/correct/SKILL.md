@@ -1,10 +1,11 @@
 ---
 name: correct
 description: >-
-  Fix recurring mistakes in the current repository by changing architecture,
-  types, checks, or tests. Use repository history and reviews to find failures
-  that happened at least twice. For a retro on coding-agent sessions, use
-  learn-from-sessions.
+  Harden the current repository against recurring bugs from git history
+  (commits, reverts, PR reviews, workaround comments) by shipping architecture,
+  type, check, or test fixes directly. Requires at least two independent
+  incidents. For a retro on coding-agent sessions with approval-gated proposals,
+  use learn-from-sessions.
 disable-model-invocation: true
 license: See LICENSE.txt
 metadata:
@@ -15,24 +16,18 @@ metadata:
 
 Adapted from [pstack correct](https://github.com/cursor/plugins/blob/e5136d82418d2db3165ea1050d17577cd618cc05/pstack/skills/correct/SKILL.md), MIT License, copyright 2026 Lauren Tan.
 
-## Find recurring mistakes
+For a retro on coding-agent session transcripts with approval-gated proposals, use [learn-from-sessions](../learn-from-sessions/SKILL.md).
 
-Read recent commits, reverts, review comments, agent instructions, and comments that document workarounds. Group distinct incidents by root cause. Count a class only when at least two incidents show the same failure. A review comment and the commit that fixes it describe one incident. Check that the mistake can still happen in the current code. If no class qualifies, report what you checked and stop.
+## Find recurring mistakes in git history
+
+Read recent commits, reverts, PR review comments, agent instructions, and comments that document workarounds. Group distinct incidents by root cause. Count a class only when at least two independent incidents show the same failure (a review comment and the commit that fixes it describe one incident). Check that the mistake can still happen in current code. If no class qualifies, report what you checked and stop.
 
 ## Fix the most frequent classes in scope
 
-Choose the first level that prevents or catches the mistake:
+Read [Prevention Ladder](references/prevention-ladder.md) and fix each qualifying class at the first level that works (architecture, types, lint or CI check, behavior test, instructions last). Keep fixes for distinct classes reviewable on their own and honor the repository's commit rules.
 
-1. **Architecture.** Give state one owner, hide internals, or provide one supported API so the nearest example is safe to copy.
-2. **Types.** Represent valid states directly so invalid combinations cannot compile.
-3. **Lint or CI.** Detect the violation and name the supported replacement in the diagnostic. When existing violations exceed the requested scope, block new ones and report the remaining debt.
-4. **Behavior test.** Exercise the contract that broke and check an observable result.
-5. **Instructions.** Write a narrow rule for judgment that the earlier levels cannot encode.
+## Prove and report
 
-Strengthen existing mechanisms first. Keep exceptions specific to the violation and require human approval, a reason, and an expiry.
+Follow [Prove the fix](references/prevention-ladder.md#prove-the-fix) in scratch state for every class you fixed. If the agent instructions track an enforcement table, update the affected rows and remove prose for mistakes now impossible by construction.
 
-## Prove the fix
-
-Apply [prove-it-works](../principle-prove-it-works/SKILL.md). Recreate a past failure in scratch state, show the new mechanism catches or prevents it, and verify the supported case passes. Use the same check locally and in CI when the repository has both. Keep fixes for distinct classes reviewable on their own and honor the repository's commit rules.
-
-If the agent instructions track an enforcement table, update the affected rows. Remove guidance when the mistake is impossible by construction. Report each class with its incident references, the mechanism chosen, why earlier levels did not fit, and the observed proof.
+Report each class with its incident references, the mechanism chosen, why earlier levels did not fit, and the observed proof.
