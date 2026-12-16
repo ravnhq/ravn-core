@@ -1,5 +1,7 @@
 # Agent prompt: make this codebase safe for coding agents
 
+With [ravn-core](../../README.md) installed, invoke the [`carlos-mode`](../../plugins/agent/ravn-core/skills/carlos-mode/SKILL.md) skill directly instead of pasting this prompt.
+
 Paste the block below into your coding agent from the repo root. It runs the [playbook](agent-ready-codebase.md) one step at a time and stops for your review after each step. In later sessions, say "continue the cleanup".
 
 Install [ravn-core](../../README.md) 0.34.0 or later before starting. Invoke the named skills using your agent’s skill commands.
