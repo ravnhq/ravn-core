@@ -2,7 +2,7 @@
 
 Ravn's agent plugins, open source under the MIT license.
 
-- **`ravn-core`** packages the engineering workflows Ravn uses with coding agents: an idea-to-PR flow (`ship-this`), code archaeology (`how`, `why`), verification, design vocabulary, and handoffs. It runs in Claude Code, Codex, Cursor, and Pi.
+- **`ravn-core`** packages the engineering workflows Ravn uses with coding agents: an idea-to-PR flow (`ship-this`), code archaeology (`how`, `why`), verification, design vocabulary, and handoffs. It runs in Claude Code, Codex, and Pi, with preview instructions for Grok Build and OpenCode.
 - **[`explain-change`](plugins/mods/explain-change/README.md)** is a Claude Code mod that shows the `ravn-core` skill's change lessons in a pane, with diagrams and an interactive quiz.
 - **`skill-nudge`** is a Claude Code mod. A background Haiku watches the session and suggests one of your installed skills above the prompt when it fits.
 - **`secret-entry`** is a Claude Code mod. When Claude needs a secret in a file, the write holds and you paste the value into a masked prompt; it never enters the chat.
@@ -28,17 +28,18 @@ codex plugin marketplace add ravnhq/ravn-core
 codex plugin add ravn-core@ravn
 ```
 
-### Cursor
+### Grok Build (preview)
 
-On Teams and Enterprise, import this repo from Dashboard → Plugins & MCPs → Team Marketplaces → Add Marketplace → Import from Repo. Without a team marketplace, add it as a personal marketplace from the Cursor CLI:
+In the [Grok Build terminal](https://docs.grok.com/build/features/skills-plugins-marketplaces), check `grok inspect` for `ravn-core`. If it’s missing, review [the plugin](plugins/agent/ravn-core) before granting it trust. Install it once per profile from the plugin subdirectory.
 
+```sh
+grok plugin install 'ravnhq/ravn-core#plugins/agent/ravn-core' --trust
+grok inspect
 ```
-agent plugin marketplace add https://github.com/ravnhq/ravn-core
-```
 
-Then start the Cursor CLI with `agent`, run `/plugins`, and install `ravn-core (ravn)` from the Marketplace tab. To try a local checkout for one session instead, run `agent --plugin-dir plugins/agent/ravn-core`.
+Start a new session and try `/ask-ravn`. A project’s `.grok/config.toml` can enable plugins bundled in the repository. It won’t install this remote plugin on a fresh clone.
 
-If `agent` opens another tool, check `agent --version` and put the Cursor CLI ahead of that tool on your `PATH`.
+In the [Agents Window](https://docs.grok.com/build/agents-window/plugins), install `ravn-core` from Customize if your team has imported this repository as a marketplace.
 
 ### Pi
 
@@ -62,7 +63,7 @@ Run `opencode plugin update` to pick up changes.
 
 | Harness | Find a skill | Ship a change |
 |---|---|---|
-| Cursor | `/ask-ravn` | `/ship-this` |
+| Grok Build TUI | `/ask-ravn` | `/ship-this` |
 | Claude Code | `/ravn-core:ask-ravn` | `/ravn-core:ship-this` |
 | Codex | `$ask-ravn` | `$ship-this` |
 | Pi | `/skill:ask-ravn` | `/skill:ship-this` |
@@ -70,7 +71,7 @@ Run `opencode plugin update` to pick up changes.
 
 Read-only and advisory skills, such as `why`, `how`, and most principles, start on their own when a request fits them. `review-and-simplify` starts the same way: it reports by default, edits files only when you ask it to fix or simplify, and commits or pushes those edits only when you ask for that. Skills that push, open or merge PRs, or write a new skill into your project, such as `ship-this`, `bug-fix`, and `babysit`, set `disable-model-invocation: true` and run only when you invoke them. Each skill's frontmatter controls whether the agent can start it on its own.
 
-Evals prove `ravn-core` in Claude Code, Codex, and Pi. Cursor installs the same package but isn't in the eval matrix yet.
+Evals prove `ravn-core` in Claude Code, Codex, and Pi. Grok Build and OpenCode are outside the eval matrix.
 
 Upgrading from an earlier version? See the [0.25 command migration](docs/releases/0.25.0.md).
 
