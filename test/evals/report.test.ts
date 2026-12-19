@@ -2,181 +2,191 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
-import { buildReport, renderMarkdown } from "../../evals/report.ts";
+import { test, type TestContext } from "node:test";
+import { buildReport } from "../../evals/report.ts";
 
-type Row = {
-  arm: string;
-  kind: string;
-  description: string;
-  success: boolean;
-  error?: boolean;
-  rubric?: number;
-  workspace?: number;
-  route?: string;
+const quality = {
+  description: "q",
+  kind: "quality",
+  fixture: "fx",
+  checks: ["javascript", "llm-rubric"],
 };
 
-function row(item: Row) {
-  const components = [
-    ...(item.rubric === undefined
-      ? []
-      : [
-          {
-            pass: item.rubric >= 0.5,
-            score: item.rubric,
-            assertion: { type: "llm-rubric" },
-          },
-        ]),
-    ...(item.workspace === undefined
-      ? []
-      : [
-          {
-            pass: item.workspace >= 0.5,
-            score: item.workspace,
-            assertion: { type: "javascript" },
-          },
-        ]),
-    // Selection, reference reads, and max-score never count toward outcome.
-    { pass: false, score: 0, assertion: { type: "max-score" } },
-    {
-      pass: false,
-      score: 0,
-      assertion: { type: "javascript", metric: "reference-read" },
-    },
-  ];
+const trigger = { ...quality, kind: "trigger", checks: ["skill-used"] };
 
-  return {
-    provider: { label: `fx/${item.arm}/claude-code/model-x` },
-    success: item.success,
-    failureReason: item.error ? 2 : item.success ? 0 : 1,
-    cost: 0.5,
-    testCase: {
-      description: item.description,
-      metadata: { kind: item.kind, graderRoute: item.route ?? "first-party" },
-    },
-    gradingResult: item.error ? null : { componentResults: components },
-  };
-}
-
-function write(dir: string, name: string, rows: Row[]) {
-  writeFileSync(
-    join(dir, name),
-    JSON.stringify({
-      config: {
-        description: "demo-skill: current vs baseline vs without-skill",
-      },
-      results: { results: rows.map(row) },
-    }),
-  );
-}
-
-function withDir(t: { after: (fn: () => void) => void }) {
+function run(t: TestContext, cases = [quality]) {
   const dir = mkdtempSync(join(tmpdir(), "ravn-report-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
 
-  return dir;
+  const group = {
+    skill: "demo",
+    runner: "codex/x",
+    model: "x",
+    files: ["a.json", "b.json"],
+    cases,
+  };
+
+  writeFileSync(
+    join(dir, "plan.json"),
+    JSON.stringify({
+      version: 1,
+      arms: ["current", "baseline"],
+      route: "first-party",
+      groups: [group],
+    }),
+  );
+
+  return {
+    write(name: string, ...results: unknown[]) {
+      writeFileSync(join(dir, name), JSON.stringify({ results: { results } }));
+    },
+    report: () => buildReport(dir),
+  };
 }
 
-test("weights rubric 4 to workspace 1 and computes deltas per arm", (t) => {
-  const dir = withDir(t);
-  write(dir, "a-1.json", [
-    {
-      arm: "current",
-      kind: "quality",
-      description: "q",
-      success: true,
-      rubric: 1,
-      workspace: 0,
+function row(arm: string, pass = true, item = quality, testIdx = 0) {
+  return {
+    testIdx,
+    provider: { label: `${item.fixture}/${arm}/codex/x` },
+    failureReason: pass ? 0 : 1,
+    success: pass,
+    testCase: {
+      description: item.description,
+      metadata: {
+        fixture: item.fixture,
+        kind: item.kind,
+        graderRoute: "first-party",
+      },
     },
-    {
-      arm: "baseline",
-      kind: "quality",
-      description: "q",
-      success: true,
-      rubric: 0.5,
-      workspace: 0.5,
+    gradingResult: {
+      componentResults: item.checks.map((type, index) => ({
+        pass: pass || index > 0,
+        score: Number(pass || index > 0),
+        assertion: { type },
+      })),
     },
-    {
-      arm: "without-skill",
-      kind: "quality",
-      description: "q",
-      success: false,
-      rubric: 0,
-      workspace: 0,
-    },
-  ]);
+  };
+}
 
-  const [quality] = buildReport(dir).cases;
-
-  assert.equal(quality?.arms.current?.mean, 0.8);
-  assert.equal(quality?.arms.baseline?.mean, 0.5);
-  assert.equal(quality?.arms["without-skill"]?.mean, 0);
+test("a passing rubric cannot compensate for a failed workspace check", (t) => {
+  const runData = run(t);
+  runData.write("a.json", row("current", false), row("baseline"));
+  runData.write("b.json", row("baseline"), row("current"));
+  const report = runData.report();
+  assert.equal(report.complete, true);
+  const item = report.cases[0];
+  assert.equal(item.arms.current.passed, 1);
+  assert.equal(item.arms.current.n, 2);
+  const comparison = item.comparisons.baseline;
+  assert.equal(comparison.wins, 0);
+  assert.equal(comparison.losses, 1);
+  assert.equal(comparison.ties, 1);
+  assert.equal(comparison.pairs, 2);
+  assert.equal(comparison.delta, -0.5);
 });
 
-test("trigger rate spans repeat files and errors count as unscored", (t) => {
-  const dir = withDir(t);
+test("opposite provider outages leave no comparable repeats", (t) => {
+  const runData = run(t);
 
-  const trigger = (success: boolean, error = false) => ({
-    arm: "current",
-    kind: "trigger",
-    description: "fires",
-    success,
-    error,
+  const outage = (arm: string) => ({
+    ...row(arm, false),
+    failureReason: 2,
+    gradingResult: null,
   });
 
-  write(dir, "a-1.json", [trigger(true)]);
-  write(dir, "a-2.json", [trigger(false)]);
-  write(dir, "a-3.json", [trigger(false, true)]);
-
-  const [item] = buildReport(dir).cases;
-
-  assert.equal(item?.rate, 0.5);
-  assert.equal(item?.meetsThreshold, true);
-  assert.equal(item?.arms.current?.n, 2);
-  assert.equal(item?.arms.current?.unscored, 1);
+  runData.write("a.json", row("current"), outage("baseline"));
+  runData.write("b.json", outage("current"), row("baseline", false));
+  const report = runData.report();
+  assert.equal(report.complete, false);
+  const item = report.cases[0];
+  assert.equal(item.arms.current.unscored, 1);
+  assert.equal(item.arms.current.n, 1);
+  assert.equal(item.comparisons.baseline.pairs, 0);
+  assert.equal(item.comparisons.baseline.delta, null);
 });
 
-test("a case that only errored is unscored, not failed", (t) => {
-  const dir = withDir(t);
-  write(dir, "a-1.json", [
-    {
-      arm: "current",
-      kind: "stay-out",
-      description: "quiet",
-      success: false,
-      error: true,
-    },
-  ]);
+for (const fault of [
+  "missing file",
+  "malformed row",
+  "missing row",
+  "duplicate",
+  "missing check",
+  "wrong route",
+]) {
+  test(`${fault} prevents a verdict even with a complete first pair`, (t) => {
+    const runData = run(t);
+    runData.write("a.json", row("current"), row("baseline", false));
+    const candidate = row("current");
 
-  const [item] = buildReport(dir).cases;
+    if (fault === "missing check")
+      candidate.gradingResult.componentResults.pop();
 
-  assert.equal(item?.rate, null);
-  assert.equal(item?.meetsThreshold, null);
+    if (fault === "wrong route")
+      candidate.testCase.metadata.graderRoute = "openrouter";
+    const rows = [row("baseline")];
+
+    if (fault !== "missing row") rows.push(candidate);
+
+    if (fault === "duplicate") rows.push(candidate);
+
+    if (fault === "malformed row") runData.write("b.json", {});
+    else if (fault !== "missing file") runData.write("b.json", ...rows);
+    const report = runData.report();
+    assert.equal(report.complete, false);
+    assert.equal(report.cases[0].comparisons.baseline.delta, null);
+  });
+}
+
+test("selection only needs current and remains distinct from identically titled quality cases", (t) => {
+  const runData = run(t, [quality, trigger]);
+
+  for (const file of ["a.json", "b.json"]) {
+    runData.write(
+      file,
+      row("current"),
+      row("baseline", false),
+      row("current", false, trigger, 1),
+    );
+  }
+
+  const report = runData.report();
+  assert.equal(report.complete, true);
+  assert.equal(report.cases.length, 2);
+  assert.equal(report.cases[0].comparisons.baseline.wins, 2);
+  assert.equal(report.cases[1].arms.current.passed, 0);
+  assert.equal(report.cases[1].arms.current.n, 2);
 });
 
-test("flags a skill and runner graded through different routes", (t) => {
-  const dir = withDir(t);
-  write(dir, "a-1.json", [
-    {
-      arm: "current",
-      kind: "trigger",
-      description: "fires",
-      success: true,
-      route: "first-party",
-    },
-  ]);
-  write(dir, "a-2.json", [
-    {
-      arm: "current",
-      kind: "trigger",
-      description: "fires",
-      success: true,
-      route: "openrouter",
-    },
-  ]);
+test("paired routing estimates include baseline and suppress incomplete intervals", (t) => {
+  const paired = { ...trigger, pairedSelection: true };
+  const data = run(t, [paired]);
+  data.write(
+    "a.json",
+    row("current", true, paired),
+    row("baseline", false, paired),
+  );
+  assert.equal(data.report().cases[0].comparisons.baseline.confidence, null);
+  data.write(
+    "b.json",
+    row("current", true, paired),
+    row("baseline", false, paired),
+  );
+  const comparison = data.report().cases[0].comparisons.baseline;
+  assert.equal(comparison.wins, 2);
+  assert.equal(comparison.confidence?.direction, "uncertain");
+});
 
-  const report = buildReport(dir);
-
-  assert.deepEqual(report.mixedRoutes, ["demo-skill · claude-code/model-x"]);
-  assert.match(renderMarkdown(report), /not comparable/);
+test("a judge failure is unscored even if the provider returned text", (t) => {
+  const data = run(t);
+  const r = row("current");
+  Object.assign(r.gradingResult.componentResults[1], {
+    metadata: { graderError: true },
+    pass: false,
+  });
+  data.write("a.json", r, row("baseline"));
+  data.write("b.json", row("current"), row("baseline"));
+  const report = data.report();
+  assert.equal(report.complete, false);
+  assert.equal(report.cases[0].arms.current.unscored, 1);
+  assert.equal(report.cases[0].comparisons.baseline.delta, null);
 });
