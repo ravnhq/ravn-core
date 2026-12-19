@@ -29,6 +29,7 @@
     "eval:fetch": "node evals/fetch-private.ts",
     "eval": "node evals/run.ts --arms current",
     "eval:compare": "node evals/run.ts --repeat 3",
+    "eval:product": "node evals/run.ts --product --arms current",
     "eval:smoke": "node evals/run.ts --smoke",
     "eval:skill-nudge": "node evals/skill-nudge/run.ts",
     "eval:report": "node evals/report.ts",

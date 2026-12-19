@@ -100,3 +100,36 @@ test("judge-free evaluation retains whole executable cases and drops mixed cases
     route: "none",
   });
 });
+
+test("selection requires the target, sibling and disclosed files in the baseline", (t) => {
+  const previous = process.env;
+  t.after(() => {
+    process.env = previous;
+  });
+  process.env = {
+    ...previous,
+    RAVN_EVALS_WORKSPACES: "/workspaces",
+    RAVN_EVALS_HOME: "/home",
+    RAVN_EVALS_RUNNER: "codex/gpt-6-sol",
+    RAVN_EVALS_COMPARE: "1",
+    RAVN_EVALS_BASELINE_FILES: "demo/SKILL.md\nsibling/SKILL.md",
+  };
+  const base = { fixture: "sample", request: "help", description: "routing" };
+
+  const tests = skillEval("demo", [
+    { ...base, kind: "route", to: "sibling" },
+    { ...base, kind: "route", to: "new" },
+    { ...base, kind: "trigger", references: ["demo/new.md"] },
+    { ...base, kind: "stay-out", skills: ["demo"] },
+  ]).tests;
+
+  assert.deepEqual(
+    tests.map((t) => t.providers),
+    [
+      ["sample/current/*", "sample/baseline/*"],
+      ["sample/current/*"],
+      ["sample/current/*"],
+      ["sample/current/*", "sample/baseline/*"],
+    ],
+  );
+});

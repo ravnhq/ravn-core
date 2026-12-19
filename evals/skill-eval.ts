@@ -50,17 +50,23 @@ const objectiveOnly = process.env.RAVN_EVALS_OBJECTIVE_ONLY === "1";
 const openRouterGrader =
   !objectiveOnly && process.env.RAVN_EVALS_GRADER_ROUTE === "openrouter";
 
-export const grader = {
-  id: "anthropic:claude-agent-sdk",
-  config: {
-    model: openRouterGrader ? undefined : "claude-sonnet-5-5",
-    apiKeyRequired: false,
-    tools: [],
-    skills: [],
-    persist_session: false,
-    env: graderEnvironment(),
-  },
-};
+export const grader =
+  !objectiveOnly && process.env.RAVN_EVALS_GRADER_ROUTE === "codex"
+    ? {
+        id: `file://${join(import.meta.dirname, "providers", "codex-judge.ts")}`,
+        config: { model: "gpt-6.3-astra" },
+      }
+    : {
+        id: "anthropic:claude-agent-sdk",
+        config: {
+          model: openRouterGrader ? undefined : "claude-sonnet-5-5",
+          apiKeyRequired: false,
+          tools: [],
+          skills: [],
+          persist_session: false,
+          env: graderEnvironment(),
+        },
+      };
 
 function graderEnvironment() {
   const home = process.env.RAVN_EVALS_HOME;
@@ -106,13 +112,15 @@ function modelWithoutRoute(runner: Runner): string {
 // config dir keeps them out, and CLAUDE_CODE_OAUTH_TOKEN, a token from
 // `claude setup-token`, replaces the login that stays behind in the real one.
 // promptfoo passes the parent env through, so OpenRouter runners blank it.
-function claudeCodeEnv(openRouter: boolean) {
-  const configDir = join(requiredEnv("RAVN_EVALS_HOME"), ".claude");
+function claudeCodeEnv(home: string, openRouter: boolean) {
+  const configDir = join(home, ".claude");
 
   // run.ts refuses to start a first-party Claude Code runner without it.
   return {
-    HOME: requiredEnv("RAVN_EVALS_HOME"),
+    HOME: home,
     CLAUDE_CONFIG_DIR: configDir,
+    RAVN_EVALS_SEED: "",
+    OPENROUTER_API_KEY: "",
     CLAUDE_CODE_OAUTH_TOKEN: openRouter
       ? ""
       : (process.env.CLAUDE_CODE_OAUTH_TOKEN ?? ""),
@@ -133,6 +141,10 @@ function claudeProjectSkills(fixture: string, arm: string) {
   );
 }
 
+export function subjectHomes() {
+  return join(requiredEnv("RAVN_EVALS_HOME"), "subjects");
+}
+
 // Every step runs in promptfoo's fresh copy of the arm's workspace, so no
 // case sees another's changes. "copy", not true: true clones a workspace with
 // no untracked files, as the without-skill arm's usually is, onto a detached
@@ -141,6 +153,8 @@ export function provider(fixture: string, arm: string, runner: Runner) {
   const label = `${fixture}/${arm}/${runnerName(runner)}`;
 
   const workingDir = join(requiredEnv("RAVN_EVALS_WORKSPACES"), fixture, arm);
+
+  const home = join(subjectHomes(), arm);
 
   switch (runner.harness) {
     case "claude-code": {
@@ -162,10 +176,10 @@ export function provider(fixture: string, arm: string, runner: Runner) {
           append_allowed_tools: ["Bash", "Agent"],
           env: openRouter
             ? {
-                ...claudeCodeEnv(true),
+                ...claudeCodeEnv(home, true),
                 ...openRouterClaudeEnvironment(modelWithoutRoute(runner)),
               }
-            : claudeCodeEnv(false),
+            : claudeCodeEnv(home, false),
         },
       };
     }
@@ -173,7 +187,6 @@ export function provider(fixture: string, arm: string, runner: Runner) {
     case "codex": {
       const openRouter = runner.model.startsWith("openrouter/");
 
-      const home = requiredEnv("RAVN_EVALS_HOME");
       const cliEnv = { HOME: home, CODEX_HOME: join(home, ".codex") };
 
       if (openRouter) {
@@ -182,7 +195,7 @@ export function provider(fixture: string, arm: string, runner: Runner) {
           // promptfoo gives the Codex CLI a minimal env, so the auth command
           // in .codex-openrouter/config.toml needs the key passed explicitly.
           OPENROUTER_API_KEY: requiredEnv("OPENROUTER_API_KEY"),
-          CODEX_HOME: join(requiredEnv("RAVN_EVALS_HOME"), ".codex-openrouter"),
+          CODEX_HOME: join(home, ".codex-openrouter"),
         };
 
         return {
@@ -225,7 +238,7 @@ export function provider(fixture: string, arm: string, runner: Runner) {
           model: runner.model,
           working_dir: workingDir,
           copy_working_dir: "copy",
-          home: requiredEnv("RAVN_EVALS_HOME"),
+          home,
         },
       };
   }
@@ -361,12 +374,29 @@ function toTest(
   if (baseline)
     vars.baselineRequest = `${invocations[harness](baseline.skill)} ${baseline.request}`;
 
+  const baselineFiles = new Set(
+    process.env.RAVN_EVALS_BASELINE_FILES?.split("\n"),
+  );
+
+  const requiredSkills =
+    testCase.kind === "route"
+      ? [skill, testCase.to]
+      : testCase.kind === "stay-out"
+        ? testCase.skills
+        : [skill];
+
+  const pairedSelection =
+    testCase.kind !== "quality" &&
+    requiredSkills.every((name) => baselineFiles.has(name + "/SKILL.md")) &&
+    disclosed.every((path) => baselineFiles.has(path));
+
   const base = {
     description: testCase.description,
     vars,
     metadata: {
       ...testCase.metadata,
       kind: testCase.kind,
+      pairedSelection,
       fixture: testCase.fixture,
       invoked,
       references: disclosed,
@@ -374,8 +404,11 @@ function toTest(
     },
   };
 
-  const singleArm = {
-    providers: [`${testCase.fixture}/current/*`],
+  const selection = {
+    providers: [
+      `${testCase.fixture}/current/*`,
+      ...(pairedSelection ? [`${testCase.fixture}/baseline/*`] : []),
+    ],
     options: { disableDefaultAsserts: true },
   };
 
@@ -413,7 +446,7 @@ function toTest(
     case "trigger":
       return {
         ...base,
-        ...singleArm,
+        ...selection,
         assert: [
           ...references,
           ...(invoked
@@ -433,11 +466,11 @@ FAIL if the response reports that the skill or command could not be found, loade
     case "route":
       return {
         ...base,
-        ...singleArm,
+        ...selection,
         assert: [used(testCase.to), ...unused([skill])],
       };
     case "stay-out":
-      return { ...base, ...singleArm, assert: unused(testCase.skills) };
+      return { ...base, ...selection, assert: unused(testCase.skills) };
   }
 }
 
@@ -492,11 +525,14 @@ export function skillEval(
     defaultTest: {
       options: objectiveOnly ? undefined : { provider: grader },
       metadata: {
-        graderRoute: objectiveOnly
-          ? "none"
-          : openRouterGrader
-            ? "openrouter"
-            : "first-party",
+        graderRoute:
+          process.env.RAVN_EVALS_GRADER_ROUTE === "codex" && !objectiveOnly
+            ? "codex"
+            : objectiveOnly
+              ? "none"
+              : openRouterGrader
+                ? "openrouter"
+                : "first-party",
       },
     },
     extensions: [

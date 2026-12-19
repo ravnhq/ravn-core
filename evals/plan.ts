@@ -6,6 +6,8 @@ const test = z.object({
   metadata: z.object({
     kind: z.enum(["trigger", "route", "stay-out", "quality"]),
     fixture: z.string(),
+    expectation: z.string().optional(),
+    pairedSelection: z.boolean().optional(),
   }),
   assert: z.array(z.object({ type: z.string() })).nonempty(),
 });

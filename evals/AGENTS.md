@@ -36,9 +36,25 @@ After a runner or SDK change, run `pnpm eval:smoke` before interpreting skill sc
 For a judge-free pass, use `pnpm eval --objective-only --runners codex/gpt-6.3-astra`. This keeps whole cases whose assertions check workspace state, traces, skill use or literal output. It excludes any case that also needs a rubric. Report this subset separately. A passing subset cannot establish full workflow quality.
 
 1. Run `node evals/run.ts --plan-only --skills <skill> --repeat 3` before spending tokens. Keep this output private. It expands the configs without provider login and prints the job files, checks, revisions and routes. Use a clean worktree and check the suite against `evals/private-ref.txt` when reporting release evidence.
-2. Smoke the intended routes first. The default panel is Codex GPT-6.3 Astra, GPT-6 Sol, GPT-6 Luna, Claude Opus 5.5 and Claude Fable 5.2. Pi, Sonnet, older Astra, Sol 6.2 and OpenRouter routes require explicit `--runners`. Keep Sonnet 5.5 fixed as the rubric judge when changing subjects. Check the resolved model before crediting a new route.
+2. Smoke the intended routes first. The default panel is Codex GPT-6.3 Astra, GPT-6 Sol, GPT-6 Luna, Claude Opus 5.5 and Claude Fable 5.2. Pi, Sonnet, older Astra, Sol 6.2 and OpenRouter routes require explicit `--runners`. Keep the same rubric judge across the comparison. Check the resolved model before crediting a new route.
 3. Run `pnpm eval --skills <skill>` to check the current workflow and `pnpm eval:compare --skills <skill> --baseline-ref <commit>` to estimate the change. Prefer a fresh private directory via `--results` for concurrent runs. The default directory rotates to `.verify/eval-history-*/results`. Keep the plan and result files together. Raw outputs can contain private data.
 4. Use `pnpm eval:report <directory>` to replay a planned run offline. Legacy files lack a denominator. Do not combine them with planned runs. Extra promptfoo filters can omit planned cases and make a run incomplete.
-5. Report wins, losses, ties and missing pairs by case and model. Three repeats are a screening sample. Investigate any new loss on an important workflow and repeat the whole affected comparison on fresh workspaces. Never replace only failed observations. Separate explicit invocation, natural selection, routing and abstention. Selection currently measures only the current arm.
+5. Report wins, losses, ties and missing pairs by case and model. Three repeats are a screening sample. Investigate any new loss on an important workflow and repeat the whole affected comparison on fresh workspaces. Never replace only failed observations. Separate explicit invocation, natural selection, routing and abstention. Selection pairs current with baseline only when the baseline contains the required skills and disclosed reference paths. Never treat an absent target as a routing failure.
 
 See the [audit and design](../docs/research/eval-evidence.md) for the limits of these measurements.
+
+## Evaluate product delivery and refusals
+
+Use the public synthetic fixture for repeatable checks without private code. The full version checks an approved change, a missing decision and a read-only design review. The first two cases require a structured handoff and inspect the resulting files. The design case requires unchanged files plus separate maintainability and customer-outcome grades.
+
+```sh
+pnpm eval:product --objective-only --runners codex/gpt-6-luna
+RAVN_EVALS_GRADER_ROUTE=codex pnpm eval:product --runners codex/gpt-6-sol
+node evals/run.ts --product --objective-only --runners codex/gpt-6-luna --arms current,without-skill --repeat 2 --max-repeat 4 --plan-only
+```
+
+The last command previews a bounded experiment. Omit `--plan-only` to run it through `pnpm exec node` so Promptfoo is on PATH. A fixed run uses `--repeat` alone. With `--max-repeat`, a complete batch with an uncertain comparison doubles the repeats for its entire skill and runner up to the cap. A missing observation stops expansion. Each new batch enters the plan before launch. Budget for the cap, including every case and control in the group.
+
+Use the default Sonnet 5.5 judge or set `RAVN_EVALS_GRADER_ROUTE=codex` for GPT-6.3 Astra with a separate temporary home. OpenRouter still grades with Sonnet. A different judge route grades a fresh run. It does not adjudicate the identical output twice. Avoid self-grading for decisions and review disagreements blind to the subject. Only send private cases to routes authorized for that data.
+
+The pinned Promptfoo beforeEach hook lacks an arm identifier. It resets all subject homes before each step, so keep concurrency at one within a job. Each job has a temporary Promptfoo database. Replay the result files with `pnpm eval:report` after cleanup. Disposable logins never write back to your own credentials. A refresh may require signing in again. For untrusted agents use separate disposable machines. Directory separation cannot contain full-access processes.

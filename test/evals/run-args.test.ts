@@ -66,3 +66,20 @@ test("the default smoke plan names the five subjects without logging in", {
     assert.equal(group.cases.length, 3);
   }
 });
+
+test("invalid adaptive budgets and competing trial controls fail before login", () => {
+  for (const args of [
+    ["--max-repeat", "1", "--repeat", "2"],
+    ["--max-repeat", "2", "--arms", "current"],
+    ["--max-concurrency=2"],
+    ["-j2"],
+    ["--env-path", "test"],
+  ]) {
+    const result = run([...args, "--plan-only", "--product"], {
+      PATH: process.env.PATH,
+    });
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--max-repeat|Unsupported option/);
+  }
+});

@@ -156,3 +156,37 @@ test("selection only needs current and remains distinct from identically titled 
   assert.equal(report.cases[1].arms.current.passed, 0);
   assert.equal(report.cases[1].arms.current.n, 2);
 });
+
+test("paired routing estimates include baseline and suppress incomplete intervals", (t) => {
+  const paired = { ...trigger, pairedSelection: true };
+  const data = run(t, [paired]);
+  data.write(
+    "a.json",
+    row("current", true, paired),
+    row("baseline", false, paired),
+  );
+  assert.equal(data.report().cases[0].comparisons.baseline.confidence, null);
+  data.write(
+    "b.json",
+    row("current", true, paired),
+    row("baseline", false, paired),
+  );
+  const comparison = data.report().cases[0].comparisons.baseline;
+  assert.equal(comparison.wins, 2);
+  assert.equal(comparison.confidence?.direction, "uncertain");
+});
+
+test("a judge failure is unscored even if the provider returned text", (t) => {
+  const data = run(t);
+  const r = row("current");
+  Object.assign(r.gradingResult.componentResults[1], {
+    metadata: { graderError: true },
+    pass: false,
+  });
+  data.write("a.json", r, row("baseline"));
+  data.write("b.json", row("current"), row("baseline"));
+  const report = data.report();
+  assert.equal(report.complete, false);
+  assert.equal(report.cases[0].arms.current.unscored, 1);
+  assert.equal(report.cases[0].comparisons.baseline.delta, null);
+});

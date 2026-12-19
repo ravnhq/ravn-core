@@ -1,8 +1,8 @@
-import { cpSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { TestCase } from "promptfoo";
 import { z } from "zod";
-import { arms } from "./skill-eval.ts";
+import { arms, runnerName, runners, subjectHomes } from "./skill-eval.ts";
 import { applyEdits } from "./workspace-repo.ts";
 
 const setupSchema = z.object({
@@ -11,6 +11,37 @@ const setupSchema = z.object({
     z.object({ path: z.string(), find: z.string(), replace: z.string() }),
   ),
 });
+
+// Promptfoo 0.125.1 passes only the test to beforeEach, so reset every
+// subject arm. The job's grader and credential seeds live outside this tree.
+function resetSubjectHomes() {
+  const runner = runners.find(
+    (candidate) => runnerName(candidate) === process.env.RAVN_EVALS_RUNNER,
+  );
+
+  const seed = process.env.RAVN_EVALS_SEED;
+
+  if (!runner || !seed) throw new Error("Missing trial runner or home seed");
+
+  const root = subjectHomes();
+  rmSync(root, { recursive: true, force: true });
+
+  for (const arm of arms) {
+    const home = join(root, arm);
+    mkdirSync(home, { recursive: true, mode: 0o700 });
+
+    if (runner.harness === "claude-code") continue;
+
+    const config =
+      runner.harness === "pi"
+        ? "pi"
+        : runner.model.startsWith("openrouter/")
+          ? ".codex-openrouter"
+          : ".codex";
+
+    cpSync(join(seed, config), join(home, config), { recursive: true });
+  }
+}
 
 // Agents work in promptfoo's per-step copies (`copy_working_dir`), so only a
 // test's own setup ever writes to the workspaces they are copied from. Each
@@ -28,6 +59,8 @@ export function extensionHook(hookName: string, context: { test?: TestCase }) {
   ) {
     return;
   }
+
+  resetSubjectHomes();
 
   rmSync(workspacesDir, { recursive: true, force: true });
 
