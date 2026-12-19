@@ -137,23 +137,34 @@ export function exportPluginsAt(
   ref: string,
   exportDir: string,
 ): string {
+  const commit = git(
+    ["rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`],
+    repoDir,
+  ).trim();
+
   mkdirSync(exportDir, { recursive: true });
+
+  if (!git(["ls-tree", commit, "--", pluginsPath], repoDir)) {
+    console.warn(
+      `No ${pluginsPath}/ at ${ref}; the baseline arm runs without skills.`,
+    );
+
+    return join(exportDir, pluginsPath);
+  }
 
   const archive = spawnSync(
     "git",
-    ["archive", "--format=tar", ref, pluginsPath],
+    ["archive", "--format=tar", commit, pluginsPath],
     {
       cwd: repoDir,
       maxBuffer: 1 << 30,
     },
   );
 
-  if (archive.status !== 0) {
-    console.warn(
-      `No ${pluginsPath}/ at ${ref}; the baseline arm runs without skills.`,
-    );
+  if (archive.error) throw archive.error;
 
-    return join(exportDir, pluginsPath);
+  if (archive.status !== 0) {
+    throw new Error(`git archive failed: ${archive.stderr.toString().trim()}`);
   }
 
   const extract = spawnSync("tar", ["-x", "-C", exportDir], {

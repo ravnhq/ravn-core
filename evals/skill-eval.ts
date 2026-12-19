@@ -13,15 +13,23 @@ import { fixturesDir } from "./workspace-repo.ts";
 
 export const arms = ["current", "baseline", "without-skill"] as const;
 
-export const runners = [
-  { harness: "claude-code", model: "claude-sonnet-5-5" },
+export const defaultRunners = [
+  { harness: "claude-code", model: "claude-fable-5-2" },
   { harness: "claude-code", model: "claude-opus-5-5" },
   { harness: "codex", model: "gpt-6-luna" },
   { harness: "codex", model: "gpt-6-sol" },
+  { harness: "codex", model: "gpt-6.3-astra" },
+] as const;
+
+export const runners = [
+  ...defaultRunners,
   {
     harness: "pi",
     model: `${process.env.RAVN_VERIFY_PI_PROVIDER || "openai"}/${process.env.RAVN_VERIFY_PI_MODEL || "gpt-6-luna"}`,
   },
+  { harness: "codex", model: "gpt-6-astra" },
+  { harness: "claude-code", model: "claude-sonnet-5-5" },
+  { harness: "codex", model: "gpt-6.2-sol" },
   { harness: "claude-code", model: "openrouter/anthropic/claude-sonnet-5.5" },
   { harness: "claude-code", model: "openrouter/anthropic/claude-opus-5.5" },
   { harness: "codex", model: "openrouter/openai/gpt-6-luna" },
@@ -37,7 +45,10 @@ export const openRouterModels = [
 
 type Runner = (typeof runners)[number];
 
-const openRouterGrader = process.env.RAVN_EVALS_GRADER_ROUTE === "openrouter";
+const objectiveOnly = process.env.RAVN_EVALS_OBJECTIVE_ONLY === "1";
+
+const openRouterGrader =
+  !objectiveOnly && process.env.RAVN_EVALS_GRADER_ROUTE === "openrouter";
 
 export const grader = {
   id: "anthropic:claude-agent-sdk",
@@ -445,6 +456,29 @@ export function skillEval(
     throw new Error(`No runner named ${requiredEnv("RAVN_EVALS_RUNNER")}`);
   }
 
+  const tests = cases.map((testCase) =>
+    toTest(skill, testCase, runner.harness, comparing),
+  );
+
+  // Drop a mixed case in full. Removing just its rubric weakens its contract.
+  const selected = objectiveOnly
+    ? tests.filter(
+        (test) =>
+          test.assert?.length &&
+          test.assert.every((check) =>
+            [
+              "javascript",
+              "trajectory:step-count",
+              "skill-used",
+              "not-skill-used",
+              "icontains",
+            ].includes(check.type),
+          ),
+      )
+    : tests;
+
+  if (!selected.length) throw new Error("No applicable cases for " + skill);
+
   return {
     description: `${skill}: ${arms.join(" vs ")}`,
     prompts: [
@@ -456,9 +490,13 @@ export function skillEval(
     // The route lands on every result row, so report.ts can refuse to compare
     // arms or runs graded through different routes.
     defaultTest: {
-      options: { provider: grader },
+      options: objectiveOnly ? undefined : { provider: grader },
       metadata: {
-        graderRoute: openRouterGrader ? "openrouter" : "first-party",
+        graderRoute: objectiveOnly
+          ? "none"
+          : openRouterGrader
+            ? "openrouter"
+            : "first-party",
       },
     },
     extensions: [
@@ -480,8 +518,6 @@ export function skillEval(
         },
       },
     },
-    tests: cases.map((testCase) =>
-      toTest(skill, testCase, runner.harness, comparing),
-    ),
+    tests: selected,
   };
 }

@@ -68,7 +68,7 @@ function runEvals(
 
   return spawnSync(
     process.execPath,
-    [runScript, "--runners", "codex/gpt-6-luna", ...args],
+    [runScript, "--arms", "current", "--runners", "codex/gpt-6-luna", ...args],
     { encoding: "utf8", env, timeout: 60_000 },
   );
 }

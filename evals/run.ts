@@ -1,13 +1,15 @@
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import {
   cpSync,
   createWriteStream,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -15,7 +17,12 @@ import { type AddressInfo, createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { agentPluginDirs } from "../scripts/plugins.ts";
-import { arms as allArms, runnerName, runners } from "./skill-eval.ts";
+import {
+  arms as allArms,
+  defaultRunners,
+  runnerName,
+  runners,
+} from "./skill-eval.ts";
 import {
   createWorkspaceRepo,
   exportPluginsAt,
@@ -37,23 +44,32 @@ const smokeDir = join(evalsDir, "smoke");
 const promptfooErrorStatus = 1;
 
 function takeOption(args: string[], name: string, fallback: string): string {
-  const inline = args.findIndex((arg) => arg.startsWith(`${name}=`));
+  const index = args.findIndex(
+    (arg) => arg === name || arg.startsWith(`${name}=`),
+  );
 
-  if (inline !== -1) {
-    const [arg = ""] = args.splice(inline, 1);
+  if (index === -1) return fallback;
+  const [option] = args.splice(index, 1);
 
-    return arg.slice(name.length + 1);
+  const value =
+    option === name ? args.splice(index, 1)[0] : option.slice(name.length + 1);
+
+  if (!value || value.startsWith("--"))
+    throw new Error(`Missing value for ${name}`);
+
+  if (hasOption(args, name)) throw new Error(`Duplicate option ${name}`);
+
+  return value;
+}
+
+function takeCount(args: string[], name: string, maximum: number) {
+  const value = takeOption(args, name, "1");
+
+  if (!/^[1-9][0-9]*$/.test(value) || Number(value) > maximum) {
+    throw new Error(`${name} must be an integer from 1 to ${maximum}`);
   }
 
-  const index = args.indexOf(name);
-
-  if (index === -1) {
-    return fallback;
-  }
-
-  const [, value] = args.splice(index, 2);
-
-  return value ?? fallback;
+  return Number(value);
 }
 
 function hasOption(args: string[], name: string): boolean {
@@ -70,8 +86,13 @@ function takeFlag(args: string[], name: string): boolean {
   return index !== -1;
 }
 
-function takeSelection(args: string[], name: string, known: string[]) {
-  const selected = takeOption(args, name, known.join(",")).split(",");
+function takeSelection(
+  args: string[],
+  name: string,
+  known: readonly string[],
+  defaults = known,
+) {
+  const selected = takeOption(args, name, defaults.join(",")).split(",");
 
   const unknown = selected.filter((value) => !known.includes(value));
 
@@ -81,12 +102,23 @@ function takeSelection(args: string[], name: string, known: string[]) {
     );
   }
 
+  if (new Set(selected).size !== selected.length) {
+    throw new Error(`Duplicate ${name} selection`);
+  }
+
   return selected;
 }
 
 const promptfooArgs = process.argv.slice(2);
 
+const planOnly = takeFlag(promptfooArgs, "--plan-only");
+
+const objectiveOnly = takeFlag(promptfooArgs, "--objective-only");
+
 const smoke = takeFlag(promptfooArgs, "--smoke");
+
+if (hasOption(promptfooArgs, "--smoke"))
+  throw new Error("Use --smoke once without a value");
 
 for (const option of ["--skills", "--arms"]) {
   if (smoke && hasOption(promptfooArgs, option)) {
@@ -98,7 +130,7 @@ for (const option of ["--skills", "--arms"]) {
 
 const arms = smoke
   ? ["current"]
-  : takeOption(promptfooArgs, "--arms", allArms.join(",")).split(",");
+  : takeSelection(promptfooArgs, "--arms", allArms);
 
 const baselineRef = takeOption(promptfooArgs, "--baseline-ref", "main");
 
@@ -106,16 +138,49 @@ const selectedRunners = takeSelection(
   promptfooArgs,
   "--runners",
   runners.map(runnerName),
+  defaultRunners.map(runnerName),
 );
+
+const repeat = takeCount(promptfooArgs, "--repeat", 2 ** 32 - 1);
+
+const jobLimit = takeCount(promptfooArgs, "--jobs", 8);
+
+const customResults = hasOption(promptfooArgs, "--results");
+
+const resultsDir = resolve(
+  takeOption(promptfooArgs, "--results", join(evalsDir, "results")),
+);
+
+function checkResultsDir() {
+  const stat = lstatSync(resultsDir, { throwIfNoEntry: false });
+
+  if (!stat) return false;
+
+  if (
+    !stat.isDirectory() ||
+    (customResults && readdirSync(resultsDir).length > 0)
+  ) {
+    throw new Error(
+      `Use a new or empty directory for --results: ${resultsDir}`,
+    );
+  }
+
+  return true;
+}
+
+checkResultsDir();
 
 const needsClaudeLogin = selectedRunners.some(
   (runner) => runner.startsWith("claude-code/") && !runner.endsWith("-or"),
 );
 
 const needsClaudeGraderLogin =
-  !smoke && process.env.RAVN_EVALS_GRADER_ROUTE !== "openrouter";
+  !objectiveOnly &&
+  !smoke &&
+  process.env.RAVN_EVALS_GRADER_ROUTE !== "openrouter";
 
 if (
+  !planOnly &&
   (needsClaudeLogin || needsClaudeGraderLogin) &&
   !process.env.CLAUDE_CODE_OAUTH_TOKEN
 ) {
@@ -144,21 +209,29 @@ const skillConfigs = agentPluginDirs(pluginsDir).flatMap((dir) => {
   });
 });
 
-const selectedSkills = takeSelection(
-  promptfooArgs,
-  "--skills",
-  skillConfigs.map(({ skill }) => skill),
-);
+if (!smoke && skillConfigs.length === 0) {
+  throw new Error("No skill configs found. Run pnpm eval:fetch.");
+}
 
-const repeat = Number.parseInt(takeOption(promptfooArgs, "--repeat", "1"), 10);
+if (!smoke && !missingFixtures && !hasOption(promptfooArgs, "--skills")) {
+  for (const dir of pluginSkillDirs(pluginsDir)) {
+    for (const skill of readdirSync(dir)) {
+      if (
+        existsSync(join(dir, skill, "SKILL.md")) &&
+        !skillConfigs.some(
+          (c) => c.name === basename(dirname(dir)) + "-" + skill,
+        )
+      )
+        throw new Error("Missing eval config for " + skill);
+    }
+  }
+}
 
-const jobLimit = Number.parseInt(takeOption(promptfooArgs, "--jobs", "1"), 10);
-
-// A separate --results dir lets two runs proceed at once, since each run
-// clears its own results dir first.
-const resultsDir = resolve(
-  takeOption(promptfooArgs, "--results", join(evalsDir, "results")),
-);
+const selectedSkills = smoke
+  ? []
+  : takeSelection(promptfooArgs, "--skills", [
+      ...new Set(skillConfigs.map(({ skill }) => skill)),
+    ]);
 
 // Ask the OS for a free port, so concurrent jobs and runs never share an
 // OTLP receiver.
@@ -178,6 +251,125 @@ function freePort(): Promise<number> {
   });
 }
 
+const configs = smoke
+  ? [
+      {
+        name: "smoke",
+        skill: "greet",
+        config: join(smokeDir, "promptfooconfig.ts"),
+      },
+    ]
+  : skillConfigs.filter(({ skill }) => selectedSkills.includes(skill));
+
+const jobs = configs.flatMap(({ name, config }) =>
+  selectedRunners.flatMap((runner) =>
+    Array.from({ length: repeat }, (_, attempt) => ({
+      config,
+      runner,
+      label:
+        repeat > 1
+          ? `${name}-${runner.replace("/", "-")}-${attempt + 1}`
+          : `${name}-${runner.replace("/", "-")}`,
+    })),
+  ),
+);
+
+if (new Set(jobs.map((j) => j.label)).size !== jobs.length)
+  throw new Error("Duplicate job filename");
+
+const revision = (dir: string, ref: string) =>
+  execFileSync(
+    "git",
+    ["rev-parse", "--verify", "--end-of-options", ref + "^{commit}"],
+    { cwd: dir, encoding: "utf8" },
+  ).trim();
+
+const baseline = arms.includes("baseline")
+  ? revision(repoDir, baselineRef)
+  : null;
+
+const route = objectiveOnly
+  ? "none"
+  : (process.env.RAVN_EVALS_GRADER_ROUTE ?? "first-party");
+
+if (!objectiveOnly && !["first-party", "openrouter"].includes(route))
+  throw new Error("Unknown grader route");
+
+function makePlan() {
+  const groups = selectedRunners.flatMap((runner) => {
+    const model = runners.find((r) => runnerName(r) === runner)?.model;
+
+    const cases = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [join(evalsDir, "plan.ts"), ...configs.map((c) => c.config)],
+        {
+          encoding: "utf8",
+          env: {
+            PATH: process.env.PATH,
+            RAVN_EVALS_HOME: "/plan",
+            RAVN_EVALS_WORKSPACES: "/plan",
+            RAVN_EVALS_RUNNER: runner,
+            RAVN_EVALS_OBJECTIVE_ONLY: objectiveOnly ? "1" : "0",
+            RAVN_EVALS_COMPARE: arms.length > 1 ? "1" : "0",
+            RAVN_EVALS_GRADER_ROUTE: route,
+            RAVN_VERIFY_PI_PROVIDER: process.env.RAVN_VERIFY_PI_PROVIDER,
+            RAVN_VERIFY_PI_MODEL: process.env.RAVN_VERIFY_PI_MODEL,
+            OPENROUTER_API_KEY: "plan-only",
+          },
+        },
+      ),
+    );
+
+    return configs.map(({ skill, config }, i) => ({
+      skill,
+      runner,
+      model,
+      cases: cases[i],
+      files: jobs
+        .filter((j) => j.config === config && j.runner === runner)
+        .map((j) => j.label + ".json"),
+    }));
+  });
+
+  return {
+    version: 1,
+    route,
+    arms,
+    baseline,
+    current: revision(repoDir, "HEAD"),
+    dirty: !!execFileSync(
+      "git",
+      ["status", "--porcelain", "--", "plugins", "evals"],
+      { cwd: repoDir, encoding: "utf8" },
+    ).trim(),
+    suite: revision(privateDir, "HEAD"),
+    suiteDirty: !!execFileSync("git", ["status", "--porcelain"], {
+      cwd: privateDir,
+      encoding: "utf8",
+    }).trim(),
+    objectiveOnly,
+    grader: objectiveOnly
+      ? null
+      : route === "openrouter"
+        ? "anthropic/claude-sonnet-5.5"
+        : "claude-sonnet-5-5",
+    groups,
+  };
+}
+
+const plan = missingFixtures ? null : makePlan();
+
+if (planOnly) {
+  if (!plan) throw new Error(String(missingFixtures));
+  writeFileSync(1, JSON.stringify(plan, null, 2) + "\n");
+  process.exit(0);
+}
+
+const needsCodex = selectedRunners.some(
+  (r) => r.startsWith("codex/") && !r.endsWith("-or"),
+);
+
 const codexAuthFile = join(
   process.env.CODEX_HOME ?? join(homedir(), ".codex"),
   "auth.json",
@@ -185,7 +377,7 @@ const codexAuthFile = join(
 
 // Read before the temp dir exists, so a missing login fails with nothing to
 // clean up.
-const codexAuthAtStart = readFileSync(codexAuthFile);
+const codexAuthAtStart = needsCodex ? readFileSync(codexAuthFile) : undefined;
 
 const runDir = realpathSync(mkdtempSync(join(tmpdir(), "ravn-skills-evals-")));
 
@@ -220,15 +412,18 @@ try {
     ].join("\n"),
   );
 
-  const baselinePlugins = exportPluginsAt(
-    repoDir,
-    baselineRef,
-    join(runDir, "baseline"),
-  );
+  const baselinePlugins =
+    baseline && exportPluginsAt(repoDir, baseline, join(runDir, "baseline"));
 
   const armSkills = new Map([
-    ["current", [...pluginSkillDirs(pluginsDir), join(smokeDir, "skills")]],
-    ["baseline", pluginSkillDirs(baselinePlugins)],
+    [
+      "current",
+      [
+        ...pluginSkillDirs(pluginsDir),
+        ...(smoke ? [join(smokeDir, "skills")] : []),
+      ],
+    ],
+    ["baseline", baselinePlugins ? pluginSkillDirs(baselinePlugins) : []],
     ["without-skill", []],
   ]);
 
@@ -253,7 +448,7 @@ try {
 
   mkdirSync(join(isolatedHomeDir, ".codex"), { recursive: true });
 
-  cpSync(codexAuthFile, isolatedCodexAuthFile);
+  if (needsCodex) cpSync(codexAuthFile, isolatedCodexAuthFile);
 
   if (selectedRunners.some((runner) => runner.startsWith("pi/"))) {
     const { seedPiHome } = await import("./pi-home.ts");
@@ -265,27 +460,29 @@ try {
     );
   }
 
-  rmSync(resultsDir, { recursive: true, force: true });
+  // The verifier expects the latest run at evals/results. Preserve previous
+  // evidence outside that directory so the report never pools runs.
+  if (checkResultsDir() && !customResults) {
+    const history = join(repoDir, ".verify");
+    mkdirSync(history, { recursive: true });
 
-  mkdirSync(resultsDir, { recursive: true });
+    const previous = join(
+      mkdtempSync(join(history, "eval-history-")),
+      "results",
+    );
 
-  const configs = smoke
-    ? [{ name: "smoke", config: join(smokeDir, "promptfooconfig.ts") }]
-    : skillConfigs.filter(({ skill }) => selectedSkills.includes(skill));
+    renameSync(resultsDir, previous);
+    console.log(`Previous results: ${previous}`);
+  }
 
-  const jobs = configs.flatMap(({ name, config }) =>
-    selectedRunners.flatMap((runner) =>
-      Array.from({ length: repeat }, (_, attempt) => ({
-        config,
-        runner,
-        label:
-          repeat > 1
-            ? `${name}-${runner.replace("/", "-")}-${attempt + 1}`
-            : `${name}-${runner.replace("/", "-")}`,
-      })),
-    ),
+  mkdirSync(resultsDir, { recursive: true, mode: 0o700 });
+
+  if (missingFixtures) throw new Error(missingFixtures);
+  writeFileSync(
+    join(resultsDir, "plan.json"),
+    JSON.stringify(plan, null, 2) + "\n",
+    { flag: "wx", mode: 0o600 },
   );
-
   const parallel = jobLimit > 1;
 
   async function runJob(
@@ -313,6 +510,7 @@ try {
       RAVN_EVALS_WORKSPACES: join(jobDir, "workspaces"),
       RAVN_EVALS_HOME: isolatedHomeDir,
       RAVN_EVALS_RUNNER: runner,
+      RAVN_EVALS_OBJECTIVE_ONLY: objectiveOnly ? "1" : "0",
       RAVN_EVALS_COMPARE: arms.length > 1 ? "1" : "0",
       RAVN_EVALS_OTLP_PORT: String(await freePort()),
     };
@@ -329,10 +527,9 @@ try {
         "eval",
         "-c",
         config,
-        ...(arms.length > 1 ? ["-c", join(evalsDir, "compare.ts")] : []),
         "--no-cache",
         "--filter-providers",
-        `^[^/]+/(${arms.join("|")})/${runner}$`,
+        `^[^/]+/(${arms.join("|")})/${RegExp.escape(runner)}$`,
         "-o",
         join(resultsDir, `${label}.json`),
         ...promptfooArgs,
@@ -355,6 +552,7 @@ try {
     }
 
     const status = await new Promise<number>((resolve) => {
+      child.on("error", () => resolve(promptfooErrorStatus));
       child.on("close", (status) => {
         if (parallel) {
           console.log(`finished ${label}: exit ${status}`);
@@ -395,32 +593,38 @@ try {
     if (outcome.status === "rejected") throw outcome.reason;
   }
 
-  if (!smoke && (arms.length > 1 || repeat > 1)) {
+  {
     const { writeReport } = await import("./report.ts");
 
-    console.log(`report: ${writeReport(resultsDir)}`);
+    if (!writeReport(resultsDir).complete) statuses.unshift(1);
   }
 
   process.exitCode = statuses.find((status) => status !== 0) ?? 0;
 } finally {
   // Codex may rotate its login inside the copy even when the run throws, so the
   // copy goes back on every exit path before runDir is removed.
-  const refreshedCodexAuth = existsSync(isolatedCodexAuthFile)
-    ? readFileSync(isolatedCodexAuthFile)
-    : codexAuthAtStart;
+  try {
+    const refreshedCodexAuth = existsSync(isolatedCodexAuthFile)
+      ? readFileSync(isolatedCodexAuthFile)
+      : codexAuthAtStart;
 
-  if (!refreshedCodexAuth.equals(codexAuthAtStart)) {
-    if (readFileSync(codexAuthFile).equals(codexAuthAtStart)) {
-      writeFileSync(codexAuthFile, refreshedCodexAuth, { mode: 0o600 });
-      console.warn(
-        "Codex refreshed its login during the eval run; copied it back.",
-      );
-    } else {
-      console.warn(
-        "Codex refreshed its login during the eval run, but your own login changed meanwhile, so it was kept. If Codex asks you to sign in, run `codex login` (or `codex login --device-auth`).",
-      );
+    if (
+      codexAuthAtStart &&
+      refreshedCodexAuth &&
+      !refreshedCodexAuth.equals(codexAuthAtStart)
+    ) {
+      if (readFileSync(codexAuthFile).equals(codexAuthAtStart)) {
+        writeFileSync(codexAuthFile, refreshedCodexAuth, { mode: 0o600 });
+        console.warn(
+          "Codex refreshed its login during the eval run; copied it back.",
+        );
+      } else {
+        console.warn(
+          "Codex refreshed its login during the eval run, but your own login changed meanwhile, so it was kept. If Codex asks you to sign in, run `codex login` (or `codex login --device-auth`).",
+        );
+      }
     }
+  } finally {
+    rmSync(runDir, { recursive: true, force: true });
   }
-
-  rmSync(runDir, { recursive: true, force: true });
 }

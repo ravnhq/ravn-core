@@ -19,7 +19,7 @@ allowBuilds:
 overrides:
   basic-ftp: ^6.2.4
   jks-js: "-"
-  "@openai/codex": 0.159.0
+  "@openai/codex": 0.179.0
   "@modelcontextprotocol/sdk": ^1.32.1
   follow-redirects: ^1.16.2
   "@hono/node-server": ^2.1.6

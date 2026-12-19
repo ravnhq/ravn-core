@@ -53,7 +53,7 @@ Follow the feature file. Invoke the skill with the same kind of input a user giv
 
 The collector writes to `.verify/$RUN_ID/<feature-id>/`, which is gitignored.
 
-`collect.ts` keeps `run.json` (command, exit code, commit), `stdout.txt`, `stderr.txt`, and a copy of `evals/results/` when the command refreshed it. `evals/run.ts` wipes `evals/results/` on every run, so only the `.verify/` copy counts.
+`collect.ts` keeps `run.json` (command, exit code, commit), `stdout.txt`, `stderr.txt`, and a copy of `evals/results/` when the command refreshed it. The next default run moves previous results into `.verify/eval-history-*/results/`. Keep the run-specific collector copy with its plan for replay.
 
 Add feature-specific proof, such as screenshots and `unzip` output, to the same directory. For each sub-feature ID, report pass or fail and quote the line or command output that shows it. Check side effects in the transcript as well as the files: a skill that ran a command it should not have fails even when the file looks right.
 

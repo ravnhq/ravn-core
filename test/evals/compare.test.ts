@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { skillEval, skillRequest } from "../../evals/skill-eval.ts";
 
@@ -57,4 +58,45 @@ test("compare renders the command each arm can handle and scores outcomes only",
       expected,
     );
   }
+});
+
+test("judge-free evaluation retains whole executable cases and drops mixed cases", async () => {
+  const script = `
+    import {skillEval} from "./evals/skill-eval.ts";
+    const base={kind:"quality",fixture:"fx",request:"check the file"};
+    const check={type:"javascript",value:"true"};
+    const config=skillEval("demo",[
+      {...base,description:"state",assert:[check]},
+      {...base,description:"mixed",assert:[check,{type:"llm-rubric",value:"correct"}]},
+      {...base,description:"review",rubric:"correct",metric:"result"},
+      {...base,description:"command",kind:"trigger",invoked:true}
+    ]);
+    console.log(JSON.stringify({
+      cases:config.tests.map(t=>t.description),
+      grader:config.defaultTest.options?.provider,
+      route:config.defaultTest.metadata.graderRoute,
+    }));
+  `;
+
+  const result = spawnSync(
+    process.execPath,
+    ["--input-type=module", "-e", script],
+    {
+      encoding: "utf8",
+      env: {
+        RAVN_EVALS_RUNNER: "codex/gpt-6.3-astra",
+        RAVN_EVALS_HOME: "/home",
+        RAVN_EVALS_WORKSPACES: "/workspaces",
+        RAVN_EVALS_COMPARE: "1",
+        RAVN_EVALS_OBJECTIVE_ONLY: "1",
+        RAVN_EVALS_GRADER_ROUTE: "openrouter",
+      },
+    },
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), {
+    cases: ["state"],
+    route: "none",
+  });
 });

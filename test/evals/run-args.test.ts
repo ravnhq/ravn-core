@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -37,4 +38,31 @@ test("skill evals fail fast when isolated grader lacks CLAUDE_CODE_OAUTH_TOKEN",
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /CLAUDE_CODE_OAUTH_TOKEN is unset/);
   assert.match(result.stderr, /RAVN_EVALS_GRADER_ROUTE=openrouter/);
+});
+
+test("the default smoke plan names the five subjects without logging in", {
+  skip: !existsSync(join(import.meta.dirname, "../../evals/private/.git")),
+}, () => {
+  const result = run(["--smoke", "--plan-only", "--repeat", "2"], {
+    PATH: process.env.PATH,
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+  const plan = JSON.parse(result.stdout);
+  assert.deepEqual(
+    plan.groups.map((g: { runner: string }) => g.runner).sort(),
+    [
+      "claude-code/claude-fable-5-2",
+      "claude-code/claude-opus-5-5",
+      "codex/gpt-6-luna",
+      "codex/gpt-6-sol",
+      "codex/gpt-6.3-astra",
+    ],
+  );
+  assert.equal(plan.baseline, null);
+
+  for (const group of plan.groups) {
+    assert.equal(new Set(group.files).size, 2);
+    assert.equal(group.cases.length, 3);
+  }
 });
