@@ -1,5 +1,6 @@
 packages:
   - plugins/agent/ravn-core
+  - plugins/agent/x-reader
 
 # Re-run prepare so existing checkouts install and refresh the push guard.
 optimisticRepeatInstall: false

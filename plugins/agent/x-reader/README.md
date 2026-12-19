@@ -1,6 +1,6 @@
 # X Reader
 
-Ask Claude Code, Codex, or Pi to read a post on X from its URL, search your own locally
+Ask Claude Code, Codex, OpenCode, or Pi to read a post on X from its URL, search your own locally
 synced X bookmarks, or search public posts on X.
 
 - **Read a post** (`read_x_post`) works with no account, key, or setup. It
@@ -14,7 +14,7 @@ synced X bookmarks, or search public posts on X.
 
 ## Install
 
-Claude Code and Pi register native tools. Codex uses the same reader through a bundled Node 24+ CLI. None requires an MCP server.
+Claude Code, OpenCode, and Pi register native tools. Codex uses the same reader through a bundled Node 24+ CLI. None requires an MCP server.
 
 ### Codex
 
@@ -24,6 +24,16 @@ codex plugin add x-reader@ravn
 ```
 
 Start a new session and ask Codex to read a post URL. To check setup from the plugin directory, run `node skills/x-reader/scripts/cli.ts check`.
+
+### OpenCode v2 (preview)
+
+```sh
+opencode plugin add 'github:ravnhq/ravn-core#main::path:plugins/agent/x-reader'
+```
+
+Start a new session and ask OpenCode to read an X post URL. The plugin registers
+`read_x_post`, `search_x_bookmarks`, and `search_x` directly. The two search tools
+explain how to set up their optional CLIs if you call them before setup.
 
 ### Pi
 
