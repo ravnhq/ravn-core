@@ -19,7 +19,7 @@
     ".windsurf/**",
     "tools/oxlint/anti-slop/**",
     "plugins/*/*",
-    "!plugins/agent/ravn-core",
+    "!plugins/agent/*",
     "!plugins/mods/*",
     "plugins/agent/ravn-core/skills/bad-test-terminator/assets/**",
     "plugins/*/*/.claude-plugin/types/**"

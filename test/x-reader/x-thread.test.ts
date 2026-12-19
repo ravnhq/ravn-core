@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildThread } from "../../plugins/mods/x-reader/lib/x-thread.ts";
-import type { FetchResponse } from "../../plugins/mods/x-reader/lib/x-thread.ts";
+import { buildThread } from "../../plugins/agent/x-reader/skills/x-reader/scripts/x-thread.ts";
+import type { FetchResponse } from "../../plugins/agent/x-reader/skills/x-reader/scripts/x-thread.ts";
 
 const ROOT = "2000000000000000001";
 

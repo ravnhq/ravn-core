@@ -1,0 +1,18 @@
+{
+  "name": "x-reader",
+  "private": true,
+  "type": "module",
+  "version": "0.6.0",
+  "license": "MIT",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "skills": [
+      "./skills"
+    ],
+    "extensions": [
+      "./pi/index.ts"
+    ]
+  }
+}

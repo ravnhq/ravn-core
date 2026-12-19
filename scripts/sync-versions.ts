@@ -36,7 +36,11 @@ const syncVersions = (check: boolean) => {
       marketplaceChanged = true;
     }
 
-    for (const path of ["package.json", ".cursor-plugin/plugin.json"]) {
+    for (const path of [
+      "package.json",
+      ".cursor-plugin/plugin.json",
+      ".claude-plugin/plugin.json",
+    ]) {
       const file = join(dir, path);
 
       if (!existsSync(file)) continue;

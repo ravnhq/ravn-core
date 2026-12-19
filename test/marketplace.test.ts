@@ -331,7 +331,7 @@ test("the Cursor marketplace lists only ravn-core", () => {
   assert.equal(catalog.plugins[0].source, "plugins/agent/ravn-core");
 });
 
-test("the Codex marketplace lists only ravn-core", () => {
+test("the Codex marketplace points to each agent plugin", () => {
   const catalogPath = join(repoDir, ".agents", "plugins", "marketplace.json");
 
   assert.equal(existsSync(catalogPath), true);
@@ -339,10 +339,14 @@ test("the Codex marketplace lists only ravn-core", () => {
   const catalog = readJson(catalogPath);
 
   assert.deepEqual(
-    catalog.plugins.map((entry: { name: string }) => entry.name),
-    ["ravn-core"],
+    catalog.plugins
+      .map((entry: { name: string; source: { path: string } }) => [
+        entry.name,
+        entry.source.path,
+      ])
+      .sort(),
+    agentPlugins.map((dir) => [basename(dir), `./${relative(repoDir, dir)}`]),
   );
-  assert.equal(catalog.plugins[0].source.path, "./plugins/agent/ravn-core");
 });
 
 test("user-invoked ravn-core skills disable Codex implicit invocation", () => {

@@ -12,6 +12,8 @@
   },
   "include": [
     "plugins/agent/ravn-core/**/*.ts",
+    "plugins/agent/x-reader/skills/**/*.ts",
+    "plugins/agent/x-reader/pi/**/*.ts",
     "evals/**/*.ts",
     "test/**/*.ts",
     "tools/**/*.ts",

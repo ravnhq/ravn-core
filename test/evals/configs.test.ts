@@ -367,7 +367,13 @@ for (const { name, configPath } of skills) {
       assert.ok(skillNames.has(target));
       assert.notEqual(target, name.split("/")[1]);
 
-      const plugin = name.split("/")[0];
+      const destination = skills.find((skill) =>
+        skill.name.endsWith("/" + target),
+      );
+
+      assert.ok(destination);
+
+      const [plugin] = destination.name.split("/");
 
       const policy = invocationPolicy(
         join(pluginsDir, "agent", plugin ?? "", "skills", target, "SKILL.md"),
