@@ -36,11 +36,15 @@ function fixture(t: TestContext) {
   writeFileSync(
     join(dir, "gh"),
     `#!/bin/sh
-case "$2" in
-  */labels/*) exit "\${LABEL_EXIT:-0}" ;;
-  --paginate) case "$3" in
-    */pulls/*/files*) echo "$FILES" ;;
-    */pulls*) echo 1 ;;
+case "$1:$2" in
+  auth:setup-git) exit 0 ;;
+  pr:create) echo "$5" >> "$RUNNER_TEMP/drafts"; exit "\${PR_EXIT:-0}" ;;
+  api:*/labels/*) exit "\${LABEL_EXIT:-0}" ;;
+  api:--paginate) case "$4" in
+    */issues*) echo "$HOLDS" ;;
+    */pulls/*/files*) echo "[$FILES]" ;;
+    */pulls?state=all*) echo "$HISTORY" ;;
+    */pulls?state=open*) echo "$PULLS" ;;
     *) exit 1 ;;
   esac ;;
   *) exit 1 ;;
@@ -67,7 +71,9 @@ esac
   );
 
   git("update-ref", "HEAD", base);
-  writeFileSync(join(tmp, "open.json"), "[]");
+  git("update-ref", "refs/heads/main", base);
+  git("remote", "add", "origin", cwd);
+  writeFileSync(join(tmp, "drafts"), "");
 
   function run(id: string, env: Record<string, string> = {}, success = true) {
     const command = steps.find((s) => s.id === id)?.run;
@@ -83,7 +89,15 @@ esac
         GITHUB_OUTPUT: output,
         GITHUB_REPOSITORY: "owner/repo",
         RUNNER_TEMP: tmp,
-        FIX: "0",
+        FIXES: "[0]",
+        MAX_OPEN: workflow.env.MAX_OPEN,
+        SLOTS: "1",
+        GITHUB_RUN_ATTEMPT: "1",
+        GITHUB_REF_NAME: "main",
+        HOLDS: "[[]]",
+        HISTORY: "[[]]",
+        FILES: "[]",
+        PULLS: JSON.stringify([[pull("unrelated")]]),
         GITHUB_EVENT_NAME: "schedule",
         VERIFY_WORKERS: workflow.env.VERIFY_WORKERS,
         SETUP: "true",
@@ -100,7 +114,20 @@ esac
     return readFileSync(output, "utf8").trim();
   }
 
-  return { cwd, git, run, tmp };
+  run("overlap");
+
+  const drafts = () =>
+    readFileSync(join(tmp, "drafts"), "utf8").split("\n").filter(Boolean);
+
+  return { cwd, git, run, tmp, drafts };
+}
+
+function pull(ref: string, labels: string[] = [], number = 1) {
+  return {
+    number,
+    head: { ref, repo: { full_name: "owner/repo" } },
+    labels: labels.map((name) => ({ name })),
+  };
 }
 
 function report(...paths: string[][]) {
@@ -174,7 +201,7 @@ for (const GITHUB_EVENT_NAME of ["schedule", "workflow_dispatch"]) {
 
     for (const FIX of ["0", "2"]) {
       git("read-tree", "--empty");
-      run("scope", { FIX, GITHUB_EVENT_NAME });
+      run("scope", { FIXES: "[" + FIX + "]", GITHUB_EVENT_NAME });
       assert.equal(
         git("diff", "--cached", "--name-only"),
         "src/" + names[Number(FIX)],
@@ -238,4 +265,150 @@ test("one worker completes setup and checks before starting the next fix", (t) =
     run("patch", { REPORT, SETUP, CHECK, VERIFY_WORKERS: "1" }),
     "fixes=[0, 1]",
   );
+});
+
+test("capacity counts labelled and same-repo gardening PRs across pages, even on hold", (t) => {
+  const { run } = fixture(t);
+
+  const PULLS = JSON.stringify([
+    [pull("garden-it/a", ["agent-garden-it"])],
+    [pull("garden-it/b", [], 2), pull("other", ["agent-garden-it"], 3)],
+  ]);
+
+  assert.equal(run("overlap", { PULLS, MAX_OPEN: "4" }), "slots=1");
+  assert.equal(run("overlap", { PULLS }), "slots=0");
+  assert.equal(
+    run("overlap", { HOLDS: JSON.stringify([[{ pull_request: {} }]]) }),
+    "slots=0",
+  );
+  run("overlap", { MAX_OPEN: "0" }, false);
+  run("overlap", { PULLS: "[]" }, false);
+  run("overlap", { GITHUB_RUN_ATTEMPT: "2" }, false);
+});
+
+test("publication refreshes capacity, holds, history and renamed paths, then spends at most the original slots", (t) => {
+  const { cwd, run, drafts } = fixture(t);
+  mkdirSync(join(cwd, "src"));
+
+  for (const file of ["a", "b", "c"])
+    writeFileSync(join(cwd, "src", file), file);
+  const REPORT = report(["src/a"], ["src/b"], ["src/c"]);
+  const FIXES = run("patch", { REPORT }).slice("fixes=".length);
+  run("scope", { FIXES, PULLS: JSON.stringify([[pull("garden-it/full")]]) });
+  run("scope", { FIXES, HOLDS: JSON.stringify([[{ pull_request: {} }]]) });
+  run("scope", { FIXES, HISTORY: "[[{}]]" });
+  assert.deepEqual(drafts(), []);
+  run("scope", {
+    FIXES,
+    FILES: JSON.stringify([
+      { filename: "src/new", previous_filename: "src/a" },
+    ]),
+  });
+  assert.equal(drafts().length, 1);
+  run("scope", { FIXES: "[1]" }, false);
+  assert.equal(drafts().length, 1);
+});
+
+test("a partial push or a protected instruction cannot create another draft", (t) => {
+  const { cwd, run, drafts } = fixture(t);
+  mkdirSync(join(cwd, "src"));
+  writeFileSync(join(cwd, "src/a"), "text");
+  writeFileSync(join(cwd, "src/AGENTS.md"), "instructions");
+  run("patch", { REPORT: report(["src/a"], ["src/AGENTS.md"]) });
+  run("scope", { FIXES: "[1]" }, false);
+  run("scope", { PR_EXIT: "1" }, false);
+  run("scope", {}, false);
+  assert.equal(drafts().length, 1);
+});
+
+function focused(t: TestContext) {
+  const repo = fixture(t);
+  const path = "plugins/agent/ravn-core/skills/garden-it/scripts";
+  const dest = join(repo.tmp, "ravn-core", path);
+  mkdirSync(dest, { recursive: true });
+  writeFileSync(
+    join(dest, "measure.ts"),
+    readFileSync(join(path, "measure.ts")),
+  );
+
+  return repo;
+}
+
+test("new installs require dispatch and a clean focused target skips the agent", (t) => {
+  const { run } = focused(t);
+  assert.deepEqual(Object.keys(workflow.on), ["workflow_dispatch"]);
+  assert.equal(run("measure", { MEASURE: "" }), "work=true");
+  assert.equal(run("measure", { MEASURE: "echo '[]'" }), "");
+
+  for (const MEASURE of [
+    "exit 1",
+    "echo '[]'; exit 1",
+    "echo invalid",
+    "echo '[1]'",
+    "echo '[\" \"]'",
+    'echo \'["x","x"]\'',
+  ]) {
+    assert.equal(run("measure", { MEASURE }, false), "");
+  }
+});
+
+for (const [name, after, pass] of [
+  ["fewer findings", ["b"], true],
+  ["target reached", [], true],
+  ["no progress", ["a", "b"], false],
+  ["lower count with a new finding", ["c"], false],
+  ["malformed result", [null], false],
+] as const) {
+  test("focused patch with " + name, (t) => {
+    const { run, cwd } = focused(t);
+    const MEASURE = `if test -f change; then echo '${JSON.stringify(after)}'; else echo '["b","a"]'; fi`;
+    const baseline = run("measure", { MEASURE });
+    const BASELINE_SHA = baseline.split("\n")[0].slice("digest=".length);
+    writeFileSync(join(cwd, "change"), "fix");
+
+    const output = run(
+      "patch",
+      { MEASURE, BASELINE_SHA, REPORT: report(["change"]) },
+      pass,
+    );
+
+    assert.equal(output, pass ? "fixes=[0]" : "");
+  });
+}
+
+test("a moved default branch stops publication before any draft", (t) => {
+  const { cwd, git, run, drafts } = fixture(t);
+  mkdirSync(join(cwd, "src"));
+  writeFileSync(join(cwd, "src/change"), "fix");
+  run("patch", { REPORT: report(["src/change"]) });
+
+  const moved = git(
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=test@example.org",
+    "commit-tree",
+    git("write-tree"),
+    "-m",
+    "moved",
+  );
+
+  git("update-ref", "refs/heads/main", moved);
+  run("scope", {}, false);
+  assert.deepEqual(drafts(), []);
+});
+
+test("a focused pass cannot substitute a baseline or split into several drafts", (t) => {
+  const { cwd, run, tmp } = focused(t);
+  const MEASURE = `if test -f a; then echo '[]'; else echo '["a","b"]'; fi`;
+
+  const BASELINE_SHA = run("measure", { MEASURE })
+    .split("\n")[0]
+    .slice("digest=".length);
+
+  writeFileSync(join(cwd, "a"), "fix");
+  writeFileSync(join(cwd, "b"), "fix");
+  run("patch", { MEASURE, BASELINE_SHA, REPORT: report(["a"], ["b"]) }, false);
+  writeFileSync(join(tmp, "baseline.json"), '["other"]');
+  run("patch", { MEASURE, BASELINE_SHA, REPORT: report(["a", "b"]) }, false);
 });
