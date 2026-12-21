@@ -1,0 +1,29 @@
+{
+  "name": "x-reader",
+  "private": true,
+  "type": "module",
+  "version": "0.6.0",
+  "license": "MIT",
+  "exports": {
+    ".": "./opencode/index.ts"
+  },
+  "files": [
+    "opencode",
+    "skills",
+    "pi"
+  ],
+  "dependencies": {
+    "@opencode/plugin": "2.3.0"
+  },
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "skills": [
+      "./skills"
+    ],
+    "extensions": [
+      "./pi/index.ts"
+    ]
+  }
+}

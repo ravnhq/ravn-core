@@ -1,6 +1,7 @@
 {
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "x-reader",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "MIT",
   "description": "Read public X posts and threads without a login, search your synced X bookmarks via Field Theory CLI, and optionally search X via Grok CLI.",
   "author": {
@@ -15,14 +16,6 @@
     "grok",
     "bookmarks",
     "fieldtheory",
-    "mod",
-    "claude-code"
-  ],
-  "userConfig": {
-    "grok_home": {
-      "type": "string",
-      "title": "Signed-in Grok CLI home",
-      "description": "Optional absolute path to a dedicated GROK_HOME signed in with grok login --device-auth, for X search. Defaults to ~/.grok-x-reader when signed in."
-    }
-  }
+    "agent-plugin"
+  ]
 }
