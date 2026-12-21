@@ -1,0 +1,191 @@
+name: Garden it
+on:
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: agent-garden-it
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  AUTO_PR: 'false'
+  GARDEN_SCOPE: ''
+  SETUP: 'exit 1'
+  CHECK: 'exit 1'
+
+jobs:
+  gate:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    outputs:
+      automatic: ${{ steps.mode.outputs.automatic }}
+      free: ${{ steps.slot.outputs.free }}
+    steps:
+      - id: mode
+        run: echo "automatic=$AUTO_PR" >> "$GITHUB_OUTPUT"
+      - &slot
+        name: Check for an open gardening PR
+        id: slot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/labels/agent-garden-it" --silent
+          busy=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" |
+            jq -s 'if length == 0 then error("missing PR list") else
+              any(.[][]; (.head.ref | startswith("garden-it/")) or any(.labels[]; .name == "agent-garden-it")) end')
+          case "$busy" in
+            false) echo free=true >> "$GITHUB_OUTPUT" ;;
+            true) echo "Already waiting for review" ;;
+            *) exit 1 ;;
+          esac
+
+  offer:
+    needs: gate
+    if: needs.gate.outputs.free == 'true' && github.event_name == 'schedule' && needs.gate.outputs.automatic != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: read
+    steps:
+      - id: offer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          last=$(gh api --paginate "$repo/issues?labels=agent-garden-it&state=all&per_page=100" |
+            jq -s 'map(.[]) | map(select(.pull_request == null and .user.login == "github-actions[bot]")) | max_by(.created_at)')
+          if [[ $(jq -r .state <<< "$last") == open ]]; then exit 0; fi
+          since=$(jq -r '.created_at // (now - 604800 | todate)' <<< "$last")
+          summary=$(gh pr list --repo "$GITHUB_REPOSITORY" --state all --limit 100 \
+            --search "created:>$since sort:created-desc" --json number,headRefName,files |
+            jq -r --arg scope "$GARDEN_SCOPE" '
+              ($scope | split(" ") | map(select(length > 0) + "/")) as $roots |
+              [.[] | select(.headRefName | startswith("garden-it/") | not) |
+                .number as $pr | .files[].path as $path | $roots[] as $root |
+                select($path | startswith($root)) | {pr: $pr, root: $root}] |
+              group_by(.root) | map(.[0].root + " in " +
+                (map(.pr) | unique | reverse | .[:10] | map("#" + tostring) | join(", "))) | join("; ")')
+          if [[ -z "$summary" ]]; then exit 0; fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --label agent-garden-it \
+            --title "Garden the latest changes?" \
+            --body "New PRs touched $summary. For one pass over $GARDEN_SCOPE, run [Garden it]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/garden-it.yml) on the default branch. Close this offer after starting or to skip."
+
+  garden:
+    needs: gate
+    if: needs.gate.outputs.free == 'true' && (github.event_name == 'workflow_dispatch' || needs.gate.outputs.automatic == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      ready: ${{ steps.patch.outputs.ready }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Prepare a clean baseline
+        run: |
+          test -n "$GARDEN_SCOPE"
+          test -s .github/agents/garden-it.md
+          test -s .github/agent-memory/garden-it.md
+          bash -euo pipefail -c "$SETUP"
+          git add -A
+          git diff --cached --exit-code "$GITHUB_SHA" --stat
+      - uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1.16
+        id: agent
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          sandbox: workspace-write
+          prompt: |
+            Follow .github/agents/garden-it.md for one pass with standing feedback
+            from .github/agent-memory/garden-it.md. Edit only under ${{ env.GARDEN_SCOPE }}.
+            Leave the patch uncommitted. The workflow handles GitHub and runs ${{ env.CHECK }}.
+            For a verified fix return READY alone on line one, then a PR body with
+            evidence, prevention and checks. Otherwise leave no changes and say why.
+      - name: Validate the proposed patch
+        id: patch
+        env:
+          REPORT: ${{ steps.agent.outputs.final-message }}
+        run: |
+          set -euo pipefail
+          git add -A
+          git diff --cached --binary --no-renames "$GITHUB_SHA" > "$RUNNER_TEMP/garden.patch"
+          if [[ ! -s "$RUNNER_TEMP/garden.patch" ]]; then
+            echo "No changes"
+            exit 0
+          fi
+          [[ "$REPORT" == READY$'\n'* ]]
+          printf '%s\n' "${REPORT#*$'\n'}" > "$RUNNER_TEMP/body.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/body.md"
+          bash -euo pipefail -c "$CHECK"
+          git add -A
+          git diff --cached --binary --no-renames "$GITHUB_SHA" | cmp - "$RUNNER_TEMP/garden.patch"
+          echo ready=true >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.patch.outputs.ready == 'true'
+        with:
+          name: garden-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/garden.patch
+            ${{ runner.temp }}/body.md
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: garden
+    if: needs.garden.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: garden-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/garden
+      - name: Verify scope without executing the proposed code
+        id: scope
+        run: |
+          git apply --cached --whitespace=error "$RUNNER_TEMP/garden/garden.patch"
+          python3 - <<'PY'
+          import os, re, subprocess
+          roots = os.environ["GARDEN_SCOPE"].split()
+          if not roots or any(not re.fullmatch(r"[\w-]+(?:/[\w-]+)*", root) for root in roots):
+              raise SystemExit("Supply space-separated source directories")
+          diff = subprocess.check_output(["git", "diff", "--cached", "--raw", "--no-renames", "-z"])
+          fields = diff.split(b"\0")[:-1]
+          if not fields:
+              raise SystemExit("Empty patch")
+          for header, path in zip(fields[::2], fields[1::2], strict=True):
+              old, new = header[1:].split()[:2]
+              if {old, new} - {b"000000", b"100644"}:
+                  raise SystemExit("Only regular non-executable files allowed")
+              if not path.startswith(tuple(os.fsencode(root + "/") for root in roots)):
+                  raise SystemExit("Change outside approved scope")
+          PY
+      - *slot
+      - name: Open one draft for review
+        if: steps.slot.outputs.free == 'true'
+        env:
+          BRANCH: garden-it/${{ github.run_id }}-${{ github.run_attempt }}
+          TITLE: 'chore: prevent recurring mistakes in ${{ env.GARDEN_SCOPE }}'
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit=$(git commit-tree "$(git write-tree)" -p "$GITHUB_SHA" -m "$TITLE")
+          gh auth setup-git
+          git push origin "$commit:refs/heads/$BRANCH"
+          gh pr create --draft --head "$BRANCH" --base "$GITHUB_REF_NAME" --label agent-garden-it \
+            --title "$TITLE" --body-file "$RUNNER_TEMP/garden/body.md"
