@@ -71,6 +71,8 @@ Run `opencode plugin update` to pick up changes.
 
 Read-only and advisory skills, such as `why`, `how`, and most principles, start on their own when a request fits them. `review-and-simplify` starts the same way: it reports by default, edits files only when you ask it to fix or simplify, and commits or pushes those edits only when you ask for that. Skills that push, open or merge PRs, or write a new skill into your project, such as `ship-this`, `bug-fix`, and `babysit`, set `disable-model-invocation: true` and run only when you invoke them. Each skill's frontmatter controls whether the agent can start it on its own.
 
+Use [garden-it](plugins/agent/ravn-core/skills/garden-it/SKILL.md) to open one cleanup PR that prevents a mistake from recurring. Try `/garden-it src` or `/garden-it schedule` with the command prefix for your harness. The weekly GitHub Actions routine offers a pass when new PRs arrive. You can opt into automatic draft PRs.
+
 Evals prove `ravn-core` in Claude Code, Codex, and Pi. Grok Build and OpenCode are outside the eval matrix.
 
 Upgrading from an earlier version? See the [0.25 command migration](docs/releases/0.25.0.md).
