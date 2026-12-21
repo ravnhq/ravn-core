@@ -13,6 +13,10 @@ A direct invocation authorizes a gardening pass in the current repository. Respe
 
 Read repository instructions and any standing feedback in `.github/agent-memory/garden-it.md`. Follow [Samwise's pass](references/pass.md) across the requested scope. For inspection only, report findings and proposed checks before editing. For local work, leave the verified changes for review without publishing.
 
+## Qualify code fixes before editing
+
+Read [Correct](../correct/SKILL.md) and [Prove It Works](../principle-prove-it-works/SKILL.md) now. Inspect git history across the scope. For each proposed code fix, list two independent incidents of the same mistake with commit or PR references before editing. A single bug stays out even if it clearly breaks a contract, lacks tests or has multiple failing examples. Skip it and continue. Include both references in the PR. Only standalone comment cleanup, prose audits and verification guides can proceed without a pair. Keep product code out of those changes.
+
 ## Deliver each weed separately
 
 Work from the latest remote default branch in clean, isolated checkouts. Keep temporary worktrees outside the checkout. Preserve the owner's work. Use open PRs as evidence and check for overlap before publication. Skip fixes already covered elsewhere and continue with independent work. A gardening label alone says nothing about overlap. If you cannot check for duplicates, hold publication and explain why.
