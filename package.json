@@ -15,6 +15,7 @@
     ]
   },
   "scripts": {
+    "usage": "node plugins/agent/ravn-core/skills/garden-it/scripts/usage.ts",
     "build:promptify-gui": "bun build plugins/agent/ravn-core/opencode/promptify-gui.ts --target=node --format=cjs --external @opencode/plugin/gui --external @opencode/plugin/rpc --external effect --outfile=plugins/agent/ravn-core/opencode/promptify-gui.cjs",
     "prepare": "node scripts/install-git-hooks.ts",
     "test": "node --test \"test/**/*.test.ts\" \"evals/private/test/**/*.test.ts\"",

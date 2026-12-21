@@ -85,6 +85,7 @@ esac
         RUNNER_TEMP: tmp,
         FIX: "0",
         GITHUB_EVENT_NAME: "schedule",
+        VERIFY_WORKERS: workflow.env.VERIFY_WORKERS,
         SETUP: "true",
         REPORT: report(),
         GITHUB_SHA: base,
@@ -194,4 +195,47 @@ test("overlapping paths and unclaimed edits stay out of publication", (t) => {
     FILES: JSON.stringify([{ filename: "new", previous_filename: "old" }]),
   });
   assert.equal(run("patch", { REPORT: report(["old"]) }), "");
+});
+
+test("default checks overlap and report fixes in input order", (t) => {
+  const { cwd, run } = fixture(t);
+
+  for (const file of ["first", "second"])
+    writeFileSync(join(cwd, file), file + "\n");
+
+  const CHECK = `
+    if test -e first; then
+      touch "$RUNNER_TEMP/first"
+      for i in {1..200}; do
+        if test -e "$RUNNER_TEMP/second"; then exit 0; fi
+        sleep 0.025
+      done
+      exit 1
+    fi
+    for i in {1..200}; do
+      if test -e "$RUNNER_TEMP/first"; then touch "$RUNNER_TEMP/second"; exit 0; fi
+      sleep 0.025
+    done
+    exit 1
+  `;
+
+  assert.equal(
+    run("patch", { REPORT: report(["first"], ["second"]), CHECK }),
+    "fixes=[0, 1]",
+  );
+});
+
+test("one worker completes setup and checks before starting the next fix", (t) => {
+  const { cwd, run } = fixture(t);
+
+  for (const file of ["first", "second"])
+    writeFileSync(join(cwd, file), file + "\n");
+  const REPORT = report(["first"], ["second"]);
+  assert.equal(run("patch", { REPORT, VERIFY_WORKERS: "3" }, false), "");
+  const SETUP = 'mkdir "$RUNNER_TEMP/exclusive"';
+  const CHECK = 'rmdir "$RUNNER_TEMP/exclusive"';
+  assert.equal(
+    run("patch", { REPORT, SETUP, CHECK, VERIFY_WORKERS: "1" }),
+    "fixes=[0, 1]",
+  );
 });
