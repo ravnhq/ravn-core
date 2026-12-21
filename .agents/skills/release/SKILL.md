@@ -18,7 +18,7 @@ If `$ARGUMENTS` names no plugin, list the plugins whose shipped files changed si
    - If the user gave a bump or version, apply it.
    - Otherwise propose one from the changes and ask once for all plugins together. Patch for wording and fixes, minor for new skills, scripts, flags, or behavior, major for removed or renamed skills and commands.
 
-3. **Set the version.** Edit `version` in place (do not regenerate the file) in `plugins/<tier>/<p>/.claude-plugin/plugin.json`, or `plugins/<tier>/<p>/plugin.json` for `ravn-core`. Then run `pnpm sync:versions`, which copies it to the marketplace entry and, for `ravn-core`, to `package.json` and `.cursor-plugin/plugin.json`. CI fails when these differ.
+3. **Set the version.** Edit `version` in place (do not regenerate the file) in `plugins/<tier>/<p>/.claude-plugin/plugin.json`, or in `plugins/<tier>/<p>/plugin.json` when that file exists (`ravn-core`, `x-reader`). Then run `pnpm sync:versions`, which copies it to the marketplace entry and to the plugin's `package.json`, `.cursor-plugin/plugin.json` and `.claude-plugin/plugin.json` where they exist. CI fails when these differ.
 
 4. **Run the gate.** Follow the `validate` skill in full. Stop at the first failure and show it.
 
