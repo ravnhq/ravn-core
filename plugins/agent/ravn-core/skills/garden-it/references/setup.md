@@ -25,7 +25,7 @@ Walk the owner through [Claude Code on GitHub Actions](https://code.claude.com/d
 4. Ensure the `agent-garden-it` label exists. Check that Actions allows the pinned Claude Code action and that **Settings → Actions → General → Workflow permissions** allows GitHub Actions to create PRs. Ask the owner to resolve missing access. Leave permissions unchanged. Explain that PRs created with the workflow token may need a maintainer to start CI.
 5. Run actionlint on the installed file and the repository checks. Review trigger, permissions, paths and commands. Open the setup PR with cadence, cost boundary, prerequisites, manual test steps and how to pause (disable the workflow). Leave it unmerged.
 
-Explain that Actions skips files already under review and separates fixes by file. Each fix gets a fresh checkout, setup and checks within the shared job timeout. For independent fixes in the same file, use the direct skill.
+Explain that Actions skips files already under review and separates fixes by file. Each fix gets a separate worktree, setup and checks within the shared job timeout. Two fixes run checks in parallel by default. Set `VERIFY_WORKERS` to `'1'` when setup or tests share a database, port or other exclusive resource. For independent fixes in the same file, use the direct skill.
 
 After merge and with permission, dispatch on the default branch and watch the run. Verify a separate draft with evidence for each passing fix or a justified clean exit. Confirm unrelated open PRs leave the rest of the pass free to run. Report untested paths.
 
