@@ -4,7 +4,9 @@ Every weed you pull should become a rule that keeps it from growing back. One pa
 
 ## Before the pass
 
-Start only on a direct request, approved dispatch or preauthorized automatic run. Check the owner's plan, usage and reset time where available. Before costly work such as repeated ablations, formal modeling or parallel agents, report what you know and estimate the work. Ask before consuming a large share. With little or unknown budget, work one weed at a time and favor deterministic checks. Unattended, defer work beyond the agreed budget.
+Start only on a direct request, approved dispatch or preauthorized automatic run. For a Codex or Claude subscription, run [the usage script](../scripts/usage.ts) once with `node <garden-it>/scripts/usage.ts codex --json` or substitute `claude`. Resolve `<garden-it>` from this file's parent skill directory. Use only windows for the account and model doing the work. A different login, missing CLI or unavailable limit means the budget is unknown.
+
+With little or unknown budget, work one weed at a time and favor deterministic checks. Mention limits only when they change the plan. Before expensive ablations, formal modeling or parallel agents, estimate the work and ask before consuming a large share. Unattended, defer work beyond the agreed budget.
 
 If the owner has authorized cloud delegation for this repo and the harness offers Gemini Neon, use it for repo work. Otherwise, or if launch fails, do the work yourself. Keep scope, permissions and delivery limits with every handoff.
 

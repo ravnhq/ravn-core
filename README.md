@@ -73,6 +73,8 @@ Read-only and advisory skills, such as `why`, `how`, and most principles, start 
 
 Use [garden-it](plugins/agent/ravn-core/skills/garden-it/SKILL.md) to find recurring mistakes and open a separate cleanup PR for each cause. Try `/garden-it src` or `/garden-it schedule` with the command prefix for your harness. The [schedule guide](plugins/agent/ravn-core/skills/garden-it/references/setup.md) walks you through connecting the Claude Code GitHub Action with an OAuth token. Every scheduled run gardens automatically and opens a draft PR per verified fix.
 
+Run `node --run usage` from this checkout to see the quota left and local reset times for your signed-in Codex and Claude Code CLIs. For one provider, try `node --run usage -- claude --json` or substitute `codex`. The [standalone script](plugins/agent/ravn-core/skills/garden-it/scripts/usage.ts) also runs as `node usage.ts` with Node 24+ and no package installation. Claude Code's usage interface is experimental. Missing limits show as unavailable. The command exits with 1 when neither CLI returns a usable window and 2 for invalid arguments.
+
 Evals prove `ravn-core` in Claude Code, Codex, and Pi. Grok Build and OpenCode are outside the eval matrix.
 
 Upgrading from an earlier version? See the [0.25 command migration](docs/releases/0.25.0.md).
