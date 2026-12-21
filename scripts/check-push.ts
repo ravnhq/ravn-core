@@ -6,10 +6,27 @@ import { readFileSync } from "node:fs";
 
 const updates = readFileSync(0, "utf8").trim();
 
+// Without an origin/main to compare with, assume it changed.
+function statechartChanged(): boolean {
+  const diff = spawnSync(
+    "git",
+    [
+      "diff",
+      "--name-only",
+      "origin/main...HEAD",
+      "--",
+      ":(glob)**/statechart/**",
+    ],
+    { encoding: "utf8" },
+  );
+
+  return diff.status !== 0 || diff.stdout.trim() !== "";
+}
+
 function required(command: string, args: string[]): string {
   const options: SpawnSyncOptionsWithStringEncoding = {
     encoding: "utf8",
-    timeout: 300_000,
+    timeout: 900_000,
     shell: process.platform === "win32" && command === "pnpm",
   };
 
@@ -19,6 +36,9 @@ function required(command: string, args: string[]): string {
     const local = new Set(
       required("git", ["rev-parse", "--local-env-vars"]).split("\n"),
     );
+
+    // TLA2TOOLS turns on tests that run TLC for minutes and that CI skips.
+    if (!statechartChanged()) local.add("TLA2TOOLS");
 
     options.stdio = "inherit";
     options.env = Object.fromEntries(
