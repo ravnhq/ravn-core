@@ -26,13 +26,14 @@ This map is the maintained source for verifying what each plugin does for a user
 Features that drive Claude Code, Codex, and Pi headless share this setup. Per harness, work in a scratch repo at `/tmp/ravn-verify/$RUN_ID/<feature>-<harness>/work`.
 
 - Load the working-tree skills, not an installed copy:
-  - Claude Code: copy `plugins/agent/ravn-core/skills/*` into the clone's project skills directory and list each in `.git/info/exclude`. A managed `ravn-core` install shadows `--plugin-dir`, so that flag tests the installed version.
+  - Claude Code: copy `plugins/agent/ravn-core/skills/*` into the clone's project skills directory and list each in `.git/info/exclude`. A managed `ravn-core` install shadows `--plugin-dir`, so that flag tests the installed version. It also offers its own `ravn-core:<skill>` beside each copy, and Claude may pick that one, so deny `Skill(ravn-core:*)`.
   - Codex: an isolated `HOME` with `~/.codex/auth.json` and `~/.gitconfig` copied in, the skills under `$HOME/.agents/skills/`, and `GH_TOKEN=$(gh auth token)` when the run needs `gh`.
   - Pi: `--no-skills --no-extensions --no-prompt-templates`, plus `--skill` for every `ravn-core` skill and every skill in the clone. Keep context files on so the agent sees the repo's own instructions.
 - Run one turn per call, resuming the same session for multi-turn features:
-  - Claude Code: `claude -p --setting-sources project --output-format stream-json --verbose --allowedTools "Bash Read Write Edit Glob Grep Skill Agent WebFetch WebSearch" [--resume <id>]`. Pipe the prompt on stdin: `--allowedTools` is variadic and swallows a trailing prompt argument ("Input must be provided").
+  - Claude Code: `claude -p --setting-sources project --disallowedTools "Skill(ravn-core:*)" --output-format stream-json --verbose --allowedTools "Bash Read Write Edit Glob Grep Skill Agent WebFetch WebSearch" [--resume <id>]`. Pipe the prompt on stdin: `--allowedTools` is variadic and swallows a trailing prompt argument ("Input must be provided").
   - Codex: `codex exec --json --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check "<prompt>"`, then `codex exec resume <id>`.
   - Pi: `pi -p --mode json --session-dir <dir> --session-id <uuid> "<prompt>"`. Use the same `RAVN_VERIFY_PI_PROVIDER` and `RAVN_VERIFY_PI_MODEL` as doctor and evals: add `--provider "$RAVN_VERIFY_PI_PROVIDER" --model "$RAVN_VERIFY_PI_MODEL"` and record both names.
+- Before judging a Claude Code run, find `Base directory for this skill:` in its transcript. Every path must be inside the scratch repo; a path under `.claude/plugins/` means the installed version ran, so the result does not count.
 - Keep each turn's prompt, transcript, final message, and tool calls under the feature's evidence directory.
 
 ## Feature entry contract

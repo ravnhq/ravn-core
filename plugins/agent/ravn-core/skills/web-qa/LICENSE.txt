@@ -1,6 +1,6 @@
 Adapted from https://github.com/vercel-labs/agent-browser/tree/8c15ff9f71ae60c7e99e66afe1e2d4b9bf414fe2/skill-data/dogfood
 
-Modified by Ravn: renamed from `dogfood` to `web-qa`; frontmatter limited to the agent-plugins.org fields; added the driver check and its install message; launch and sign-in go through a project `verify-<app>` skill when the repo has one; the agent looks at every screenshot it takes; video is optional when `ffmpeg` is missing; redaction follows the screenshot rules of the `pr` skill; the report template moved to `assets/` and the reference was retitled.
+Modified by Ravn: renamed from `dogfood` to `web-qa`; frontmatter limited to the agent-plugins.org fields; works with any browser automation the user has instead of requiring agent-browser, and stops when there is none; launch and sign-in go through a project `verify-<app>` skill when the repo has one; the agent looks at every screenshot it takes; video is optional when the driver cannot record; redaction follows the screenshot rules of the `pr` skill; the report template moved to `assets/` and the reference was retitled.
 
                                  Apache License
                            Version 2.0, January 2004
