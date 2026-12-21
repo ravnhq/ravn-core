@@ -36,16 +36,13 @@ function fixture(t: TestContext) {
   writeFileSync(
     join(dir, "gh"),
     `#!/bin/sh
-case "$1 $2" in
-  "pr list") echo "$PRS"; exit 0 ;;
-  "issue create") echo "$@" >> "$GITHUB_OUTPUT"; exit 0 ;;
-  "api --paginate") case "$3" in
-    */issues*) echo "$ISSUES"; exit 0 ;;
-  esac ;;
-esac
 case "$2" in
-  */labels/*) exit 0 ;;
-  --paginate) echo "$PRS" ;;
+  */labels/*) exit "\${LABEL_EXIT:-0}" ;;
+  --paginate) case "$3" in
+    */pulls/*/files*) echo "$FILES" ;;
+    */pulls*) echo 1 ;;
+    *) exit 1 ;;
+  esac ;;
   *) exit 1 ;;
 esac
 `,
@@ -57,7 +54,20 @@ esac
   }
 
   git("init", "-q");
-  const base = git("write-tree");
+
+  const base = git(
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=test@example.org",
+    "commit-tree",
+    git("write-tree"),
+    "-m",
+    "base",
+  );
+
+  git("update-ref", "HEAD", base);
+  writeFileSync(join(tmp, "open.json"), "[]");
 
   function run(id: string, env: Record<string, string> = {}, success = true) {
     const command = steps.find((s) => s.id === id)?.run;
@@ -71,10 +81,12 @@ esac
         ...process.env,
         PATH: dir + ":" + process.env.PATH,
         GITHUB_OUTPUT: output,
-        GITHUB_SERVER_URL: "https://github.com",
         GITHUB_REPOSITORY: "owner/repo",
-        RUNNER_TEMP: id === "scope" ? dir : tmp,
-        REPORT: "READY\nProof",
+        RUNNER_TEMP: tmp,
+        FIX: "0",
+        GITHUB_EVENT_NAME: "schedule",
+        SETUP: "true",
+        REPORT: report(),
         GITHUB_SHA: base,
         GARDEN_SCOPE: "src tests",
         CHECK: "true",
@@ -87,30 +99,36 @@ esac
     return readFileSync(output, "utf8").trim();
   }
 
-  return { cwd, git, run };
+  return { cwd, git, run, tmp };
 }
 
-test("the open PR gate recognizes the branch or label across pages and fails closed", (t) => {
+function report(...paths: string[][]) {
+  return JSON.stringify({
+    fixes: paths.map((files, index) => ({
+      title: "Fix " + index,
+      body: "Proof",
+      paths: files,
+    })),
+  });
+}
+
+test("a missing gardening label stops the run before model execution", (t) => {
   const { run } = fixture(t);
-  assert.equal(run("slot", { PRS: "[]" }), "free=true");
-
-  for (const pr of [
-    { head: { ref: "garden-it/example" }, labels: [] },
-    { head: { ref: "other" }, labels: [{ name: "agent-garden-it" }] },
-  ]) {
-    assert.equal(run("slot", { PRS: "[]\n" + JSON.stringify([pr]) }), "");
-  }
-
-  assert.equal(run("slot", { PRS: "" }, false), "");
+  assert.equal(run("overlap", { LABEL_EXIT: "1" }, false), "");
 });
 
 test("empty, unverified and failing changes produce no publishable patch", (t) => {
   const { cwd, run } = fixture(t);
   assert.equal(run("patch"), "");
+  assert.equal(run("patch", { REPORT: "" }, false), "");
   writeFileSync(join(cwd, "change"), "proposed\n");
   assert.equal(run("patch", { REPORT: "blocked" }, false), "");
-  assert.equal(run("patch", { CHECK: "exit 1" }, false), "");
-  assert.equal(run("patch", { CHECK: "echo changed > change" }, false), "");
+  const REPORT = report(["change"]);
+  assert.equal(run("patch", { REPORT, CHECK: "exit 1" }, false), "");
+  assert.equal(
+    run("patch", { REPORT, CHECK: "echo changed > change" }, false),
+    "",
+  );
 });
 
 for (const path of ["src", "src-other", ".github"]) {
@@ -122,7 +140,10 @@ for (const path of ["src", "src-other", ".github"]) {
       writeFileSync(join(cwd, folder, "file"), "proposed\n");
     }
 
-    assert.equal(run("patch"), "ready=true");
+    assert.equal(
+      run("patch", { REPORT: report(["tests/file", path + "/file"]) }),
+      "fixes=[0]",
+    );
     git("read-tree", "--empty");
     run("scope", {}, path === "src");
 
@@ -134,39 +155,43 @@ for (const path of ["src", "src-other", ".github"]) {
   });
 }
 
-test("offer once for new PRs, skip unrelated changes and the gardener's own work", (t) => {
-  const { run } = fixture(t);
+for (const GITHUB_EVENT_NAME of ["schedule", "workflow_dispatch"]) {
+  test(`${GITHUB_EVENT_NAME} verifies and stages independent fixes around failed and overlapping work`, (t) => {
+    const { cwd, git, run, tmp } = fixture(t);
+    const names = ["first", "second", "third", "busy"];
+    mkdirSync(join(cwd, "src"));
 
-  const last = {
-    state: "closed",
-    created_at: "2026-01-02T00:00:00Z",
-    user: { login: "github-actions[bot]" },
-  };
+    for (const name of names)
+      writeFileSync(join(cwd, "src", name), name + "\n");
+    run("overlap", { FILES: JSON.stringify([{ filename: "src/busy" }]) });
+    const REPORT = report(...names.map((name) => ["src/" + name]));
+    const CHECK = 'test ! -e src/second && test "$(ls src | wc -l)" -eq 1';
+    assert.equal(
+      run("patch", { REPORT, GITHUB_EVENT_NAME, CHECK }),
+      "fixes=[0, 2]",
+    );
 
-  const unrelated = {
-    headRefName: "work",
-    number: 1,
-    files: [{ path: "src-other/index" }],
-  };
+    for (const FIX of ["0", "2"]) {
+      git("read-tree", "--empty");
+      run("scope", { FIX, GITHUB_EVENT_NAME });
+      assert.equal(
+        git("diff", "--cached", "--name-only"),
+        "src/" + names[Number(FIX)],
+      );
+      assert.equal(
+        readFileSync(join(tmp, "verified", FIX, "title"), "utf8"),
+        "Fix " + FIX,
+      );
+    }
+  });
+}
 
-  const recent = {
-    headRefName: "work",
-    number: 2,
-    files: [{ path: "src/index" }],
-  };
-
-  const own = { ...recent, number: 3, headRefName: "garden-it/pass" };
-  const ISSUES = JSON.stringify([last]);
-  const PRS = JSON.stringify([unrelated, recent, own]);
-  assert.equal(
-    run("offer", { ISSUES, PRS: JSON.stringify([unrelated, own]) }),
-    "",
-  );
-  assert.equal(
-    run("offer", { ISSUES: JSON.stringify([{ ...last, state: "open" }]), PRS }),
-    "",
-  );
-  const offer = run("offer", { ISSUES, PRS });
-  assert.match(offer, /#2/);
-  assert.doesNotMatch(offer, /#[13]/);
+test("overlapping paths and unclaimed edits stay out of publication", (t) => {
+  const { cwd, run } = fixture(t);
+  writeFileSync(join(cwd, "old"), "proposed\n");
+  assert.equal(run("patch", {}, false), "");
+  run("overlap", {
+    FILES: JSON.stringify([{ filename: "new", previous_filename: "old" }]),
+  });
+  assert.equal(run("patch", { REPORT: report(["old"]) }), "");
 });
