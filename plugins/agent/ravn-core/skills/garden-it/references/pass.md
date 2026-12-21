@@ -16,9 +16,9 @@ Read [Correct](../../correct/SKILL.md) and [Prove It Works](../../principle-prov
 
 ## Divide independent work
 
-Search separate areas in parallel. When delegation is available, permitted and affordable, assign independent areas to read-only agents and investigate one yourself. Otherwise run independent local searches concurrently. Collect findings across the scope before selecting fixes. Group by cause, check for overlap and keep track of remaining candidates.
+Search separate areas in parallel. When delegation is available, permitted and affordable, assign independent areas to read-only agents and investigate one yourself. Otherwise issue independent searches together in one tool batch or start separate background jobs and wait for all results. Collect findings across the scope before selecting fixes. Group by cause, check for overlap and keep track of remaining candidates.
 
-Parallelize fixes and verification when checkouts, files and test resources are isolated. Serialize only work that would interfere. One coordinator reviews all results and handles delivery through the caller. Workers return evidence and never publish. After each batch, revisit the remaining candidates until none qualify or the budget runs out. Record why work was deferred.
+Run independent fixes in parallel when checkouts, files and test resources are isolated. Even without subagents, launch the checks for separate checkouts in the same batch and collect each result. Serialize only work that would interfere. One coordinator reviews all results and handles delivery through the caller. Workers return evidence and never publish. After each batch, revisit the remaining candidates until none qualify or the budget runs out. Record why work was deferred.
 
 ## Choose the method for each
 
