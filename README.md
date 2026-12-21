@@ -107,7 +107,7 @@ See its [README](plugins/mods/secret-entry/README.md) for the marker, the masked
 
 Read `AGENTS.md` for the layout and rules, and `plugins/agent/VISION.md` for what merges into `ravn-core`.
 
-`pnpm install` installs a pre-push guard that runs `pnpm check` on a clean checkout of the outgoing commit. It preserves existing custom hooks. On a conflict, `pnpm install` prints a warning and finishes without the guard; integrate `scripts/check-push.ts` into your hook.
+`pnpm install` installs a pre-push guard that runs `pnpm check` on a clean checkout of the outgoing commit. When `TLA2TOOLS` is set, the slow TLC tests run only if the push changes statechart files. It preserves existing custom hooks. On a conflict, `pnpm install` prints a warning and finishes without the guard; integrate `scripts/check-push.ts` into your hook.
 
 Run the `validate` skill before you push. The per-skill evals are private, so `pnpm eval` needs Ravn access; without it, `pnpm check` skips the tests that read them.
 
