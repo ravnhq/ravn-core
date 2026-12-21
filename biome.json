@@ -13,7 +13,7 @@
       ".agents/plugins/marketplace.json",
       ".cursor-plugin/marketplace.json",
       "plugins/*/*/.claude-plugin/plugin.json",
-      "plugins/agent/ravn-core/**",
+      "plugins/agent/*/**",
       "!plugins/agent/ravn-core/skills/bad-test-terminator/assets",
       "!plugins/agent/ravn-core/skills/statechart/assets/statechart.css",
       "!plugins/agent/ravn-core/opencode/promptify-gui.cjs",

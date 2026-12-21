@@ -1,0 +1,27 @@
+{
+  "name": "x-reader",
+  "version": "0.6.0",
+  "license": "MIT",
+  "description": "Read public X posts and threads without a login, search your synced X bookmarks via Field Theory CLI, and optionally search X via Grok CLI.",
+  "author": {
+    "name": "Ravn AI Enablement Team"
+  },
+  "homepage": "https://github.com/ravnhq/ravn-core",
+  "repository": "https://github.com/ravnhq/ravn-core",
+  "keywords": [
+    "x",
+    "twitter",
+    "search",
+    "grok",
+    "bookmarks",
+    "fieldtheory",
+    "agent-plugin"
+  ],
+  "userConfig": {
+    "grok_home": {
+      "type": "string",
+      "title": "Signed-in Grok CLI home",
+      "description": "Optional absolute path to a dedicated GROK_HOME signed in with grok login --device-auth, for X search. Defaults to ~/.grok-x-reader when signed in."
+    }
+  }
+}

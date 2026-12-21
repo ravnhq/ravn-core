@@ -1,6 +1,6 @@
 # X Reader
 
-Ask Claude Code to read a post on X from its URL, search your own locally
+Ask Claude Code, Codex, OpenCode, or Pi to read a post on X from its URL, search your own locally
 synced X bookmarks, or search public posts on X.
 
 - **Read a post** (`read_x_post`) works with no account, key, or setup. It
@@ -14,6 +14,33 @@ synced X bookmarks, or search public posts on X.
 
 ## Install
 
+Claude Code, OpenCode, and Pi register native tools. Codex uses the same reader through a bundled Node 24+ CLI. None requires an MCP server.
+
+### Codex
+
+```sh
+codex plugin marketplace add ravnhq/ravn-core
+codex plugin add x-reader@ravn
+```
+
+Start a new session and ask Codex to read a post URL. To check setup from the plugin directory, run `node skills/x-reader/scripts/cli.ts check`.
+
+### OpenCode v2 (preview)
+
+```sh
+opencode plugin add 'github:ravnhq/ravn-core#main::path:plugins/agent/x-reader'
+```
+
+Start a new session and ask OpenCode to read an X post URL. The plugin registers
+`read_x_post`, `search_x_bookmarks`, and `search_x` directly. The two search tools
+explain how to set up their optional CLIs if you call them before setup.
+
+### Pi
+
+From a checkout of this repository, run `pi install ./plugins/agent/x-reader` and restart Pi. This installs X Reader separately from ravn-core.
+
+### Claude Code
+
 Requires Claude Code 2.1.287 or later. In Claude Code, run:
 
 ```text
@@ -21,7 +48,7 @@ Requires Claude Code 2.1.287 or later. In Claude Code, run:
 /plugin install x-reader@ravn
 ```
 
-Reading posts works right away. Run `/x-reader-check` in an interactive
+Run `/x-reader-check` in an interactive
 session to see which optional parts are set up.
 
 ## How a post is read
@@ -36,7 +63,7 @@ posts. Each request sends only the post ID.
 Limits:
 
 - X does not document the embed endpoint and can change or retire it
-  without notice.
+  without notice. An HTTP 403 from this endpoint blocks public reads even for visible posts.
 - Deleted, protected, and age-restricted posts cannot be read this way. When
   such a post is in your synced bookmarks, X Reader returns the local copy.
 - Replies are the ones X shows without a login, which is often not all of
@@ -63,7 +90,7 @@ your local SQLite index directly without network calls, and
 ## Optional: Search X with Grok
 
 No public endpoint searches X, so `search_x` runs through your Grok CLI
-login. Install `grok` on the machine that runs Claude Code, then sign in
+login. Install `grok` on the machine that runs your agent, then sign in
 under a dedicated Grok home with the device-code flow:
 
 ```sh
@@ -76,9 +103,9 @@ desktops and remote or headless machines (browser `--oauth` redirects to
 `127.0.0.1` and can stall if your browser blocks local-network callbacks).
 
 Once `~/.grok-x-reader` is signed in, X Reader offers `search_x` from the next
-session on. To use a different path, set **Signed-in Grok CLI home** under
+session on. To use a different path, set **Signed-in Grok CLI home** in Claude Code under
 **/plugin → Installed → x-reader → Configure options** to that directory's
-absolute path, or set `RAVN_X_READER_GROK_HOME` before launching Claude Code.
+absolute path, or set `RAVN_X_READER_GROK_HOME` before launching your agent.
 
 Grok stores and refreshes its own credentials. X Reader runs Grok with global
 Claude, Cursor, and user skills, plugins, and local tools disabled. Keep the
