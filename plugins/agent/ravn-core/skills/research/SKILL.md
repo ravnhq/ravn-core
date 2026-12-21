@@ -13,7 +13,7 @@ metadata:
   proof: subjective
 ---
 
-Delegate research to a background agent when available. Otherwise do it directly before continuing.
+Answer a quick lookup directly. When the question takes a lot of reading, delegate it to a background agent if one is available.
 
 1. Lead with local evidence. Quote the code, config, or comments that raised the question. Trace each claim to its primary source in official docs, source, specs, or first-party APIs.
 2. Write the findings to a single Markdown file, citing each claim's source.

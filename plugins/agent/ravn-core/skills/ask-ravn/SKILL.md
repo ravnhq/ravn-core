@@ -62,6 +62,7 @@ For an idea that should become one ready PR, recommend [ship-this](../ship-this/
 | Keep a reviewable trail during unattended work | [show-me-your-work](../show-me-your-work/SKILL.md) |
 | Check a PR or stack's gates and merge readiness | [babysit](../babysit/SKILL.md) in `check` mode |
 | Write a PR body | [pr](../pr/SKILL.md) |
+| Deepen a prompt with project evidence before running it | [promptify](../promptify/SKILL.md) |
 | Write a skill or agent-facing document | [writing-for-agents](../writing-for-agents/SKILL.md) |
 | Harden a repository from git history (commits, reverts, workaround comments) by fixing recurring bugs directly | [correct](../correct/SKILL.md) |
 | Run a retro on past coding-agent sessions and PR reviews to propose structural fixes, checks, or instructions | [learn-from-sessions](../learn-from-sessions/SKILL.md) |
