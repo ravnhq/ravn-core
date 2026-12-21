@@ -47,7 +47,7 @@ For an idea that should become one ready PR, recommend [ship-this](../ship-this/
 | Decide where a new seam should go or what one module should expose | [codebase-design](../codebase-design/SKILL.md) |
 | Investigate why code has its current shape | [why](../why/SKILL.md) |
 | Review a branch, diff, or PR and get one verdict, with safe simplifications applied only when asked | [review-and-simplify](../review-and-simplify/SKILL.md) |
-| Prevent one recurring mistake in a cleanup PR or schedule regular passes | [garden-it](../garden-it/SKILL.md) |
+| Garden a repo, open a PR per fix or schedule regular passes | [garden-it](../garden-it/SKILL.md) |
 | Learn a diff, branch, or PR well enough to review it | [explain-change](../explain-change/SKILL.md) |
 | Test a plan or decision by interview | [grilling](../grilling/SKILL.md) |
 | Gather primary-source facts | [research](../research/SKILL.md) |
