@@ -1,9 +1,10 @@
 ---
 name: principle-build-the-lever
 description: >-
-  Apply to any non-trivial work, not just bulk work: edits, migrations,
-  analyses, checks. Build the tool that does it or proves it (codemod, script,
-  generator, or a skill your subagents follow) instead of working by hand.
+  Apply when an edit, migration, analysis, or check repeats, or when a one-off
+  needs a rerunnable proof. Build the tool that does it or proves it (codemod,
+  script, generator, or a skill your subagents follow) instead of working by
+  hand.
 disable-model-invocation: true
 license: See LICENSE.txt
 metadata:
@@ -14,7 +15,7 @@ metadata:
 
 Adapted from pstack `principle-build-the-lever`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-Default to building the lever. Skip it only for one or two obvious edits visible at a glance; the same edit at three or more call sites is never trivial. A one-off still earns a lever when it makes the work checkable.
+Build the lever when the same edit lands at three or more call sites, when the work will be repeated, or when a one-off needs a check that others can rerun. Do other small edits by hand.
 
 ## Rules
 

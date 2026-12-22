@@ -55,7 +55,7 @@ Write it last, from the sections below. Also show it to the user in your reply, 
 
 ### Details summary
 
-Your model name and effort level, as in `Claude Opus 5.5 Medium`, so the reader knows an agent wrote what it hides. Drop the effort level when you cannot find it.
+Your model name with its version, then your effort level (`<model> <version> <effort>`), so the reader knows an agent wrote what it hides. Drop the effort level when you cannot find it.
 
 ### Summary
 
