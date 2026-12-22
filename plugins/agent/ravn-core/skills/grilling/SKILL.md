@@ -15,7 +15,7 @@ metadata:
 1. **Map the design tree.** Break the plan, design, or decision into a tree of dependent decisions.
 2. **Ask the current frontier in one round.** The **frontier** is every open decision whose prerequisites are already settled. Hold back questions that depend on an unanswered question.
 3. **Give a recommended answer for every question**, worded so "yes" accepts your recommendation.
-4. **Find facts yourself.** Never ask the user for facts you can read from the repo or environment. Look them up yourself, or dispatch a sub-agent when that means reading across many files. While a lookup runs, hold only the questions downstream of it and ask the rest of the frontier now.
+4. **Find facts yourself.** Ask the user only for decisions, not for facts you can read from the repo or environment. Look those up yourself, or dispatch a sub-agent when that means reading across many files. While a lookup runs, hold only the questions downstream of it and ask the rest of the frontier now.
 5. **Recompute after each reply.** Settled answers push the frontier outward and unlock downstream questions.
 
 Done when the frontier is empty — every branch visited, nothing silently assumed — and the user confirms shared understanding. Do not act on the plan before that confirmation.
