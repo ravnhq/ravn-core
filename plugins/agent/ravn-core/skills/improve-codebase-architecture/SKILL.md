@@ -24,7 +24,7 @@ Use [Codebase Design](../codebase-design/SKILL.md)'s vocabulary and principles i
 - If the user named a direction (a module, subsystem, or pain point), take it and skip the inference below.
 - Otherwise read `git log --oneline` far enough back to find the hot spots, the files that keep coming up, and start there. With no clear hot spot, widen the net.
 
-Read `GLOSSARY.md` and any ADRs in the area first. Then spawn a sub-agent to walk the codebase organically, with no rigid heuristics, noting friction:
+Read `GLOSSARY.md` and any ADRs in the area first. Then walk the codebase organically, with no rigid heuristics. Delegate the walk to a sub-agent only when it means reading more files than you want in your own context. Note friction:
 
 - Where does understanding one concept require bouncing between many small modules?
 - Where are modules **shallow**?

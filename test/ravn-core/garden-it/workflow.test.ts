@@ -85,6 +85,8 @@ esac
       encoding: "utf8",
       env: {
         ...process.env,
+        // A startup file can reorder PATH and hide the gh stub.
+        BASH_ENV: undefined,
         PATH: dir + ":" + process.env.PATH,
         GITHUB_OUTPUT: output,
         GITHUB_REPOSITORY: "owner/repo",
