@@ -97,9 +97,13 @@ export const killGroup = (pid: number) =>
     try {
       process.kill(-pid, "SIGKILL");
     } catch (error) {
-      // ESRCH: the group has already exited, which is the state this function makes.
+      const code = error instanceof Error && "code" in error && error.code;
+
+      // Both mean the group has already exited, which is the state this function
+      // makes. macOS gives EPERM instead of ESRCH until its zombies are reaped.
       if (
-        !(error instanceof Error && "code" in error && error.code === "ESRCH")
+        code !== "ESRCH" &&
+        !(code === "EPERM" && process.platform === "darwin")
       )
         throw error;
     }

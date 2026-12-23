@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { plainText } from "../../../plugins/agent/ravn-core/skills/statechart/scripts/backends/plain-text.ts";
 import { readMessages } from "../../../plugins/agent/ravn-core/skills/statechart/scripts/frontends/messages.ts";
 import { drawn } from "./drawn.ts";
@@ -314,6 +314,47 @@ function sleepyJava(fakes: string) {
 
   return { java, pidFile };
 }
+
+// When a busy macOS is slow to reap, the check's group holds only zombies as the
+// command ends it. This java leaves one there: a perl process outside the group
+// starts a child inside it and never reaps it.
+test("a check whose process group still holds a zombie succeeds", {
+  skip: process.platform === "win32" && "Windows has no process groups",
+}, (t) => {
+  const fakes = scratch("statechart-fakes-");
+  const java = path.join(fakes, "java.mjs");
+  const holderFile = path.join(fakes, "holder.pid");
+
+  const holder =
+    `my $group = getpgrp(0); setpgrp(0, 0);` +
+    `if (!fork) { setpgrp(0, $group); exit }` +
+    `select(undef, undef, undef, 0.2);` +
+    `open(my $f, ">", ${JSON.stringify(`${holderFile}.new`)}); print $f $$; close $f;` +
+    `rename(${JSON.stringify(`${holderFile}.new`)}, ${JSON.stringify(holderFile)});` +
+    `sleep 60;`;
+
+  fs.writeFileSync(
+    java,
+    `#!/usr/bin/env node\n` +
+      `import { spawn } from "node:child_process";\n` +
+      `import fs from "node:fs";\n` +
+      `import { setTimeout as sleep } from "node:timers/promises";\n` +
+      `const holderFile = ${JSON.stringify(holderFile)};\n` +
+      `if (!fs.existsSync(holderFile)) {\n` +
+      `  spawn("perl", ["-e", ${JSON.stringify(holder)}], { stdio: "ignore" }).unref();\n` +
+      `  while (!fs.existsSync(holderFile)) await sleep(20);\n` +
+      `}\n` +
+      `await import(${JSON.stringify(pathToFileURL(path.join(here, "java.ts")).href)});\n`,
+    { mode: 0o755 },
+  );
+
+  t.after(() => process.kill(Number(read(holderFile)), "SIGKILL"));
+
+  const r = run(path.join(corpus, "DieHard"), { java });
+  assert.equal(r.stderr, "");
+  assert.equal(r.status, 1);
+  assert.ok(r.files.includes("report.md"));
+});
 
 test("a SIGKILL of the command stops TLC, removes the temporary folder, and writes nothing", {
   timeout: 30_000,
