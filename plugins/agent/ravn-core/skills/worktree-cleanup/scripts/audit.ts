@@ -28,6 +28,8 @@ const dayMs = 86_400_000;
 
 const recentDays = 4;
 
+type Worktree = { worktree: string; locked: boolean };
+
 type PullRequest = { number: number; state: string; headRefName: string };
 
 function fail(message: string, code: number): never {
@@ -157,18 +159,9 @@ function pullRequests(repo: string): PullRequest[] {
   const parsed = (result: { ok: boolean; out: string }): PullRequest[] =>
     result.ok && result.out !== "" ? JSON.parse(result.out) : [];
 
-  // Keep open PRs first (including those by other authors) so an open PR wins
-  // over an older merged or closed PR on the same branch name.
-  const seen = new Set<number>();
-  const combined: PullRequest[] = [];
-
-  for (const pr of [...parsed(open), ...parsed(mine)]) {
-    if (seen.has(pr.number)) continue;
-    seen.add(pr.number);
-    combined.push(pr);
-  }
-
-  return combined;
+  // The first list adds open PRs by other authors, the second your merged and
+  // closed ones. A PR in both is harmless: inspect picks one match by state.
+  return [...parsed(open), ...parsed(mine)];
 }
 
 function dirBytes(dir: string): number {
@@ -247,19 +240,48 @@ function transcripts(paths: string[]) {
     .sort((a, b) => b.mtime - a.mtime);
 }
 
+// Longest text before a path that includesPath reads, such as a quoted cd target.
+const leadBytes = 8;
+
+// A path counts as used when a slash or closing quote follows it, or when it is
+// the target of cd or -C. A bare path does not: git worktree list prints every
+// one. The next byte also keeps app-482 from matching app-482-r37.
+function includesPath(window: Buffer, path: Buffer) {
+  for (
+    let at = window.indexOf(path);
+    at !== -1;
+    at = window.indexOf(path, at + 1)
+  ) {
+    const end = at + path.length;
+    const next = window.toString("latin1", end, end + 1);
+
+    if (next === "/" || next === '"') return true;
+
+    const lead = window.toString("latin1", Math.max(0, at - leadBytes), at);
+
+    // Quotes are escaped (\x22, \x27) so SkillSpector can parse this file.
+    if (/^[^\w.-]$/.test(next) && /(?:cd|-C) +\\?[\x22\x27]?$/.test(lead))
+      return true;
+  }
+
+  return false;
+}
+
 function mentioned(file: string, worktrees: string[]) {
   const needles = worktrees.map((worktree) => ({
     worktree,
-    // A path ends at a slash or at the closing quote JSON gives it, so app-482
-    // does not match app-482-r37.
-    patterns: [join(worktree, "/"), JSON.stringify(worktree).slice(1)].map(
-      (pattern) => Buffer.from(pattern),
+    patterns: [worktree, JSON.stringify(worktree).slice(1, -1)].map((pattern) =>
+      Buffer.from(pattern),
     ),
   }));
 
-  const overlap = Math.max(
-    ...needles.flatMap(({ patterns }) => patterns.map((p) => p.length)),
-  );
+  // A path cut off by the end of a chunk is read again with the text around it.
+  const overlap =
+    leadBytes +
+    1 +
+    Math.max(
+      ...needles.flatMap(({ patterns }) => patterns.map((p) => p.length)),
+    );
 
   const found = new Set<string>();
   const chunk = Buffer.alloc(4 * 1024 * 1024 + overlap);
@@ -275,7 +297,7 @@ function mentioned(file: string, worktrees: string[]) {
       const window = chunk.subarray(0, kept + read);
 
       for (const { worktree, patterns } of needles) {
-        if (patterns.some((pattern) => window.includes(pattern)))
+        if (patterns.some((pattern) => includesPath(window, pattern)))
           found.add(worktree);
       }
 
@@ -306,7 +328,7 @@ function lastChats(mainWorktree: string, worktrees: string[]) {
 // String concatenation in places: SkillSpector reads some template literals as
 // shell backticks and then reports this file as only partly scanned.
 function inspect(
-  worktree: string,
+  { worktree, locked }: Worktree,
   base: string,
   prs: PullRequest[],
   lastChat: number | undefined,
@@ -320,14 +342,14 @@ function inspect(
   // real signal. This catches only fast-forward and rebase merges.
   const merged = git("merge-base", "--is-ancestor", head, base).ok;
 
-  const status = git("status", "--porcelain")
-    .out.split("\n")
-    .filter((line) => line !== "");
+  const result = git("status", "--porcelain", "--untracked-files=normal");
+  const status = result.out.split("\n").filter((line) => line !== "");
 
   const tracked = status.filter((line) => !line.startsWith("??")).length;
 
-  const dirty =
-    status.length === 0
+  const dirty = !result.ok
+    ? "wip:?"
+    : status.length === 0
       ? "clean"
       : tracked > 0
         ? `wip:${tracked}`
@@ -372,15 +394,17 @@ function inspect(
     lastChat !== undefined &&
     Math.floor((Date.now() - lastChat) / dayMs) <= recentDays;
 
-  const bucket = dirty.startsWith("wip:")
-    ? "hold-wip"
-    : state === "open"
-      ? "hold-open-pr"
-      : recent
-        ? "verify-recent-chat"
-        : merged || state === "merged"
-          ? "safe"
-          : "review";
+  const bucket = locked
+    ? "hold-locked"
+    : dirty.startsWith("wip:")
+      ? "hold-wip"
+      : state === "open"
+        ? "hold-open-pr"
+        : recent
+          ? "verify-recent-chat"
+          : merged || state === "merged"
+            ? "safe"
+            : "review";
 
   return {
     kib,
@@ -422,18 +446,27 @@ const repo = realpathSync(top.out);
 const base = resolveBase(repo, values.base);
 
 // The first entry is the main worktree. Everything else is a candidate.
-const [mainWorktree = repo, ...worktrees] = run(
+const [main, ...worktrees] = run(
   "git",
   ["worktree", "list", "--porcelain"],
   repo,
 )
-  .out.split("\n")
-  .filter((line) => line.startsWith("worktree "))
-  .map((line) => line.slice("worktree ".length));
+  .out.split("\n\n")
+  .map((entry): Worktree => {
+    const [first = "", ...attributes] = entry.split("\n");
+
+    return {
+      worktree: first.slice("worktree ".length),
+      locked: attributes.some((line) => /^locked( |$)/.test(line)),
+    };
+  });
 
 const prs = pullRequests(repo);
 
-const chats = lastChats(mainWorktree, worktrees);
+const chats = lastChats(
+  main?.worktree || repo,
+  worktrees.map(({ worktree }) => worktree),
+);
 
 console.log("# base: " + base);
 
@@ -442,7 +475,7 @@ console.log(
 );
 
 const rows = worktrees
-  .map((worktree) => inspect(worktree, base, prs, chats.get(worktree)))
+  .map((entry) => inspect(entry, base, prs, chats.get(entry.worktree)))
   .sort((a, b) => b.kib - a.kib);
 
 for (const { row } of rows) console.log(row.join("\t"));

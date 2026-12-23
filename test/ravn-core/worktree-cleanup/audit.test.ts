@@ -58,16 +58,20 @@ function addWorktree(name: string, committed: boolean) {
   return path;
 }
 
-function audit(...args: string[]) {
+function auditWith(extraEnv: NodeJS.ProcessEnv, ...args: string[]) {
   return spawnSync(process.execPath, [script, ...args], {
-    env,
+    env: { ...env, ...extraEnv },
     encoding: "utf8",
   });
 }
 
-function transcript(path: string, mention: string, ageDays: number) {
+function audit(...args: string[]) {
+  return auditWith({}, ...args);
+}
+
+function transcript(path: string, text: string, ageDays: number) {
   mkdirSync(join(path, ".."), { recursive: true });
-  writeFileSync(path, `{"text":"edited ${mention}/file.ts"}\n`);
+  writeFileSync(path, `${JSON.stringify({ text })}\n`);
   const time = Date.now() / 1000 - ageDays * 86_400;
   utimesSync(path, time, time);
 }
@@ -112,22 +116,38 @@ before(() => {
   writeFileSync(join(addWorktree("scratch", false), "note.txt"), "note");
   addWorktree("chat", false);
   addWorktree("chat-old", false);
+  addWorktree("issue-4", false);
+  addWorktree("issue-4-fix", false);
+  git(repo, "worktree", "lock", addWorktree("locked", false));
+  writeFileSync(join(addWorktree("bad-index", false), "a.txt"), "changed");
+  writeFileSync(join(repo, ".git/worktrees/bad-index/index"), "not an index");
 
   const project = `-${root.slice(1).replace(/[^A-Za-z0-9]/g, "-")}-app`;
 
   transcript(
     join(home, ".claude/projects", project, "session.jsonl"),
-    join(root, "chat"),
+    `edited ${join(root, "chat")}/file.ts`,
+    1,
+  );
+  transcript(
+    join(home, ".claude/projects", project, "command.jsonl"),
+    `cd ${join(root, "issue-4-fix")} && make`,
+    1,
+  );
+  // Listing worktrees, as the audit itself does, is not using them.
+  transcript(
+    join(home, ".claude/projects", project, "listing.jsonl"),
+    `${join(root, "merged")}  abc1234 [merged]\nworktree ${join(root, "merged")}\nHEAD abc1234`,
     1,
   );
   transcript(
     join(home, ".codex/sessions/2026/01/01/rollout.jsonl"),
-    join(root, "chat-old"),
+    `edited ${join(root, "chat-old")}/file.ts`,
     30,
   );
   transcript(
     join(home, ".claude/projects/-some-other-project/session.jsonl"),
-    join(root, "merged"),
+    `edited ${join(root, "merged")}/file.ts`,
     1,
   );
 
@@ -167,6 +187,10 @@ test("each worktree gets the bucket its state calls for", () => {
     scratch: "safe",
     chat: "verify-recent-chat",
     "chat-old": "safe",
+    "issue-4": "safe",
+    "issue-4-fix": "verify-recent-chat",
+    locked: "hold-locked",
+    "bad-index": "hold-wip",
   });
 });
 
@@ -185,16 +209,26 @@ test("rows report the merge, edit, PR, and chat evidence", () => {
   assert.equal(rows.get("merged")?.[6], "-");
 });
 
+test("untracked files are reported when git config hides them", () => {
+  const { stdout } = auditWith(
+    {
+      GIT_CONFIG_COUNT: "1",
+      GIT_CONFIG_KEY_0: "status.showUntrackedFiles",
+      GIT_CONFIG_VALUE_0: "no",
+    },
+    repo,
+  );
+
+  assert.equal(rowsByName(stdout).get("scratch")?.[3], "scratch:1");
+});
+
 test("falls back to Node sizing when du is unavailable", () => {
   const noDuBin = join(root, "bin-no-du");
   mkdirSync(noDuBin, { recursive: true });
   writeFileSync(join(noDuBin, "du"), "#!/bin/sh\nexit 127\n");
   chmodSync(join(noDuBin, "du"), 0o755);
 
-  const result = spawnSync(process.execPath, [script, repo], {
-    env: { ...env, PATH: `${noDuBin}:${env.PATH}` },
-    encoding: "utf8",
-  });
+  const result = auditWith({ PATH: `${noDuBin}:${env.PATH}` }, repo);
 
   assert.equal(result.status, 0, result.stderr);
 
