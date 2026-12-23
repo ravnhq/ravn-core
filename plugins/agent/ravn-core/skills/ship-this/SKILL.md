@@ -26,7 +26,7 @@ For a bug you find mid-change, run [Bug Fix](../bug-fix/SKILL.md)'s Steps 1 to 3
 
 ## Step 3. Grill the assumptions
 
-Use the `grilling` skill on the goal and everything you assumed while gathering facts. This step is the core of the plan. Wait for the user's answers before each next round. Move to Step 4 only when the frontier is empty.
+Use the `grilling` skill on the goal and everything you assumed while gathering facts. This step is the core of the plan. When a run could settle a question, use [Prototype](../prototype/SKILL.md) and bring the result. Wait for the user's answers before each next round. Move to Step 4 only when the frontier is empty.
 
 ## Step 4. Settle the terms
 
@@ -41,6 +41,8 @@ If the change adds a module or reshapes an interface, use the `codebase-design` 
 Apply these principles when their conditions hold:
 
 - When a requirement strains the design, use [Redesign From First Principles](../principle-redesign-from-first-principles/SKILL.md).
+- Before writing logic over new or changed data, use [Foundational Thinking](../principle-foundational-thinking/SKILL.md).
+- When user experience trades off against build effort, use [Experience First](../principle-experience-first/SKILL.md).
 - When evolving existing code, sequence removal with [Subtract Before You Add](../principle-subtract-before-you-add/SKILL.md).
 - For types or function signatures in a statically typed language, read [Type System Discipline](../codebase-design/references/type-system-discipline.md), and in TypeScript also use [TypeScript Best Practices](../typescript-best-practices/SKILL.md).
 - For validation, error handling, or framework adapters, read [Boundary Discipline](../codebase-design/references/boundary-discipline.md) and use [Fix Root Causes](../principle-fix-root-causes/SKILL.md).
@@ -80,7 +82,7 @@ Find the repo's `verify-<app>` skill with a `features/` map. If absent, follow [
 
 ## Step 9. Build
 
-Work the steps in order and run each step's verification before starting the next. If the work contradicts a decision from Step 3, stop and ask the user instead of choosing yourself.
+Work the steps in order and run each step's verification before starting the next. Size each step with [Laziness Protocol](../principle-laziness-protocol/SKILL.md). If the work contradicts a decision from Step 3, stop and ask the user instead of choosing yourself.
 
 If the user steps away while you build, keep a decision trail with [Show Me Your Work](../show-me-your-work/SKILL.md).
 

@@ -7,11 +7,13 @@ license: See LICENSE.txt
 
 # Bug Fix
 
-Adapted from the pstack Bug fix playbook and `tdd` skill, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
+Adapted from the pstack Bug fix and forensics playbooks and `tdd` skill, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
 Apply [Fix Root Causes](../principle-fix-root-causes/SKILL.md) throughout. Revert edits motivated by a refuted hypothesis.
 
 Work on a new branch, never the default branch. If the working tree has changes you did not make, leave them untouched: do the work in a new worktree beside the repository (`git worktree add ../<repo>-<branch> -b <branch>`) and tell the user where it is.
+
+When the user wants only the cause, or hands you a profile, heap snapshot, or trace to read, follow [Forensics](references/forensics.md) in place of the steps below.
 
 ## Step 1. Reproduce it yourself
 
@@ -23,7 +25,7 @@ Done when you hold a repro that is _red_: a command or recipe that shows the wro
 
 ## Step 2. Binary-search the cause
 
-List candidate hypotheses. Seed them with a trace of the affected subsystem, and with [Why](../why/SKILL.md) when the bug looks like a regression or the code looks deliberate. Each pass, pick the check that rules out the most remaining hypotheses, run it, and eliminate. When program state is unclear, add logging or instrumentation and read it as the code runs. For large logs or traces, read [Guard the Context Window](../ship-this/references/guard-the-context-window.md) before collecting them.
+List candidate hypotheses. Seed them with a trace of the affected subsystem, and with [Why](../why/SKILL.md) when the bug looks like a regression or the code looks deliberate. Each pass, pick the check that rules out the most remaining hypotheses, run it, and eliminate. When program state is unclear, add logging or instrumentation and read it as the code runs. For a spin, leak, hang, or captured trace, use [Forensics](references/forensics.md). For large logs or traces, read [Guard the Context Window](../ship-this/references/guard-the-context-window.md) before collecting them.
 
 When two or more fixes that share one premise have failed, use [Attack the Premise](../principle-attack-the-premise/SKILL.md) before you try another.
 

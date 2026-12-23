@@ -1,0 +1,5 @@
+interface:
+  display_name: "Prototype"
+  short_description: "Settle a design question with throwaway builds"
+policy:
+  allow_implicit_invocation: false

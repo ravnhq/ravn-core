@@ -1,0 +1,5 @@
+interface:
+  display_name: "Visual Parity"
+  short_description: "Migrate UI against a frozen image baseline"
+policy:
+  allow_implicit_invocation: false

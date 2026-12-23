@@ -71,6 +71,8 @@ Run `opencode plugin update` to pick up changes.
 
 Read-only and advisory skills, such as `why`, `how`, and most principles, start on their own when a request fits them. `review-and-simplify` starts the same way: it reports by default, edits files only when you ask it to fix or simplify, and commits or pushes those edits only when you ask for that. Skills that push, open or merge PRs, or write a new skill into your project, such as `ship-this`, `bug-fix`, and `babysit`, set `disable-model-invocation: true` and run only when you invoke them. Each skill's frontmatter controls whether the agent can start it on its own.
 
+To hand over a whole task, use `pedro-mode`. It picks the fitting skill, runs it, makes reversible decisions itself, and takes code changes to a PR with passing CI. It asks before merging, releasing, or deploying.
+
 Use [garden-it](plugins/agent/ravn-core/skills/garden-it/SKILL.md) to find recurring mistakes and open a separate PR for each cause. Try `/garden-it src` or `/garden-it schedule` with the command prefix for your harness. The [schedule guide](plugins/agent/ravn-core/skills/garden-it/references/setup.md) covers discovery and focused maintenance. For example, a focused pass can retire calls to an old API. It must remove at least one caller without adding another.
 
 New routines start with manual dispatch. Verify a full pass locally or in GitHub Actions before adding a schedule. By default, one open gardening PR fills the review queue. Drafts count. Apply `agent-garden-hold` to a PR to pause gardening.

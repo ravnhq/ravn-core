@@ -1,0 +1,5 @@
+interface:
+  display_name: "Worktree Cleanup"
+  short_description: "Audit and prune old worktrees and simulators"
+policy:
+  allow_implicit_invocation: false
