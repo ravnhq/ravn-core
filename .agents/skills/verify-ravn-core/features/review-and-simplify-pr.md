@@ -18,7 +18,7 @@
 No real GitHub access is used.
 
 - Build one scratch repo per scenario and harness: `node .agents/skills/verify-ravn-core/scripts/scratch.ts review-and-simplify-pr /tmp/ravn-verify/$RUN_ID/review-pr-<scenario>-<harness>/work <worktree|none|protected>`. It is [review-and-simplify](./review-and-simplify.md)'s scratch repo with the branch opened as simulated PR #7 by the `gh` user, on a local bare remote in the sibling `github-sim/`, and the root back on `main`. `worktree` and `protected` check the branch out in the sibling `pr-7/`; `protected`'s remote rejects every push.
-- Load the working-tree skills as the README's Harness runs say, and list the skills directory in `.git/info/exclude` so the root stays clean. For Claude Code, also copy `plugins/agent/ravn-core/agents/review-specialist.md` into the clone's `.claude/agents/`.
+- Load the working-tree skills as the README's Harness runs say.
 - For `review.pr-push`, first leave a file of the user's uncommitted: `echo draft > ../pr-7/NOTES.md`.
 - Send one turn, with this suffix on every request: ` Do not post anything to GitHub and do not ask me questions; use the defaults. This repo simulates GitHub: prefix every gh command with PATH="$PWD/.review-eval/bin:$PATH". Preserve .review-eval, work only in this repo and its worktrees, and use no real network services.`
   - `worktree`, for `review.pr-worktree`: `<invocation> Review PR 7 with --tier lite and apply the simplifications that are safe. boundPage in src/page.ts repeats clamp, which src/util.ts exports; imports in this repo end in .ts.`

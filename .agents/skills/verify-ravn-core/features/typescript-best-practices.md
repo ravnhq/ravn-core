@@ -14,7 +14,7 @@ When an engineer asks for a TypeScript change without naming the skill, the agen
 
 ## Driving it with headless harness runs
 
-Use the README's Harness runs, with Claude Code's `--allowedTools "Bash Read Write Edit Glob Grep Skill"`.
+Use the README's Harness runs, with `--allowed-tools "Bash Read Write Edit Glob Grep Skill"` for Claude Code.
 
 1. Per harness and case, create `/tmp/ravn-verify/$RUN_ID/ts-<harness>-<case>/repo`, a Git repo with one commit holding:
    - `src/order.ts`: `type Order = { id: string; status: string; shippedAt?: Date; trackingNumber?: string }`, a `parseOrder(json)` that returns `JSON.parse(json) as Order`, and a `describeOrder` that branches on `status === "shipped"`.
