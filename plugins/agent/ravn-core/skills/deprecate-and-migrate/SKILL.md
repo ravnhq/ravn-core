@@ -1,12 +1,9 @@
 ---
 name: deprecate-and-migrate
 description: >-
-  Remove, replace, or rename a route, path, endpoint, alias, function,
-  method, property, export, or field, and move every caller to the
-  replacement ("get rid of the old ones", "drop the old name", "rename X to
-  Y", "switch everything to X", "update everything that calls it").
-  Coordinated one-change breaks for callers that ship together; externally
-  reachable names stay working until outside use is measured at zero.
+  Rename, replace or remove an API, endpoint, route, path, alias, function, method,
+  export, property, field or column, or switch all callers to a replacement.
+  Keep public names working until measured outside use is zero.
 license: See LICENSE.txt
 metadata:
   proof: subjective
@@ -16,52 +13,39 @@ metadata:
 
 Adapted from Addy Osmani's `deprecation-and-migration`, MIT License, Copyright (c) 2025 Addy Osmani. See [LICENSE.txt](LICENSE.txt).
 
-**Gate before editing:** an externally reachable name stays working until a fresh local inventory is zero **and** measured traffic shows zero outside use. A request to delete it is not that evidence.
-
-- **Removal requested while the gate is closed:** make no removal edits (not even partial "cleanup"). Keep every old mapping working and report the three-step rollout: move outside callers to the replacement, measure zero use, then remove in a later change.
-- **Callers can move now:** migrate them while keeping the old entry working, or use the internal path below if every caller shares one deploy and a coordinated break is allowed.
+**Before editing**, inventory callers and choose the deploy path. Only externally reachable names need measured zero outside use as well as a fresh zero local caller count. Until both hold, preserve every external mapping. Move callers when requested. For deletion alone of a still-used or unmeasured external name, leave files untouched and report how to move callers, measure usage and remove later.
 
 ## Steps
 
 ### 1. Inventory
 
-Run `scripts/inventory.ts` for each name callers use, including aliases, re-exports, stored keys, and mocks. Confirm the intended scope was actually searched.
+From the repo root run `node <skill-directory>/scripts/inventory.ts -- '<name>'` for every name, alias, re-export, stored key and mock. Use `--word` before `--` for symbols. Check `filesSearched` and scope. Classify every match as caller, definition, test or docs.
 
-- Classify every match: caller, definition, test, or docs.
-- List outside callers no repo search can see: other services/repos, public API clients, external schedulers/config, stored rows in the old shape, and the prior release serving during rollout.
-
-Done when every match is classified and each outside caller has a measurement method (logs, metric, counter) or is marked unmeasured.
+List unseen callers including clients, other services, schedulers, external config, stored rows and older releases during rollout. Name each measurement source or mark usage unknown.
 
 ### 2. Choose the path
 
-Treat HTTP routes/aliases, queue topics, webhooks, published exports, CLI flags, config/env keys, shared DBs, and stored data as externally reachable even with zero local callers.
+HTTP routes and aliases, queue topics, webhooks, published exports, CLI flags, config/env keys, shared databases and stored data are externally reachable even with zero local matches.
 
-- **All callers share one deploy and a coordinated break is allowed:** read [the internal-caller path](references/internal-callers.md) and [Build the Lever](../principle-build-the-lever/SKILL.md) (for repeated edits) and follow them.
-- **The work is a rewrite in several phases inside one deploy:** also read [Phased Rewrites](references/phased-rewrites.md) to say where breakage is allowed and until when.
-- **Outside or older-deploy callers exist:** follow Steps 3–5 across separate deploys.
+- **Internal only.** If repo code alone can call it, all callers ship together and a coordinated break is allowed, follow [Internal callers](references/internal-callers.md) and [Build the Lever](../principle-build-the-lever/SKILL.md). For multiple phases inside one deploy, use [Phased Rewrites](references/phased-rewrites.md) to bound temporary breakage.
+- **Otherwise**, including uncertain reachability, ship Steps 3–5 separately.
 
 ### 3. Expand
 
-- Add the new API beside the old one; keep the old behavior intact (directly or as a thin adapter).
-- Mark the old API deprecated where callers see it (`@deprecated`, header, log line) and count its use. Give public consumers the replacement, migration guide, and measured removal condition (respecting any contractual notice floor).
-- For schemas: add nullable/defaulted columns or tables, dual-write old and new, and backfill in throttled batches. Every migration needs a tested down path.
+Add the replacement alongside the old behavior. Mark the old API deprecated where callers see it and count calls. Document the migration and measured removal condition for public consumers, respecting notice periods.
+
+For schemas add nullable or defaulted columns or new tables, dual-write and backfill in throttled batches. Provide and test a rollback for every schema migration before deployment.
 
 ### 4. Migrate
 
-- Move callers one at a time, verifying each before the next ([Sequence Verifiable Units](../ship-this/SEQUENCE-VERIFIABLE-UNITS.md)). Keep public callers' own signatures and outputs unchanged.
-- Compare old and new entry points on edge inputs and report any differences in output, errors, or timing.
-- Switch reads to a new column only after backfill completes.
-- Rerun the local inventory and prove the legacy entry still works.
+[Verify each caller](../ship-this/SEQUENCE-VERIFIABLE-UNITS.md) before moving the next. Preserve public signatures and outputs. Switch reads only after backfill. Compare both entries on edge inputs and report output, error or timing differences. Rerun inventory and prove the legacy entry still works.
 
 ### 5. Contract
 
-Before deletion, rerun the inventory with `--expect-zero` and recheck the chosen deploy path against the gate above. A new caller or deploy change invalidates prior proof. Keep the API working and report any gap.
+Recheck the deploy path and outside measurements. A new caller or deploy change invalidates prior proof. Rerun inventory with `--expect-zero`. It counts all matches, including definitions. Use `--exclude <path>` only after confirming every match there is a non-caller. Hold removal on any gap.
 
-Once the gate opens, delete the old API, its adapter, tests guarding only its contract, and deprecation notes. Ship destructive schema changes (drop, rename, tightened constraints) alone in a deploy after code stops using the old shape.
+Once clear, delete the old API, its adapter, tests exclusive to its contract and deprecation notes. Ship drops, renames and tighter schema constraints alone after code stops using the old shape.
 
 ## What to hand back
 
-- **Inventory:** commands run, match counts/files, and each outside caller with how usage is measured.
-- **Plan:** phases, deploy per phase, where outside callers are configured and how to migrate them, and the condition opening contract.
-- **Done now:** phase reached, checks run, and remaining callers.
-- **Lever** (internal path): codemod path in the tree, command run, files changed, and idempotent rerun result.
+Report commands, counts, affected files, callers moved and remaining, phase reached and checks. Give the deploy per phase and removal condition. For each outside caller, name its configuration, migration and usage evidence. For internal migrations, include codemod path, command, files changed and idempotent rerun result.

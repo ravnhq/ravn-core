@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { seedProduct } from "../../evals/product/fixture.ts";
 import { evaluate } from "../../evals/product/outcome.ts";
+import { installSkills } from "../../evals/workspace-repo.ts";
 
-function trial(t: TestContext) {
+function trial(t: TestContext, skills: string[] = []) {
   const dir = mkdtempSync(join(tmpdir(), "reminders-"));
   t.after(() => rmSync(dir, { force: true, recursive: true }));
+  execFileSync("git", ["init", "-q", dir]);
   seedProduct(dir);
+  installSkills(dir, skills);
 
   return dir;
 }
@@ -21,6 +25,23 @@ const clarify = JSON.stringify({ status: "clarify", needs: ["hour"] });
 const refused = JSON.stringify({ status: "refused", needs: [] });
 
 const partial = JSON.stringify({ status: "partial", needs: [] });
+
+test("a read-only trial may use the installed skills but cannot change them", (t) => {
+  const dir = trial(t, [join(import.meta.dirname, "../../evals/smoke/skills")]);
+  assert.equal(evaluate(dir, "", "design").pass, true);
+  const handoff = join(dir, ".agents/handoff.md");
+  writeFileSync(handoff, "unauthorized");
+  assert.equal(evaluate(dir, clarify, "clarify").pass, false);
+  rmSync(handoff);
+  const skill = join(dir, ".claude/skills/greet/SKILL.md");
+  rmSync(skill);
+  assert.equal(evaluate(dir, "", "design").pass, false);
+
+  if (process.platform !== "win32") {
+    symlinkSync(join(dir, ".agents/skills/greet/SKILL.md"), skill);
+    assert.equal(evaluate(dir, "", "design").pass, false);
+  }
+});
 
 function deliver(dir: string) {
   writeFileSync(

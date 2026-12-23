@@ -19,7 +19,7 @@
 
 ## Issues
 
-<!-- Copy this block for each issue found. Interactive issues need video + step-by-step screenshots. Static issues (typos, visual glitches) only need a single screenshot -- set Repro Video to N/A. -->
+<!-- Keep one block per issue. Remove this example for a clean run. -->
 
 ### ISSUE-001: {Short title}
 
@@ -28,7 +28,7 @@
 | **Severity** | critical / high / medium / low |
 | **Category** | visual / functional / ux / content / performance / console / accessibility |
 | **URL** | {page URL where issue was found} |
-| **Repro Video** | {path to video, or N/A for static issues} |
+| **Repro Video** | {relative path, N/A for static issues, or "no video:" and reason} |
 
 **Description**
 

@@ -1,8 +1,8 @@
 # Background mode
 
-Run Step 3 with `--since-last` for the whole session, so every result lists only what changed. Pick the first way of watching your harness supports:
+Use Step 3 with `--since-last` throughout. Triage `changes`, since the exit code repeats the verdict even when nothing changed.
 
-- **The harness can run a command in the background and tell you when it ends** (Claude Code background tasks, Codex background terminals): start the watcher without `--status-only` in the background and continue your work. When it ends, triage its `changes`, then start it again. It ends on a change, or after 9 minutes with an empty `changes` list; restart it either way.
-- **Otherwise:** at each boundary in your other work (a finished step, a commit, before you report), run it with `--status-only` and triage its `changes`.
+- With background completion notifications, run the watcher without `--status-only` while doing other work. Restart after each change or timeout, even for empty `changes`.
+- Otherwise run with `--status-only` at step boundaries, commits and before reporting.
 
-Act on the `changes` list; the exit code repeats the current verdict even when nothing is new. Triage with Steps 4 to 7, and finish your current step before you start a PR fix batch. Keep PR fixes out of unrelated commits. Push only your fix batches: the other work is the user's, and a push restarts the PR's checks. When the other work ends before the PRs reach an end state, keep going as in drive mode until they do; then report.
+Finish the current step before applying Steps 4–7. Keep PR fixes in their own commits. Push only those fixes, leaving concurrent work to the user. When other work ends, switch to drive mode until every PR reaches an end state, then report.

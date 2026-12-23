@@ -7,6 +7,7 @@ const planSchema = z.object({
   version: z.literal(1),
   arms: z.array(z.enum(["current", "baseline", "without-skill"])).nonempty(),
   route: z.string().min(1),
+  codexDescriptions: z.boolean().optional(),
   groups: z
     .array(
       z.object({
@@ -46,6 +47,7 @@ const row = z.object({
       fixture: z.string(),
       kind: z.string(),
       graderRoute: z.string(),
+      codexDescriptions: z.boolean().optional(),
     }),
   }),
   gradingResult: z
@@ -68,12 +70,13 @@ const result = z.object({ results: z.object({ results: z.array(row) }) });
 
 type Row = z.infer<typeof row>;
 
-function outcome(r: Row, c: Case, route: string) {
+function outcome(r: Row, c: Case, route: string, descriptions?: boolean) {
   const m = r.testCase.metadata;
 
   if (
     ![0, 1].includes(r.failureReason) ||
     m.graderRoute !== route ||
+    m.codexDescriptions !== descriptions ||
     m.kind !== c.kind ||
     m.fixture !== c.fixture ||
     r.testCase.description !== c.description
@@ -153,6 +156,10 @@ export function buildReport(dir: string) {
 
   const cases = plan.groups.flatMap(
     ({ skill, runner, model, files, cases }) => {
+      const descriptions = runner.startsWith("codex/")
+        ? plan.codexDescriptions
+        : undefined;
+
       const attempts = files.map((file) => {
         if (seen.has(file)) throw new Error("Repeated job file in plan");
         seen.add(file);
@@ -212,7 +219,7 @@ export function buildReport(dir: string) {
           const key = `${index}/${arm}`;
           trials[arm] = attempts.map((rows, i) => {
             const r = rows.get(key);
-            const value = r ? outcome(r, c, plan.route) : null;
+            const value = r ? outcome(r, c, plan.route, descriptions) : null;
 
             if (value === null)
               issues.push(
@@ -266,6 +273,7 @@ export function buildReport(dir: string) {
   return {
     complete: cases.length > 0 && !issues.length,
     route: plan.route,
+    codexDescriptions: plan.codexDescriptions,
     cases,
     issues,
     cost,
@@ -285,6 +293,9 @@ export function renderMarkdown(report: Report) {
     "",
     `Grader route ${report.route}. Recorded cost $${report.cost.toFixed(2)} (${report.missingCosts} rows without cost).`,
     "",
+    ...(report.codexDescriptions
+      ? ["Codex subjects ran with skill descriptions enabled.", ""]
+      : []),
     "Intervals are 95% confidence sequences per comparison, assuming stable conditional means. They do not control errors across the panel.",
     "",
     "Counts show passes / planned. Comparisons show current wins / losses / ties and the paired pass-rate difference. A dash means incomplete or inapplicable.",

@@ -1,10 +1,8 @@
 ---
 name: domain-modeling
 description: >-
-  Settle domain terms and representations. Use for "what should we call this", a
-  term the user and code name differently, writing GLOSSARY.md or an ADR, or
-  choosing structures for stateful logic, scattered branches, or repeated shape
-  assumptions.
+  Use for "what should we call this?", conflicting domain terms, modeling
+  business states and transitions, or writing a glossary or ADR.
 license: See LICENSE.txt
 metadata:
   proof: subjective
@@ -12,42 +10,15 @@ metadata:
 
 # Domain Modeling
 
-Actively build and sharpen the project's domain model as you design: challenge terms, invent edge-case scenarios, and write the glossary and decisions down the moment they crystallise. Use it when changing the model; merely reading `GLOSSARY.md` for vocabulary needs no skill.
+Looking up an existing term needs no workflow.
 
 ## File structure
 
-A single-context repo keeps `GLOSSARY.md` at the root and ADRs in `docs/adr/`. In a multi-context repo, the root `GLOSSARY-MAP.md` points to each context’s glossary. Keep system-wide ADRs in the root `docs/adr/` and local ADRs in the context’s `docs/adr/`.
-
-Create files lazily: a `GLOSSARY.md` when the first term is resolved, `docs/adr/` when the first ADR is needed. With several contexts, infer which one the topic belongs to; ask if unclear.
+Use `GLOSSARY.md` and `docs/adr/` at the repo root. In multi-context repos, map each glossary in the root `GLOSSARY-MAP.md` and put local ADRs in the context's `docs/adr/`. Keep system-wide ADRs in the root `docs/adr/`. Ask if the context is unclear. Create files only when recording an entry.
 
 ## During the session
 
-### Choose the representation
-
-For stateful logic, scattered branches, or repeated shape assumptions, apply [Model the Domain](MODEL-THE-DOMAIN.md). Implementation representations belong in code and plans, never in `GLOSSARY.md`.
-
-### Challenge against the glossary
-
-When the user's term conflicts with `GLOSSARY.md`, call it out immediately: "Your glossary defines 'cancellation' as X, but you seem to mean Y. Which is it?"
-
-### Sharpen fuzzy language
-
-Propose a precise canonical term when one name could refer to multiple concepts.
-
-### Discuss concrete scenarios
-
-Stress-test domain relationships with invented scenarios that probe edge cases and force the user to be precise about where concepts divide.
-
-### Cross-reference with code
-
-Check claims about behavior against the code and ask the user to resolve contradictions.
-
-### Update GLOSSARY.md inline
-
-Update `GLOSSARY.md` the moment a term resolves, one term at a time, in the format of [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md). It is a glossary only: terminology, with no implementation details, spec, or scratch notes.
-
-### Offer ADRs sparingly
-
-Offer an ADR only for a hard-to-reverse choice whose rationale would surprise a future reader and that settled a real trade-off.
-
-Write it in the format of [ADR-FORMAT.md](./ADR-FORMAT.md).
+- **Terms.** Compare user language with the glossary and actual behavior in code. Surface contradictions immediately and ask the user to resolve them. Test each ambiguous distinction with a concrete edge case. Can one concept exist without the other? Propose one precise name per concept.
+- **Glossary.** As each term resolves, record it in [glossary format](./GLOSSARY-FORMAT.md). Keep only terminology in `GLOSSARY.md`.
+- **Representation.** For stateful logic, scattered branches or repeated shape assumptions, apply [Model the Domain](MODEL-THE-DOMAIN.md). Show in code or the plan which invalid state or duplicated rule the structure removes.
+- **Decisions.** Offer an ADR only if the choice is hard to reverse, settled a real trade-off and has a reason that would surprise a future reader. If accepted, use the [ADR format](./ADR-FORMAT.md).

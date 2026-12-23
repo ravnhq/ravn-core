@@ -2,25 +2,20 @@
 
 Adapted from pstack `tdd`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-Make the broken behavior executable before you change production code: one focused check that fails before the fix and passes after it.
-
 ## Choose the check
 
-Prefer the narrowest test the repo already uses for this code path (unit, component, integration, or regression). Write a new test only when that path is cheap.
+Apply [Test the Contract](../principle-test-the-contract/SKILL.md). Prefer the narrowest existing test for the path, adding one when cheap.
 
-When a test would need broad harness setup, mocks of most collaborators, slow end-to-end infrastructure, production-only state, or large unrelated fixtures, use the closest executable check instead: a targeted script, a repro command, browser automation through the verification skill, a one-off snapshot comparison of the output before and after the fix, or a log assertion. A saved snapshot counts once someone confirms the new output is right before it is updated.
-
-Use [Test the Contract](../principle-test-the-contract/SKILL.md) to judge the check. Prefer a repro over a test that depends on timing or unrelated state, or that you would immediately delete.
+If a durable test would need heavy setup, broad mocks, slow infrastructure, production-only state, fragile timing or unrelated fixtures, use a repro command, targeted script, browser recipe, log assertion or snapshot comparison. Confirm the expected output before updating a snapshot.
 
 ## Run it red
 
-1. Write the smallest check that would have caught the bug. Derive the expected value from the intended behavior, not from a run of the code.
-2. Run it before the fix. Confirm it fails for the bug's reason. If it passes, or fails for another reason, fix the check before you touch production code.
-3. After the fix, run it again and confirm it passes.
+1. Derive the expected result from the intended behavior.
+2. Before production edits, run the check. If it passes or fails for the wrong reason, correct it until the bug causes the failure.
+3. Rerun the same check after the fix. Require a pass.
 
 ## Guardrails
 
-- For a flaky bug, make the check deterministic where you can, and name the signal it locks down.
-- When the bug exposes a class of failures, land the focused check first, then add sibling coverage.
+For a flake, control nondeterminism where possible and name the signal. For a class of failures, land the focused check before sibling coverage.
 
-Report the check, its failure before the fix, and its pass after. If you could not show a failure before the fix, say why and name the check you used instead.
+Report the check with red and green evidence. If you cannot show the original failure, explain why and name the alternative check.

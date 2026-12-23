@@ -45,13 +45,16 @@ test("invalid eval plans stop before credentials or output creation", (t) => {
     ["--repeat", "0"],
     ["--repeat"],
     ["--repeat", "1", "--repeat=2"],
+    ["--codex-descriptions=true"],
+    ["--codex-descriptions", "--codex-descriptions"],
+    ["--codex-descriptions", "--runners", "claude-code/claude-sonnet-5-5"],
     ["--runners", "codex/gpt-6-luna,codex/gpt-6-luna"],
     ["--arms", ".*"],
     ["--arms", "current,current"],
   ]) {
     const result = run(...args);
     assert.equal(result.status, 1);
-    assert.ok(result.stderr.includes(args[0]), result.stderr);
+    assert.ok(result.stderr.includes(args[0].split("=")[0]), result.stderr);
   }
 
   const missing = run();

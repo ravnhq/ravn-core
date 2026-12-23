@@ -1,3 +1,3 @@
 interface:
   display_name: "Why"
-  short_description: "Find why the code is shaped this way"
+  short_description: "Trace a decision through Git history and PRs"

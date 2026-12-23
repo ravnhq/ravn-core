@@ -1,24 +1,18 @@
 # Specialist models
 
-Every specialist runs in your own harness and model family. The tier JSON labels each specialist's `model` class `session` or `step-down`:
+Use fresh read-only subagents in the session's harness and model family. Pass each the brief as its prompt. Follow the `model` class from `tier.json`.
 
-- `session`: run on your session model (omit `model`, or pass `Model: "inherit"` in Antigravity).
-- `step-down`: spawn on the next cheaper tier of the same family, where your harness lets a spawn pick a model inside that family. Otherwise inherit your session model; the review is the same, only the cost differs.
+- `session` inherits your model. Omit `model` or use `Model: "inherit"` in Antigravity.
+- `step-down` uses the next cheaper sibling listed by your harness. Choose only aliases or slugs in the tool enum, tool description or model list. If overrides are unavailable, no sibling qualifies or the tool rejects an override, inherit instead.
 
-| Harness | Your model | `step-down` spawn |
+| Harness | Spawn | `step-down` model |
 |---|---|---|
-| Claude Code | Opus or Fable | `Agent` with `model: "sonnet"` |
-| Claude Code | Sonnet | `Agent` with `model: "haiku"` |
-| Claude Code | Haiku | Omit `model` |
-| Codex | Astra | `spawn_agent` with `model` set to the newest `Sol` or `Terra` slug from `spawn_agent`'s listed overrides (or `Luna` if neither is listed) |
-| Codex | Sol or Terra | `spawn_agent` with `model` set to the newest `Luna` slug from `spawn_agent`'s listed overrides |
-| Codex | Luna, or unlisted tier | Omit `model` |
-| Antigravity | Gemini Neon, Carbon, Argon, Pro, or Orchestrator | `invoke_subagent` with `Model: "flash"` |
-| Antigravity | Gemini Hydrogen or Flash | `invoke_subagent` with `Model: "flash_lite"` (when in the tool's enum; else `"inherit"`) |
-| Antigravity | Flash Lite, or non-Gemini model | `Model: "inherit"` |
-| OpenCode | Any family | Call the `models` tool filtered to your provider, then pass `subagent` `model: "<providerID>/<modelID>"` for the next cheaper sibling in your family (`Fable`/`Opus` → `Sonnet` → `Haiku`; `Astra` → `Sol`/`Terra` → `Luna`; `Neon`/`Carbon`/`Argon`/`Pro` → `Hydrogen`/`Flash` → `Flash Lite`) |
-| Cursor, Pi, or any harness without same-family spawn models | any | Omit `model` (inherit) |
+| Claude Code | `Agent` with `ravn-core:review-specialist`, or `review-specialist` for a project agent | Opus or Fable → `sonnet`, Sonnet → `haiku` |
+| Codex | `spawn_agent` with `fork_turns: "none"` when available | Astra → newest listed Sol or Terra (otherwise Luna), Sol or Terra → newest listed Luna |
+| Antigravity | `invoke_subagent`, `TypeName: "research"`, distinct `Role` per specialist, brief as `Prompt` | Gemini Neon, Carbon, Argon, Pro or Orchestrator → `Model: "flash"`, Hydrogen or Flash → `Model: "flash_lite"` |
+| OpenCode | `subagent` with `agent: "explore"` | Filter `models` to your provider. Set `model: "<providerID>/<modelID>"` for the next sibling as above (Gemini middle tier Hydrogen or Flash) |
+| Cursor | Read-only `Task` | Inherit |
 
-Choose a `model` override only from aliases or slugs your harness explicitly lists (tool enum, tool description, or `models` tool)—never guess a slug from memory, since model catalogs outpace training data and accounts restrict which slugs are available. When a harness lists no overrides, lists no cheaper same-family sibling, or rejects a `step-down` override, retry without `model` (or with `"inherit"`) so the specialist inherits your session model. Family ladders (`Peak → Value → Budget`) follow [model-capabilities](https://primeradiant.com/model-capabilities/capabilities.md).
+Inherit for every other tier. Family ladders follow [model-capabilities](https://primeradiant.com/model-capabilities/capabilities.md).
 
-Never spawn a model from another family or another harness: review stays inside the family that runs the session.
+Start one specialist per model class, then the rest together in the next message without waiting, to reuse the cached prefix. Retry a capacity refusal as soon as a running specialist replies. If none can start, run the remaining passes yourself in sequence.

@@ -1,10 +1,10 @@
-import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { hashInstalledFile, installedManifest } from "./workspace-repo.ts";
 
-const installedAgentsSchema = z.record(z.string(), z.string());
+const installedFilesSchema = z.record(z.string(), z.string());
 
 export function changedArtifactPaths(workspace: string): string[] {
   const records = execFileSync(
@@ -25,27 +25,56 @@ export function changedArtifactPaths(workspace: string): string[] {
     if (status.includes("R") || status.includes("C")) index += 1;
   }
 
-  const installedAgentsPath = join(
-    workspace,
-    ".git",
-    "ravn-installed-agents.json",
-  );
+  return [...new Set([...paths, ...changedInstalledFiles(workspace)])];
+}
 
-  if (existsSync(installedAgentsPath)) {
-    const installedAgents = installedAgentsSchema.parse(
-      JSON.parse(readFileSync(installedAgentsPath, "utf8")),
-    );
+// Synthetic product workspaces contain only installed files under these roots.
+// In other fixtures, Git handles additions alongside existing project files.
+export function changedInstalledFiles(workspace: string, includeNew = false) {
+  const path = join(workspace, installedManifest);
 
-    for (const [path, hash] of Object.entries(installedAgents)) {
-      const file = join(workspace, path);
+  // Standalone Git fixtures can call changedArtifactPaths without installing.
+  // A managed trial always has a manifest, even on the without-skill arm.
+  if (!includeNew && !existsSync(path)) {
+    const exclude = join(workspace, ".git/info/exclude");
 
-      const actualHash = existsSync(file)
-        ? createHash("sha256").update(readFileSync(file)).digest("hex")
-        : undefined;
-
-      if (actualHash !== hash && !paths.includes(path)) paths.push(path);
-    }
+    if (
+      !existsSync(exclude) ||
+      !readFileSync(exclude, "utf8").includes(`# ${installedManifest}`)
+    )
+      return [];
   }
 
-  return paths;
+  const expected = new Map(
+    Object.entries(
+      installedFilesSchema.parse(JSON.parse(readFileSync(path, "utf8"))),
+    ),
+  );
+
+  const changed: string[] = [];
+
+  function check(relative: string) {
+    const file = join(workspace, relative);
+    const stat = lstatSync(file, { throwIfNoEntry: false });
+
+    if (stat?.isDirectory()) {
+      for (const child of readdirSync(file)) check(relative + "/" + child);
+
+      return;
+    }
+
+    const hash = expected.get(relative);
+
+    if (hash !== undefined) {
+      expected.delete(relative);
+
+      if (!stat?.isFile() || hashInstalledFile(file) !== hash)
+        changed.push(relative);
+    } else if (stat && includeNew) changed.push(relative);
+  }
+
+  check(".agents");
+  check(".claude");
+
+  return [...changed, ...expected.keys()];
 }

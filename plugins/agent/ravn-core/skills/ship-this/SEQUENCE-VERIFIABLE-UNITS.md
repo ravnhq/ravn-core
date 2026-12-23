@@ -2,12 +2,8 @@
 
 Adapted from pstack `principle-sequence-verifiable-units`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-Order work as a sequence of small units, each ending in a state you can check, and don't advance until the current one is green.
+**Execution.** Start from a checked, clean base. Rebase local work onto current trunk before edits only when authorized and compatible with the planned base. During planning, describe the sequence without changing Git state.
 
-**Why:** A break caught at the unit that caused it is cheap to localize. A break caught after a batch is buried, and you have already built further on a broken base. Sequencing those same units into a delivery a reviewer can replay turns "trust me" into "watch it go red, then green."
+Make one change and run its check before the next, even in scripted sweeps or migrations. Stop on unexpected failures. Use [Prove It Works](../principle-prove-it-works/SKILL.md) and [script repeatable checks](../principle-prove-it-works/SKILL.md#script-the-check-when-you-can).
 
-**Execution.** In a sweep, migration, or any run of similar edits, verify each change before starting the next. Each unit is a before/after bracket: known-good state, one change, run the check, then proceed. Rebase onto clean trunk first so every check measures against the real baseline. When a lever does the edits, the per-unit check is nearly free. Run it anyway.
-
-**Delivery.** Stack commits and PRs in the order that proves the work. The canonical shape is the failing test first, then the fix on top. Other story orders are a subtraction before the reshape, a baseline capture before the treatment, the scaffold before the feature. Each commit lands on its own and the sequence reads as an argument.
-
-The sequencing complement to [Prove It Works](../principle-prove-it-works/SKILL.md), which keeps each check real, and [scripted checks](../principle-prove-it-works/SKILL.md#script-the-check-when-you-can), which makes the per-unit check cheap.
+**Delivery.** Order commits and PRs so a reviewer can replay the evidence. For bugs, commit the failing test first. For an unchanged test or command, commit a replayable recipe with inputs, command and expected result instead. Confirm failure on that commit and a pass on the next, which contains the fix. Otherwise keep each unit green, e.g. subtraction before reshape or baseline before treatment.

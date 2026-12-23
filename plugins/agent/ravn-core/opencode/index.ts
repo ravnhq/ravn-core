@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { Plugin, Skill } from "@opencode/plugin";
 import { parse } from "yaml";
 import { z } from "zod";
+import { activationReminder } from "../hooks/activation.ts";
 import { registerPromptify } from "./promptify.ts";
 import { runtimeSkillsDirectory } from "./skill-directory.ts";
 
@@ -54,15 +55,33 @@ export default Plugin.define({
         .map(({ name }) => readSkill(directory, name)),
     );
 
+    let hasAutomaticSkills = false;
+
     await ctx.skill.transform((editor) => {
       for (const skill of skills) {
         if (!editor.get(skill.id)) editor.add(skill);
       }
+
+      hasAutomaticSkills = editor
+        .list()
+        .some((skill) => skill.description && skill.autoinvoke !== false);
     });
 
     const promptify = skills.find(({ id }) => id === "promptify");
 
-    if (promptify) await registerPromptify(ctx, promptify);
+    const isPromptify = promptify && (await registerPromptify(ctx, promptify));
+
+    await ctx.session.hook("context", ({ sessionID, system, tools }) => {
+      if (
+        !hasAutomaticSkills ||
+        !tools.skill ||
+        isPromptify?.(sessionID) ||
+        system.some(({ text }) => text.includes(activationReminder))
+      )
+        return;
+
+      system.push({ type: "text", text: activationReminder });
+    });
 
     await ctx.command.transform((editor) => {
       for (const skill of skills) {

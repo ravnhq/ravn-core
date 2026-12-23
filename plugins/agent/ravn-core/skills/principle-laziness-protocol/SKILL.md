@@ -1,9 +1,8 @@
 ---
 name: principle-laziness-protocol
 description: >-
-  Use when deciding whether to add a new helper, abstraction, config, or module
-  versus making the smallest direct change ("should I build a helper or keep it
-  minimal?", "smallest diff"). Read before adding files, options, or layers.
+  Use when asked for the smallest diff or deciding whether to add a helper,
+  file, abstraction or config option.
 license: See LICENSE.txt
 metadata:
   proof: subjective
@@ -13,14 +12,12 @@ metadata:
 
 Adapted from pstack `principle-laziness-protocol`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-- **Look before you write.** Search the repo, the standard library, and the installed dependencies for something that already does it. Extend that.
-- **Prefer deletion.** If removing code solves the problem, remove it.
-- **Solve today's case.** Leave out options, hooks, and parameters that no caller uses.
-- **Decide once.** Put a choice behind one source of truth and pass the result along, instead of repeating the condition in several places.
-- **Keep the diff on the request.** Every changed line should trace back to it. Report unrelated cleanup, or give it its own change.
+Minimize what the reader must understand. The change must still [fix the cause](../principle-fix-root-causes/SKILL.md), handle real caller errors and pass its checks.
 
-Small means less for a reader to understand, not fewer characters. The smallest change still fixes the cause ([Fix Root Causes](../principle-fix-root-causes/SKILL.md)), handles the errors a real caller can hit, and gets checked. A one-line guard over a symptom is a smaller diff and the wrong fix.
+- Prefer deletion when it solves the problem. Search the repo, standard library and installed dependencies for a solution to reuse or extend.
+- Decide once and pass the result along. Add options, hooks and parameters only for existing callers.
+- Trace each changed line to the request. Report unrelated cleanup separately.
 
-**The test:** remove each new file, function, and option in turn. If the request is still met, leave it out.
+For each new file, function and option, ask what would fail without it. If the request still holds, leave it out.
 
-Distinct from [Subtract Before You Add](../principle-subtract-before-you-add/SKILL.md), which orders removal ahead of new work.
+For the order of changes, see [Subtract Before You Add](../principle-subtract-before-you-add/SKILL.md).

@@ -205,4 +205,6 @@ export async function registerPromptify(
       },
     });
   });
+
+  return (sessionID: string) => children.has(sessionID);
 }

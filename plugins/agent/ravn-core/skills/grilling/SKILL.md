@@ -1,8 +1,8 @@
 ---
 name: grilling
 description: >-
-  Stress-test a plan with the user, one round of decisions at a time. Use for
-  "grill me" or "poke holes in this".
+  Use for "grill me", "poke holes in this" or "stress-test my plan".
+  Interview the user in rounds of related decisions.
 license: See LICENSE.txt
 metadata:
   proof: subjective
@@ -12,19 +12,17 @@ metadata:
 
 ## How to run it
 
-1. **Map the design tree.** Break the plan, design, or decision into a tree of dependent decisions.
-2. **Ask the current frontier in one round.** The **frontier** is every open decision whose prerequisites are already settled. Hold back questions that depend on an unanswered question.
-3. **Give a recommended answer for every question**, worded so "yes" accepts your recommendation.
-4. **Find facts yourself.** Ask the user only for decisions, not for facts you can read from the repo or environment. Look those up yourself, or dispatch a sub-agent when that means reading across many files. While a lookup runs, hold only the questions downstream of it and ask the rest of the frontier now.
-5. **Recompute after each reply.** Settled answers push the frontier outward and unlock downstream questions.
+1. Map the decisions and their dependencies. Check facts in the repo or environment yourself. Delegate only lookups spanning many files.
+2. Ask the whole **frontier** in one round. Include every open decision whose prerequisites are settled. Defer only questions that depend on a pending lookup or answer.
+3. Recommend an answer to each question so “yes” accepts it. **Wait for replies.** After each reply, recompute the frontier without reopening settled decisions.
 
-Done when the frontier is empty — every branch visited, nothing silently assumed — and the user confirms shared understanding. Do not act on the plan before that confirmation.
+Once every branch is resolved, summarize the decisions and get the user's confirmation. Leave the plan unimplemented until confirmed and authorized.
 
 ## Question format
 
-When your harness provides a synchronous multiple-choice prompt tool (`AskUserQuestion` in Claude Code, `request_user_input` in Codex Plan mode), use it instead of text: one entry per question, recommended answer first and labelled `(Recommended)`. Split across multiple calls if the frontier exceeds the tool's limit. Ask any free-form question in text after the tool returns. Skip async prompt tools that return before the user answers (e.g., `request_user_input_async`); use text there.
+Use a multiple-choice tool that waits for answers (`AskUserQuestion` or `request_user_input`). Give each question one entry with the recommended option first, labeled `(Recommended)`. Split calls only at the tool's limit.
 
-Text format:
+For free-form questions after the tool returns, or if only async tools or chat are available, **end the turn** with numbered questions in this format.
 
 ```markdown
 ❓ **Q1** - **<question title>**: <question body, including multiple choices>

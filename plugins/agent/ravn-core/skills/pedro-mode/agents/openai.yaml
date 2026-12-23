@@ -1,5 +1,5 @@
 interface:
   display_name: "Pedro Mode"
-  short_description: "Pick the right workflow and run it to proof"
+  short_description: "Delegate delivery through a PR with passing CI"
 policy:
   allow_implicit_invocation: false

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Pause Safely"
+  short_description: "Save a handoff before stopping or switching tasks"

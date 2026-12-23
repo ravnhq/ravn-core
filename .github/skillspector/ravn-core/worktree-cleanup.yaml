@@ -4,7 +4,7 @@ version: 2
 scanner_version: 2.12.0
 rules: []
 fingerprints:
-- hash: sha256:6e523cca45a7cbb2dc54d926f2295cfb271a75b11eade0993288054272a9b07a
+- hash: sha256:ce67cd493f416d19213635e95f18a27e07fb873abdb1108747122d62e73e67ba
   rule_id: LP3
   file: SKILL.md
   reason: Shipped frontmatter is limited to fields that behave the same in every harness,

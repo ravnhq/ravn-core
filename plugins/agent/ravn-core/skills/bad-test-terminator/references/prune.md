@@ -2,37 +2,25 @@
 
 Adapted from the [`prune-tests` skill](https://github.com/caldoai/skills/blob/main/skills/prune-tests/SKILL.md) in [caldoai/skills](https://github.com/caldoai/skills), MIT License, Copyright (c) 2026 Maze.
 
-A test earns its place by guarding intended behavior: it changes only when that behavior changes, and it fails only when that behavior regresses. Every test anchored to something else is a prune candidate.
+For each test, name an observable contract and a regression that would fail the test. A behavior-preserving refactor should leave it green.
 
 ## The three dependencies to prune
 
-**The past.** It guards code that no longer exists, so it has no reason of its own to change.
-
-- A feature was removed, and tests assert it's gone. Removed code never changes, so they can't catch a regression.
-- A module was moved, and a test asserts it's absent from its old path.
-
-**Nothing.** No change to the code can make it fail, so it has no reason of its own to change.
-
-- It tests the browser: a `<button>` renders, or a click event fires. The browser is already tested.
-- It mocks the unit under test, then asserts what the mock returns.
-- It asserts what the type system already guarantees.
-
-**The implementation.** It changes whenever the code does, even when the behavior didn't.
-
-- The expected value is derived from the same logic as the code, so a wrong result still passes.
-- It asserts private state, internal call order, or which helper was invoked.
-- It seeds state through a path production never takes, so it proves the code on states it never meets.
+| Dependency | Candidate |
+| --- | --- |
+| Removed code | Asserts an obsolete file or feature is gone. Keep checks when absence itself is a requirement, such as a revoked permission. |
+| Nothing in the product | Asserts native browser behavior, a mocked unit's own return value or a type guarantee. |
+| Implementation | Copies the production calculation, checks private state, call order or helper choice, or seeds unreachable state. |
 
 ## Settling a candidate
 
-- When two tests guard the same behavior, delete the copy that states it less directly.
-- Delete every test that isn't anchored to intended behavior.
-- Where one also covers behavior something relies on, rewrite it against that behavior instead.
-- Delete production code that only existed for the tests you removed.
+- Keep the most direct check for each distinct behavior. Delete redundant copies and tests that prove nothing.
+- Rewrite a candidate that carries unique coverage against the actual contract. Preserve that coverage through the public interface.
+- Remove code used only by deleted tests if production edits are in scope. Otherwise report it.
 
 ## What done looks like
 
-Each remaining test uniquely guards intended behavior and would fail on a regression. Remove production code used only by deleted tests.
+Every retained test catches a regression. Each original contract still has a check.
 
 ## Example
 

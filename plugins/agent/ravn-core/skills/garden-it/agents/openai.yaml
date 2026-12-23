@@ -1,2 +1,5 @@
+interface:
+  display_name: "Garden It"
+  short_description: "Prevent repeat mistakes in PRs or schedule maintenance"
 policy:
   allow_implicit_invocation: false

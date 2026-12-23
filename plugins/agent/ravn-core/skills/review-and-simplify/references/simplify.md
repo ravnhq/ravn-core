@@ -1,33 +1,37 @@
 # Apply simplifications
 
-Apply the simplify findings you kept, then prove the repo's checks still pass. Correctness, security, and every other specialty's findings stay report-only.
+Only kept `simplify` findings qualify. Apply the [scope rules](../SKILL.md) first.
 
 ## When it applies
 
-All of these hold, or every simplify finding stays a reported `suggestion`:
+If the user did not opt in or does not own the change, leave suggestions open and return to Step 6. Otherwise choose an **existing** edit checkout (`<edit>`).
 
-- The user asked for simplifications, as SKILL.md's Scope defines, and not for a report only.
-- The change is the user's own: a local branch, or a pull request whose author is the `gh` user (`gh api user --jq .login`).
-- An edit checkout, `<edit>`, exists. For a branch it is the repo root. For a pull request it is the repo root when `HEAD` is `<head>`, or else the worktree whose `git worktree list --porcelain` entry has `HEAD <head>` and a `branch` line. Use a checkout that already exists: providing one is the user's call, so the run adds no worktree and switches no branch to get it. The detached `<run>/head` checkout from Step 1 is for reading only and never counts. No such checkout means the pull request's branch is checked out nowhere at `<head>`: the findings stay open, and the report quotes the command that provides one, ready to run. That is `git worktree add <path> <headRefName>` when no checkout holds the branch, or `git -C <checkout> pull` when one holds it at another commit.
-- The finding's file is absent from `git -C <edit> status --porcelain`, so it holds no uncommitted work of the user's. For a branch, that is Step 1's output. Run it once more just before you edit, and skip any file that appears in it now.
+- For a local branch, use the repo root.
+- For a PR, match the author to `gh api user --jq .login`. Find a single `git worktree list --porcelain` entry with **both** `branch refs/heads/<headRefName>` and `HEAD <head>`, even at the repo root. Never edit the detached review checkout.
+- If the user owns the PR but no checkout matches, report only. Leave worktree creation and branch switching to the user. Suggest `git -C <checkout> pull` if that branch is checked out at another commit or `git worktree add <path> <headRefName>` if absent.
+
+Record `git -C <edit> status --porcelain` (Step 1 for branches). Skip each file with uncommitted work at that point or immediately before editing.
 
 ## Steps
 
-Work in `<edit>` for every step: start each check, edit, and git command there. A check started from the repo root tests whatever branch the root holds, and proves nothing about the edit.
+Run every command and check in `<edit>`.
 
-1. **Baseline.** Take the repo's check commands from `guidance.md`; when it names none, read `package.json` scripts, the `Makefile`, and the CI workflow in one parallel batch. Run the checks that cover the files you will edit and record which pass. A check that already fails stays out of the comparison.
-2. **Apply.** Edit each file to carry out its kept simplify findings, the `replacement` when one exists. Keep the behavior identical.
-3. **Re-check.** Run the same commands. Every check that passed in the baseline must pass again.
-4. **Revert culprits.** When a check fails, restore every file its output points to with `git restore --source=HEAD -- <path>` (they held no uncommitted work, so this drops only your edits), mark those files' findings `"status": "reverted"`, and add the failure to each one's `body`. Rerun the checks once. If a baseline pass still fails, restore every file you edited and mark all simplify findings reverted. Mark the rest `"status": "applied"`.
+1. **Baseline.** Take checks covering the target files from `guidance.md`. If absent, read package scripts, Makefile and CI workflow together. Run the checks and record which pass. Separate pre-existing failures. If no relevant check passes, leave the suggestion open.
+2. **Apply.** Recheck branch, head and file status. Make only eligible, behavior-preserving edits, using `replacement` when supplied.
+3. **Verify.** Rerun the same checks. Require every baseline pass to stay green.
+4. **Recover.** If a baseline pass fails, revert your edits in the implicated files only. Use `git restore --source=HEAD -- <path>` only for a previously clean file whose sole changes are yours. Mark its findings `"status": "reverted"` and add the failure to each `body`. Retry checks once. If still failing, revert all remaining simplifications the same way.
 
-Done when every kept simplify finding is `applied` or `reverted`, or stayed open because a condition above failed, and every baseline check passes. In the report, show `git diff --stat` for the applied edits.
+Mark verified edits `"status": "applied"` in `<run>/judged.json`. Keep skipped findings open. Report any unresolved failure. Capture `git diff --stat` for applied paths before committing.
 
 ## Commit and push
 
-The edits stay uncommitted unless the user asked, as SKILL.md's Scope defines. Run this from Step 7, after any review is posted, so its comments anchor to `<head>`.
+Only on request, after any review post in Step 7.
 
-1. **Commit.** In `<edit>`, commit only the files that hold an applied simplification, with `git commit -m <message> -- <paths>`, so the user's other uncommitted and staged work stays out. Write the message in the repo's commit convention and list the applied findings' titles in its body.
-2. **Push,** when the user asked for it. Run `git push` when the branch has an upstream, or `git push -u origin HEAD` when it has none. Push only as a fast-forward of the remote branch. When the remote rejects the push, keep the commit and report the rejection.
-3. **Record.** Save the new commit as `head` in the state file, so the next re-review starts after your own edits. Report the commit's hash, and for a push the branch and pull request it updated.
+1. Confirm the branch, head and edits still match. Commit only applied paths with `git commit -m <message> -- <paths>`. Follow repo conventions and list the applied titles in the commit body. Preserve unrelated staged and uncommitted work.
+2. Verify `git status --porcelain` lists none of the applied paths. Report the commit hash. Stop here for commit-only requests.
+3. For an authorized **branch** push, use the matching upstream or `git push -u origin HEAD` without one. Verify `git rev-parse @{u}` equals the new commit.
+4. For an authorized **PR** push, re-read Step 1's PR fields from the review root. Require the same head repository, `headRefName` and reviewed `headRefOid`. For a fork, use the PR host and `headRepositoryOwner.login/headRepository.name`. For `isCrossRepository: false`, use the PR URL's repository.
 
-Done when `git -C <edit> status --porcelain` lists none of the files you edited, and, for a push, `git rev-parse @{u}` equals the new commit.
+   Check the remote's single push URL (`git remote get-url --push --all <remote>`). For an explicitly local same-repository review, verify the identical local path served the PR ref at `<head>`. Otherwise match host, owner and repository. Confirm `refs/heads/<headRefName>` at the push URL still points to `<head>` with `git ls-remote`. If any fact is unverified or changed, stop before pushing. Use `git push <remote> <new-commit>:refs/heads/<headRefName>` and verify that remote ref now equals the new commit.
+
+Fast-forward only. On rejection, keep the local commit and report the rejection. Name the branch and PR actually updated.

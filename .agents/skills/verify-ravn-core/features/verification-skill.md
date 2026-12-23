@@ -13,7 +13,11 @@ Invoke `verification-skill create` to bootstrap `verify-notes` for a local notes
 
 ## Driving it with a local CLI
 
-Use the [harness setup](README.md#harness-runs) and `scripts/scratch.ts authoring <dir>` for each harness. Ask for a guide for `notes.mjs` covering add, list, and search, with a temporary `NOTES_DB` and evidence that survives cleanup. Follow the resulting commands yourself, including launch/setup and teardown; keep evidence and a diff of the guide. Change one command in a copied guide to use a nonexistent subcommand and run maintenance. Require the fix, all three journeys, and an empty product diff. Capture both turns through `scripts/collect.ts`.
+Use the [harness setup](README.md#harness-runs) and `scripts/scratch.ts authoring <dir>` for each harness. Ask for a guide for `notes.mjs` covering add, list, and search, with a temporary `NOTES_DB` and evidence that survives cleanup. Run the resulting journey yourself through cleanup and keep evidence and a guide diff.
+
+Test the generated checks on two disposable copies of the CLI. For a search that finds a note, make one copy return the right output with exit 1. Make the other append a spurious match with exit 0. Require the driver to reject each for the expected reason and still pass on the original.
+
+Change one command in a copied guide to use a nonexistent subcommand and run maintenance. Require the fix, all three journeys, and an empty product diff. Capture both turns through `scripts/collect.ts`.
 
 ## Gotchas
 

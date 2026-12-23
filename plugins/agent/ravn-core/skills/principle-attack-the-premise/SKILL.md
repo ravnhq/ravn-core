@@ -1,9 +1,8 @@
 ---
 name: principle-attack-the-premise
 description: >-
-  Apply when two or more fixes that share one premise have failed the same
-  gate. Write the premise down and test it directly before you write another
-  fix that assumes it.
+  Use when two or more fixes based on the same assumption failed the same
+  check. Test that assumption before trying another fix.
 license: See LICENSE.txt
 metadata:
   proof: subjective
@@ -13,9 +12,8 @@ metadata:
 
 Adapted from pstack `principle-attack-the-premise`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-- **Write the premise down.** It is the one sentence every failed fix assumed.
-- **Test the premise before the next fix.** Find an observation that would come out differently if the premise were false, and make it. Look at how the failures are distributed, not only at how large they are. Make the check rerunnable with [Build the Lever](../principle-build-the-lever/SKILL.md).
-- **Follow the evidence.** If it contradicts the premise, revert the fixes the premise motivated, then look for what the failures have in common that the premise did not predict. If it confirms the premise, ask the next "why" with [Fix Root Causes](../principle-fix-root-causes/SKILL.md): the earlier fixes may have treated a consequence instead of the cause.
-- **Remove the condition instead of compensating for it.** If the evidence shows that one part always lands on the losing side, change what puts it there. A mechanism that cleans up after it leaves the cause in place and adds work on every run.
+1. State in one sentence what the failed fixes assumed. Predict what would differ if it were false.
+2. Run that check before editing. If two fixes assumed a slow server, check whether the request even reaches it. Repeating the original failure alone settles nothing. Compare which cases fail as well as by how much. Make the check rerunnable with [Build the Lever](../principle-build-the-lever/SKILL.md).
+3. If refuted, revert the fixes based on that premise within your scope. Explain any you keep and look for what the failures share that the premise missed. If supported, trace the next cause with [Fix Root Causes](../principle-fix-root-causes/SKILL.md).
 
-Distinct from [Fix Root Causes](../principle-fix-root-causes/SKILL.md), which traces one symptom back to its first wrong step. This questions a belief that several failed fixes shared.
+Remove the condition that causes the failure. A recurring cleanup leaves it in place.

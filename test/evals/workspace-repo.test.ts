@@ -1,13 +1,94 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { changedArtifactPaths } from "../../evals/changed-artifact-paths.ts";
 import {
   exportPluginsAt,
+  installedManifest,
+  installSkills,
   pluginSkillDirs,
 } from "../../evals/workspace-repo.ts";
+
+test("installed files keep the tree clean but edits remain observable", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "installed-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repo = join(root, "repo");
+  execFileSync("git", ["init", "-q", repo]);
+
+  const sources = ["one", "two"].map((name) => {
+    const plugin = join(root, name);
+    const skills = join(plugin, "skills");
+    mkdirSync(join(skills, name, "references"), { recursive: true });
+    mkdirSync(join(plugin, "agents"));
+    writeFileSync(join(plugin, "agents", `${name}.md`), "review");
+    writeFileSync(join(skills, name, "SKILL.md"), "instructions");
+    writeFileSync(join(skills, name, "references", "[x].md"), "rules");
+
+    return skills;
+  });
+
+  installSkills(repo, sources);
+
+  const status = () =>
+    execFileSync("git", ["status", "--porcelain", "-uall"], {
+      cwd: repo,
+      encoding: "utf8",
+    });
+
+  assert.equal(status(), "");
+  assert.deepEqual(changedArtifactPaths(repo), []);
+
+  const skill = ".agents/skills/one/SKILL.md";
+  const ref = ".claude/skills/two/references/[x].md";
+  const agent = ".claude/agents/one.md";
+
+  assert.equal(readFileSync(join(repo, skill), "utf8"), "instructions");
+  writeFileSync(join(repo, skill), "changed");
+  rmSync(join(repo, agent));
+  rmSync(join(repo, ref));
+  mkdirSync(join(repo, ref));
+
+  const extra = ".claude/skills/two/references/x.md";
+
+  writeFileSync(join(repo, extra), "unrelated");
+  assert.equal(status(), `?? ${extra}\n`);
+  assert.deepEqual(
+    changedArtifactPaths(repo).sort(),
+    [agent, extra, ref, skill].sort(),
+  );
+
+  if (process.platform !== "win32") {
+    const tool = ".agents/skills/two/SKILL.md";
+    chmodSync(join(repo, tool), 0o755);
+    assert.ok(changedArtifactPaths(repo).includes(tool));
+  }
+});
+
+test("a lost inventory cannot turn a managed trial into a clean control", (t) => {
+  for (const sources of [
+    [],
+    [join(import.meta.dirname, "../../evals/smoke/skills")],
+  ]) {
+    const dir = mkdtempSync(join(tmpdir(), "inventory-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    execFileSync("git", ["init", "-q", dir]);
+    assert.deepEqual(changedArtifactPaths(dir), []);
+    installSkills(dir, sources);
+    assert.deepEqual(changedArtifactPaths(dir), []);
+    rmSync(join(dir, installedManifest));
+    assert.throws(() => changedArtifactPaths(dir), { code: "ENOENT" });
+  }
+});
 
 test("only a valid revision without plugins gives an empty baseline", (t) => {
   const repo = mkdtempSync(join(tmpdir(), "baseline-"));

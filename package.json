@@ -11,6 +11,7 @@
       "./plugins/agent/ravn-core/skills"
     ],
     "extensions": [
+      "./plugins/agent/ravn-core/pi/activation.ts",
       "./plugins/agent/ravn-core/pi/promptify.ts"
     ]
   },

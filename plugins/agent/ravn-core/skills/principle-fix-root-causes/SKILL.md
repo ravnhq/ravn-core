@@ -1,10 +1,8 @@
 ---
 name: principle-fix-root-causes
 description: >-
-  Use when debugging an error, crash, failing or flaky test, or wrong output
-  ("debug this", "fix this error", "it broke after..."), and before adding a
-  guard, retry, or catch around a symptom. Trace to the first wrong step and fix
-  it there.
+  Use when debugging a crash, error, wrong output or flaky test, or before
+  adding a guard, retry or catch around a symptom.
 license: See LICENSE.txt
 metadata:
   proof: subjective
@@ -14,9 +12,8 @@ metadata:
 
 Adapted from pstack `principle-fix-root-causes`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-- Reproduce first.
-- Ask "why" at each step until the answer is a wrong decision in the code, not a consequence of an earlier one. When stuck, instrument: read the actual error and the actual state.
-- Ask whether the state that triggered the symptom is legitimate. If the system may be in that state, the code that broke on it is the root cause, and handling the state there is the fix. If the state should never exist, a check where it broke hides the bug: find what produced the state. Guards, retries, swallowed errors, clamped values, and discarded state are the usual ways to hide a bug.
-- When something fails only after a restart, suspect persisted state first: config files, caches, lock files, serialized state.
-- Check for the pattern, not just the instance. Find every place with the same fault and fix them all.
-- If the deciding fact took a deep dig to find, propose the cheap, always-on signal that would have shown it at first look.
+1. Reproduce the failure. Trace the actual error and state backward to the first wrong decision. Instrument unclear steps. If it fails only after a restart, check persisted config, caches, locks and serialized state first.
+2. Decide whether the triggering state is legitimate. Handle a valid state where the code failed to accept it. For an impossible state, find its producer. A guard, retry, swallowed error or clamped value downstream can hide the fault.
+3. When fixing, correct every instance of the same cause in scope and rerun the original reproduction. For diagnosis alone, report the faulty step and the evidence without editing.
+
+If the deciding fact was hard to find, propose a cheap, always-on signal that would have exposed it.

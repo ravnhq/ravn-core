@@ -1,9 +1,8 @@
 ---
 name: blast-radius
 description: >-
-  Find what a change could break outside its diff, and prove the fact it is
-  safe because of by running real code. Use for "blast radius of X", "what
-  could this break", or a small diff you don't trust yet.
+  Use for "what could this break?", "who else depends on this?" or a change's
+  blast radius. Trace downstream callers and test the safety assumption.
 license: See LICENSE.txt
 metadata:
   proof: subjective
@@ -13,33 +12,25 @@ metadata:
 
 Adapted from pstack `blast-radius`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-## Prove it, don't write it up
+1. Read the diff and, for a PR, fetch it and inspect its commits. Identify changed, added and deleted symbols and the behavior each affects.
+2. Find the assumption that clears the most risks if true, such as “this call drops only dead cache entries.” Trace each way it could fail.
+3. Follow consumers beyond symbol matches. Check API payloads, database columns, wire formats, other languages, flags and indirect callers. Verify timing through microtasks, render, effects and teardown. Read relevant library source at the pinned version, including local patches.
+4. Exercise the decisive assumption against real code. For each safety claim, reach the strongest affordable proof and record the rung.
 
-Identify the facts the change’s safety depends on.
+   1. Unproven assertion.
+   2. Cited line in local or upstream source.
+   3. Step-by-step trace ruling out the failure.
+   4. Test or script that calls real code and fails if wrong.
+   5. Reproduction in the running app.
 
-Take each fact as far down this ladder as is cheap, and say where it stopped:
+5. For a large or wide change, get an independent second pass from a fresh subagent in your harness and model family when permitted. Otherwise, as in Pi without subagents, repeat the trace yourself and label it a self-check. Merge findings.
 
-1. You said so. Worthless on its own.
-2. You pointed at the line: a real `file:line`, or the library's own source.
-3. You showed the bad case can't happen: you walked the failure step by step and it doesn't reach.
-4. You ran it: a script or test that calls the real code and fails loud if you're wrong.
-5. You reproduced it in the running app.
+## Report
 
-## Steps
+- **Change** — Include non-obvious effects.
+- **Safety assumption** — Give the rung and evidence for each claim. Bound negative results to what you searched. Name only observed callers and APIs.
+- **Risks** — For each confirmed risk, cite `file:line`, failure path, likelihood, impact and how to check. Include the decisive proof. Mark unresolved risks separately.
+- **Cleared** — Say what you ruled out and why.
+- **Before merge** — Give the cheapest test or repro that catches the bug, including any script you wrote.
 
-1. **Read the change.** The diff, the symbols it adds, changes, and deletes, and what it now does differently, including the part the diff doesn't spell out. Pull the PR and its commits.
-2. **Find the one fact it's safe because of.** Most risky-looking changes are safe because of a single fact, like "this call only drops cache entries that are already dead". If it holds, most risky cases clear at once. Spend your time here, not on a long list of maybes.
-3. **Look where search stops.** Read the source of the library you call, and check its pinned version and any local patch. Work out when things run: microtasks, unmount and teardown, the framework's render and effect order. Follow what a symbol search misses: the JSON an API returns, a DB column, a wire format, another language reading the same bytes, a feature flag, code three hops downstream.
-4. **Rate each risk honestly.** Give it a real chance of happening and a real cost if it does. Keep the confirmed risks; list the ones you checked and cleared separately. Count a search that finds nothing as an answer, and name only callers and APIs you saw.
-5. Exercise the decisive assumption against the real code.
-6. **For a big or wide change, get a second pass.** Run the investigation again independently, as a fresh subagent in your own harness and model family, and merge the findings. Independent passes catch different real bugs.
-
-## What to hand back
-
-- **What it does.** What changed, including the part that isn't obvious.
-- **Safety assumption.** Give the rung reached and the evidence, or mark it unproven.
-- **Risks.** Each names how it breaks, the `file:line`, how likely and how bad, and how to check. Paste the proof for the ones that matter.
-- **Cleared.** What you checked and why it's fine.
-- **Before you merge.** The cheapest test or repro that catches the real bug, including the script you wrote.
-
-Cite real `file:line`s, and strip anything private before the writeup goes anywhere public.
+Strip private details before sharing publicly.

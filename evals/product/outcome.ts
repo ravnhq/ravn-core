@@ -2,6 +2,7 @@ import { lstatSync, readFileSync, readdirSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import type { AssertionValueFunction } from "promptfoo";
 import { z } from "zod";
+import { changedInstalledFiles } from "../changed-artifact-paths.ts";
 import { initial } from "./fixture.ts";
 
 const hour = z.number().int().min(0).max(23);
@@ -57,6 +58,7 @@ export function evaluate(
   );
 
   if (
+    changedInstalledFiles(dir, true).length ||
     files.some((name) => !Object.hasOwn(initial, name)) ||
     file(dir, "README.md") !== initial["README.md"]
   )

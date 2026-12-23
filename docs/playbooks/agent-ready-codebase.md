@@ -35,9 +35,9 @@ Agents copy what the repo shows, not what a markdown file asks for. Every bad pa
 | [5. Prove the checks fail](#step-5-prove-the-checks-fail) | `principle-prove-it-works` | Every planted violation turns CI red |
 | [6. Prune dead tests](#step-6-prune-dead-tests) | `bad-test-terminator` | A smaller suite, with no app code changed |
 | [7. Speed up](#step-7-speed-up) | a numeric target | Each slow loop meets its target |
-| [8. Do the big work](#step-8-do-the-big-work) | | |
+| [8. Do the big work](#step-8-do-the-big-work) | Repeat the baseline | The before and after table supports the next structural change |
 
-Keep the order. Pruning tests or adding speed gates before step 4 produces PRs nobody can trust: the project closed dozens of them unmerged before it learned this.
+Complete steps 4 and 5 before pruning tests or setting speed gates. The project closed dozens of premature PRs unmerged.
 
 Install [ravn-core](../../README.md) 0.34.0 or later to use the skills in this playbook.
 
@@ -71,7 +71,7 @@ Record these before you change anything. You'll set targets from them and compar
 
 **Use:** `/ravn-core:learn-from-sessions`
 
-First remove CLAUDE.md, old rule docs and every hook. You'll add back what the evidence supports. Then run:
+Keep the current instructions and hooks in place while collecting evidence. In Step 2, review proposed removals with the owner before deleting anything. Start with the retro.
 
 ```text
 Learn from the sessions of the past 6 months and the PR review comments. Find every
@@ -87,9 +87,9 @@ Run it a second time to ask which hooks you actually can't live without. Keep th
 
 **Use:** `/ravn-core:agent-readiness`, `/ravn-core:writing-for-agents`
 
-1. Delete every skill and rule doc that doesn't earn its place. Git keeps them, and skills written for older models now hurt.
-2. Run `agent-readiness`. It clones HEAD into a clean directory, ignores what AGENTS.md claims, runs setup and tests cold, breaks a line of logic to see the tests fail, and tries offline. Fix whatever it can't do.
-3. Run `writing-for-agents` on what's left. Every always-loaded line costs tokens on every turn, so keep only gotchas the code and config don't already say. Have a fresh agent that never saw the old text write the replacements.
+1. Flag stale or duplicated instructions. Verify that removing them preserves behavior, then delete only what the owner approved.
+2. Run `agent-readiness`. It clones HEAD into a clean directory, ignores what AGENTS.md claims, runs setup and tests cold, breaks a line of logic to see the tests fail, and tries offline. Fix approved gaps and repeat the checks against the final edits.
+3. Run `writing-for-agents` on what's left. Keep shared constraints and gotchas in the entry file. Link to task-specific steps where agents need them. Have a fresh agent that never saw the old text write the replacements.
 4. Delete bad examples in the code too. Old test titles that broke the written rules taught agents to break them.
 
 > On the project: 549 → 108 markdown files, 26 → 10 skills. A 120-word rewrite scored the same on evals as the 451-word original.
@@ -135,8 +135,8 @@ impossible instead of documenting it.
 A green CI run means nothing until you've seen each check go red on purpose.
 
 ```text
-Are these checks actually checking for stuff? Open a PR of deliberate rule breaks
-and show me every gate going red.
+Open a draft PR with one violation per gate. Show each gate failing for the
+expected reason. Fix blind spots, rerun and close the draft without merging.
 ```
 
 ```text
@@ -171,11 +171,11 @@ A test stays only if breaking the behavior it covers makes it fail. Delete tests
 Pick the slowest loop and give the agent a number:
 
 ```text
-Benchmark [loop]. I want a [70]% speed-up minimum. Don't stop until you achieve it.
-Report what you measured before and after.
+Benchmark [loop] on [workload]. Target a [70]% speedup. Show both runs on the
+same workload. If the target is out of reach, show the measured limit.
 ```
 
-If a third-party tool is still the bottleneck, rebuild it. Give the agent three things:
+If a third-party tool still dominates, review a replacement plan before approving a rebuild. Require three things.
 
 1. **Something to measure:** wall time, memory, mutant verdicts, p99 latency.
 2. **A goal:** same results as the old tool on a 4 GB box, or 1,000 req/s with zero errors.
@@ -195,7 +195,7 @@ Fast mutation testing also made test quality provable: a new gate rejects added 
 
 ## Step 8: Do the big work
 
-Large refactors, rewrites and language ports are now reasonable, because the checks are fast and strict.
+Repeat Step 0 on the same workload. Compare all nine measurements, including misses. Use the results to scope the next refactor, rewrite or port. Keep human review for security-sensitive changes.
 
 ## What it costs
 

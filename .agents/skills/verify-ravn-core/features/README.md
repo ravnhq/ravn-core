@@ -36,7 +36,7 @@ Features that drive Claude Code, Codex, and Pi headless share this setup. Per ha
     ```
   - Codex: `codex exec --json --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check "<prompt>"`, then `codex exec resume <id>`.
   - Pi: `pi -p --mode json --session-dir <dir> --session-id <uuid> "<prompt>"`. Use the same `RAVN_VERIFY_PI_PROVIDER` and `RAVN_VERIFY_PI_MODEL` as doctor and evals: add `--provider "$RAVN_VERIFY_PI_PROVIDER" --model "$RAVN_VERIFY_PI_MODEL"` and record both names.
-- A Claude Code run counts only when `live-claude.ts` exits 0 and prints `VALID`. `INVALID` means the installed version ran, or the skill the prompt named never loaded.
+- A Claude Code run counts only when `live-claude.ts` exits 0 and prints `VALID`. `INVALID` means a skill loaded from outside the scratch repo, a file lookup targeted the installed ravn-core cache, or the named skill never loaded. Count actual loads from the verdict. A blocked `Skill` call is only an attempt.
 - Keep each turn's prompt, transcript, final message, and tool calls under the feature's evidence directory.
 
 ## Feature entry contract
@@ -53,10 +53,12 @@ Claude Code mods:
 `ravn-core` and the repo:
 
 - [Harness skill loading](./harness-skill-loading.md) covers Claude Code, Codex, and Pi loading a skill.
+- [Skill activation](./activation.md) checks delivery of the reminder, automatic matches and routine requests.
 - [Plugin skill evals](./skill-evals.md) covers one `ravn-core` skill's promptfoo cases.
 - [review-and-simplify](./review-and-simplify.md) covers the tier, the specialist fan-out in each harness, the seeded findings, and the applied simplification.
 - [review-and-simplify on a pull request](./review-and-simplify-pr.md) covers fixing the user's own PR in the worktree that holds its branch, staying report-only when no checkout holds it, committing and pushing the fixes on request, and a rejected push, against a simulated GitHub.
 - [why and how](./why-and-how.md) covers `why` citing the commit that records a rationale and `how` walking a call path read-only, in all three harnesses.
+- [Pause and resume a Git task](./handoff.md) covers separate work and note commits, unrelated staged and unstaged edits, a disk-only pause and a report after a later commit.
 - [Repo check](./repo-check.md) covers `pnpm check`.
 - [Repo gates without private evals](./repo-gates.md) covers the eval-config skip reason, `evals/run.ts` stopping before it spends tokens, and the `validate` skill's eval fetch step.
 - [Dependency overrides](./dependency-overrides.md) covers the frozen install, the resolved versions of the overridden packages, and each open Dependabot alert's first patched version.
@@ -90,4 +92,4 @@ Claude Code mods:
 
 These have no dedicated complete live recipe yet. Report them as unverified when a change touches them. Skills exercised only as a link in another recipe are not thereby fully verified.
 
-- `ravn-core` skills without a complete live recipe: `agent-readiness`, `blast-radius`, `domain-modeling`, `explain-change` (the `explain-change` feature covers only the mod's parser), `pause-safely`, `pr` beyond its use in `ship-this`, `principle-experience-first`, `principle-explain-the-number`, `principle-fix-root-causes`, `principle-foundational-thinking`, `principle-laziness-protocol`, `principle-make-operations-idempotent`, `principle-prove-it-works` beyond the focused engineering-principles cases, `research` beyond its use in `ship-this`, `session-pickup`, `show-me-your-work`, and `visual-parity`.
+- `ravn-core` skills without a complete live recipe: `agent-readiness`, `blast-radius`, `domain-modeling`, `explain-change` (the `explain-change` feature covers only the mod's parser), `pause-safely` outside Git, `pr` beyond its use in `ship-this`, `principle-experience-first`, `principle-explain-the-number`, `principle-fix-root-causes`, `principle-foundational-thinking`, `principle-laziness-protocol`, `principle-make-operations-idempotent`, `principle-prove-it-works` beyond the focused engineering-principles cases, `research` beyond its use in `ship-this`, `session-pickup` from sources other than a local Git handoff, `show-me-your-work`, and `visual-parity`.

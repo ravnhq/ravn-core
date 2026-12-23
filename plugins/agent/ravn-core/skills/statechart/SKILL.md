@@ -1,26 +1,25 @@
 ---
 name: statechart
 description: >-
-  Model-check a TLA+ spec of a system that moves between states, such as a
-  product flow, a protocol, or a service, and draw it as a Mermaid statechart
-  with the shortest path to each state that breaks a rule. Use to read a TLC
-  result, to show a bug as a path through states, or for "draw this state
-  machine".
+  Use for “draw this state machine”, checking a TLA+ spec or reading TLC
+  results. Show a Mermaid statechart and shortest paths to rule violations.
 license: See LICENSE.txt
 ---
 
 # Statechart
 
-Give the reader a labeled chart of how the system moves and the shortest path to each rule that breaks. Start from a TLA+ spec and its config. When creating them, work outside the repo and write every agreed rule as an `INVARIANT`. Describe `Next` as named actions in a disjunction. Distinguish valid terminal states from deadlocks: give a valid terminal state a `Done` action that changes nothing.
+Start from the TLA+ spec and config. Create missing ones outside the repo. Encode each agreed rule as an `INVARIANT`, `Next` as a disjunction of named actions and valid terminal states with a no-op `Done` action.
+
+Use Java 11+ (`PATH` or `JAVA`). The helper downloads and verifies a pinned TLC jar. Offline, set `TLA2TOOLS`. Report missing Java as a setup failure.
 
 ```sh
-node <this-skill-dir>/scripts/statechart.ts SPEC.tla
+node <this-skill-dir>/scripts/statechart.ts SPEC.tla --out <fresh-scratch-dir>
 ```
 
-The command needs Java 11 or later, from `PATH` or `JAVA`. First run downloads and checks the SHA-256 of TLC 1.7.4; offline, set `TLA2TOOLS` to a local jar. Report missing Java as a setup failure.
+- For reader-facing state and action labels, read [View model](references/view-model.md) before writing `--view`.
+- Read [TLC output](references/read-tlc-report.md) before interpreting a run. Exit 1 means a rule broke. Exit 2 means the check failed to run.
+- For an image or a large chart, follow [Rendering](references/render.md).
 
-- When projecting model states and actions into a reader-facing diagram, read [View model](references/view-model.md) before writing `--view`.
-- Read [TLC output](references/read-tlc-report.md) before interpreting a check, especially a bounded run or a chart that omitted states.
-- For an image or a chart too large to read as text, follow [Rendering](references/render.md).
+Return `chart.mmd` as Mermaid, each broken rule in the reader's words with its numbered path, exclusions and a rerun command with a fresh output directory. If no chart was emitted, explain why and provide the report and state count when available.
 
-Hand back `chart.mmd` as Mermaid, each broken rule in the reader's words with its numbered path, the model's exclusions, and the command to rerun in a new output directory. If no chart was emitted, say why and give the report and state count. When a model describes real code, replay each path through the code or a test. If a step cannot happen, fix the model before calling it a bug. Changes to the spec, bounds, config or view invalidate the corresponding report or chart; rerun and show the result from that run.
+Replay each path against the real code or a test before calling it a bug. Correct impossible model steps. Rerun affected checks or charts after spec, bounds, config or view changes.

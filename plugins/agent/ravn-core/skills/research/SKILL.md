@@ -14,8 +14,8 @@ metadata:
   proof: subjective
 ---
 
-Answer a quick lookup in chat, citing its source, and write no file unless the user asks for one. For longer research, follow the steps below. When the question takes a lot of reading, delegate it to a background agent if one is available.
+For this repo's current behavior use [How](../how/SKILL.md), for its history [Why](../why/SKILL.md).
 
-1. Lead with local evidence. Quote the code, config, or comments that raised the question. Trace each claim to its primary source in official docs, source, specs, or first-party APIs.
-2. Write the findings to a single Markdown file, citing each claim's source.
-3. Follow the repo’s convention for research notes, or choose a sensible location. Report the path.
+Check the relevant version against official docs, source, specs or first-party APIs. Cite each claim and flag uncertainty. Answer a quick lookup in chat. Write a file for it only on request.
+
+For longer research, start with local evidence. Quote the code, config or comment that raised the question. Delegate extensive reading when available. Save one cited Markdown note following the repo's convention and report its path.

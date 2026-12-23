@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { assertions } from "promptfoo";
 import { skillEval, skillRequest } from "../../evals/skill-eval.ts";
 
 test("compare renders the command each arm can handle and scores outcomes only", async () => {
@@ -99,6 +100,70 @@ test("judge-free evaluation retains whole executable cases and drops mixed cases
     cases: ["state"],
     route: "none",
   });
+});
+
+test("Codex counts the named skill without matching a longer sibling name", async (t) => {
+  const previous = process.env;
+  t.after(() => {
+    process.env = previous;
+  });
+  process.env = {
+    ...previous,
+    RAVN_EVALS_WORKSPACES: "/workspaces",
+    RAVN_EVALS_HOME: "/home",
+    RAVN_EVALS_RUNNER: "codex/gpt-6-luna",
+  };
+
+  const [route] = skillEval("verification-skill", [
+    {
+      kind: "route",
+      fixture: "sample",
+      description: "distinguish a proof from a user guide",
+      request: "update the proof",
+      to: "formal-verification-skill",
+    },
+  ]).tests;
+
+  const checks = route?.assert;
+  assert.ok(checks && checks.length === 2);
+
+  for (const [skill, expected] of [
+    ["formal-verification-skill", [true, true]],
+    ["verification-skill", [false, false]],
+  ] as const) {
+    const passed = [];
+
+    for (const assertion of checks) {
+      assert.equal(assertion.type, "trajectory:step-count");
+
+      const result = await assertions.runAssertion({
+        assertion,
+        test: {},
+        providerResponse: { output: "done" },
+        traceId: "trace",
+        traceData: {
+          traceId: "trace",
+          testCaseId: "route",
+          evaluationId: "eval",
+          spans: [
+            {
+              spanId: "read",
+              name: "command",
+              startTime: 0,
+              attributes: {
+                "tool.name": "exec_command",
+                command: `cat .agents/skills/${skill}/SKILL.md`,
+              },
+            },
+          ],
+        },
+      });
+
+      passed.push(result.pass);
+    }
+
+    assert.deepEqual(passed, expected);
+  }
 });
 
 test("selection requires the target, sibling and disclosed files in the baseline", (t) => {

@@ -1,11 +1,6 @@
 ---
 name: figure-it-out
-description: >-
-  Design and run an auditable phase plan for ambitious, multi-part work that no
-  narrower playbook fits: a falsifiable done predicate, riskiest-first units
-  that are kept or reverted on measurement, and a committed decision trail.
-  For an idea that becomes one PR, use ship-this; to replace or remove an API that
-  still has callers, use deprecate-and-migrate.
+description: Design and run a measured plan for multi-part work no narrower workflow covers.
 disable-model-invocation: true
 license: See LICENSE.txt
 metadata:
@@ -14,45 +9,33 @@ metadata:
 
 # Figure it out
 
-If the task fits a narrower playbook — [ship-this](../ship-this/SKILL.md) (one PR from an idea), [bug-fix](../bug-fix/SKILL.md) (known bug), or [deprecate-and-migrate](../deprecate-and-migrate/SKILL.md) (replacing/removing an API with callers) — switch to it, or invoke it for any phase that fits.
-
-Add the phases below as todos. Read linked guidance when its condition holds.
+Switch to [ship-this](../ship-this/SKILL.md) for an idea leading to one PR, [bug-fix](../bug-fix/SKILL.md) for a known bug or [deprecate-and-migrate](../deprecate-and-migrate/SKILL.md) to replace or remove an API with callers. Use them for individual phases when only part fits.
 
 ## Phase A: Frame
 
-Ground first, then state:
+Inspect the code. List phases and units as tasks. Present a falsifiable done predicate on the [real artifact](../principle-prove-it-works/SKILL.md), scope, effort, blockers, tradeoffs and rigor level. Default to high rigor for irreversible or wide-impact work. Scale down for low-risk reversible steps.
 
-- **Done predicate:** a falsifiable check on the real artifact ([prove-it-works](../principle-prove-it-works/SKILL.md)).
-- **Scope:** rough units, effort, and blockers surfaced by grounding.
-- **Rigor level** (biased high): one-way doors and high blast radius get stricter gates and artifacts; reversible low-stakes steps get less.
-
-Present the framing and tradeoffs before a long run. Reversible work proceeds; irreversible actions (force-push, deleting data, external messages) wait for confirmation, and multi-hour runs get one checkpoint.
+Proceed on reversible work. Wait for confirmation before irreversible actions such as force-pushing, deleting data or messaging others. Include one checkpoint on multi-hour runs.
 
 ## Phase B: Design the workflow
 
-Decompose into atomic, independently landable units: riskiest unknown first; subtraction before scaffold; scaffold (verification harness, shared types, CI) before features.
+Order units that can land independently, riskiest unknown first. Subtract before adding scaffolding. Put the verification harness, shared types and CI before features.
 
-- **Build the harness and baseline first:** run the pre-change code on the check's inputs and save its outputs as the baseline ("old value vs. new value" per input, rerunnable by a reviewer). A test pass count is a gate, not a baseline. Log and report every input whose value changes.
-- **Sketch one-way doors once:** use [Sketch First](../codebase-design/SKETCH-FIRST.md) for one-way-door design decisions; skip it for mechanical work. The smallest change meeting the predicate wins.
-- **Plan rewrites toward the end state:** for a rewrite or migration in phases, use [Phased Rewrites](../deprecate-and-migrate/references/phased-rewrites.md) to say where breakage is allowed and until when.
-- **Build levers for repeated work:** read [Build the Lever](../principle-build-the-lever/SKILL.md). If delegating, give each worker explicit inputs, a verifiable output, and an owned write scope per [Separate Before Serializing Shared State](../principle-separate-before-serializing-shared-state/SKILL.md) (same harness and model family; without subagents, run units sequentially yourself).
-- **Commit the plan, harness, and baseline** beside the decision trail before the first product edit. Phase C starts only when that commit replays the old outputs. If inputs or harness change later, rerun against the pre-change revision — never use post-change values as baseline.
+- [Sketch](../codebase-design/SKETCH-FIRST.md) irreversible design decisions once. For [phased rewrites](../deprecate-and-migrate/references/phased-rewrites.md), name where breakage is allowed and until when.
+- For repeated work, read [Build the Lever](../principle-build-the-lever/SKILL.md). Give workers in the same harness and model family explicit inputs, verifiable outputs and [separate write scopes](../principle-separate-before-serializing-shared-state/SKILL.md). Without workers, run units sequentially.
 
-Add the concrete units to the todolist between Phase C and Phase D, and log each unit in Phase D as it lands.
+**Before the first product edit**, commit the plan file (predicate, rigor, ordered phases and units), rerunnable harness and baseline beside the decision trail. Use fixtures safe to commit. Replay that commit. It must reproduce the old output for every input and affected implementation. Passing test counts alone cannot establish parity. If inputs or harness change, regenerate the baseline against the pre-change revision.
 
 ## Phase C: Run the loop
 
-Treat each unit as an experiment: state the hypothesis, make the smallest change, measure against the predicate on the real artifact, keep if it advances, revert if not. Verify each unit before starting the next ([Sequence Verifiable Units](../ship-this/SEQUENCE-VERIFIABLE-UNITS.md)).
+[Verify each unit](../ship-this/SEQUENCE-VERIFIABLE-UNITS.md) and log it per Phase D before the next. State a hypothesis, make the smallest change and check the real artifact against the predicate. Compare old and new outputs. Account for each difference, including disagreements among the old implementations.
 
-- Inspect the actual artifact and question the observation method when a pass looks too easy. Verify delegated work against its diff and gate yourself. If a worker games the gate, reset its work and harden the contract; if the gate is wrong, fix the gate in its own change.
-- Verdict is `VERIFIED`, `NOT VERIFIED`, or `INCONCLUSIVE` (not a pass). Report every negative.
+Inspect delegated diffs and rerun their checks. Question easy passes. Revert work that games a check and harden the contract. Fix faulty checks separately.
 
 ## Phase D: Keep the audit trail
 
-Use [show-me-your-work](../show-me-your-work/SKILL.md) as each unit, fork, or pivot lands. Record its hypothesis and keep/revert verdict. Commit this run’s trail for PR review.
+Use [show-me-your-work](../show-me-your-work/SKILL.md) for each unit, fork or pivot. Log the hypothesis, evidence and changed values. Each unit's result must include `VERIFIED`, `NOT VERIFIED` or `INCONCLUSIVE` and `kept` or `reverted`. Keep verified progress and revert everything else from that unit. Commit the trail for review.
 
 ## Phase E: Verify and hand back
 
-Check the whole against the Phase A predicate on the real product, not just the harness. Turn any recurring correction from the run into a gate, lint rule, check, or script rather than a note.
-
-**Reply:** the playbook designed, rigor level and rationale, decision-trail path, what is verified against the predicate, and what remains open.
+Run the full predicate on the product. Turn recurring corrections into executable checks. Report the workflow, rigor and rationale, trail path, verified results, every output difference by input and how you resolved it, negative findings and open gaps.

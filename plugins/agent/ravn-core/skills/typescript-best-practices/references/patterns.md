@@ -2,7 +2,7 @@
 
 Adapted from pstack `typescript-best-practices`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](../LICENSE.txt).
 
-Examples for the rules in [SKILL.md](../SKILL.md), one heading per rule.
+Examples for [TypeScript Best Practices](../SKILL.md).
 
 ## Branded types
 
@@ -19,82 +19,50 @@ function parseAgentId(input: string): AgentId {
 }
 ```
 
-Match the `readonly __brand: "X"` shape; invent no new convention.
-
 ## Discriminated unions
 
 ```ts
-// Don't: boolean + optionals admit contradictory states.
-type DiffState = { loading: boolean; diff?: GitDiff; error?: string };
-
-// Do
 type DiffState =
   | { kind: "loading" }
   | { kind: "ready"; diff: GitDiff }
   | { kind: "error"; error: string };
 ```
 
-Pick one discriminant name (`kind`, `type`, `tag`) and keep it.
+Only `ready` exposes `diff`. Only `error` exposes `error`.
 
 ## Constructive modeling
 
 ```ts
-type NonEmpty<T> = [T, ...T[]];
+type NonEmpty<T> = readonly [T, ...T[]];
+const isNonEmpty = <T>(arr: readonly T[]): arr is NonEmpty<T> => arr.length > 0;
 
-// Don't: every caller must repeat the length check.
-function pickWinner(entries: string[]): string {
-  if (entries.length === 0) throw new Error("no entries");
-  return entries[Math.floor(Math.random() * entries.length)];
+type Pairs<T> = readonly (readonly [T, T])[];
+
+type DurationMs = number & { readonly __brand: "DurationMs" };
+function isDurationMs(value: number): value is DurationMs {
+  return Number.isFinite(value) && value >= 0;
 }
-
-// Do: an empty value can't exist.
-function pickWinner(entries: NonEmpty<string>): string {
-  return entries[Math.floor(Math.random() * entries.length)];
-}
-
-// Where a plain T[] arrives, narrow once; the fact then travels in the type.
-const isNonEmpty = <T>(arr: T[]): arr is NonEmpty<T> => arr.length > 0;
-
-// Even length.
-type Pairs<T> = [T, T][];
-
-// Don't: a comment holds the invariant.
-type TimeRange = { start: Date; end: Date }; // start <= end
-// Do: a negative range can't be written; derive end when needed.
-type TimeRange = { start: Date; durationMs: number };
+type TimeRange = { start: Date; durationMs: DurationMs };
 ```
 
-Brand `durationMs` only if a raw number could be passed where a duration is expected. Expose the reading you need on top (`pairs.flat()`, a `rangeEnd()` helper).
+Narrow once where plain arrays or numbers arrive. Flatten pairs for an even-length sequence. Derive the range end from its start and validated duration.
 
 ## Simplest total type
 
 ```ts
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0); // [] is 0: keep T[]
-
-// Don't: partiality smuggled past the compiler.
-const newest = (sessions: Session[]): Session => sessions.at(0)!;
-
-// Do: strengthen the input and the assertion disappears.
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0); // [] gives 0
 const newest = (sessions: NonEmpty<Session>): Session => sessions[0];
 ```
 
-Weakening the result to `Session | undefined` is the other total signature.
+If empty input is legitimate, `(sessions: Session[]) => Session | undefined` is also total.
 
 ## `unknown` over `any`
 
-External data (RPC payloads, `JSON.parse`, `postMessage`, IPC, file contents, environment variables, database results) is `unknown`; narrow before use.
-
 ```ts
-function handle(input: unknown) {
-  if (typeof input === "object" && input !== null && "foo" in input) {
-    // narrowed
-  }
-}
+const input: unknown = JSON.parse(text);
 ```
 
 ## Schemas before guards
-
-One schema owns validation and the type; no duplicate interface or guard to drift. Use `safeParse` when failure is an expected branch, and the equivalent inference helper for another schema library.
 
 ```ts
 const UserSchema = z.object({
@@ -106,53 +74,44 @@ type User = z.infer<typeof UserSchema>;
 const parseUser = (input: unknown): User => UserSchema.parse(input);
 ```
 
+Use `safeParse` for an expected failure branch. Other libraries have equivalent inference helpers.
+
 ## No `as` casts
 
-```ts
-// Don't
-const user = data as User;
-
-// Don't: a property-by-property guard that proves less than the type.
-function isUser(data: unknown): data is User {
-  return typeof data === "object" && data !== null && "id" in data;
-}
-
-// Do: see Schemas before guards.
-```
-
-When the type comes first, annotate the schema with it; the compiler then rejects a schema that proves less. Removing `name` below fails to compile.
+A guard that checks only for `id` cannot establish a `User` with a required role. Parse the full schema. If a type already owns the shape, annotate the schema so a missing field fails compilation.
 
 ```ts
-type User = { id: string; name: string };
-const userSchema: z.ZodType<User> = z.object({ id: z.string(), name: z.string() });
+type Account = { id: string; name: string };
+const accountSchema: z.ZodType<Account> = z.object({
+  id: z.string(),
+  name: z.string(),
+});
 ```
-
-Refactoring an `as` out: find why TypeScript can't infer.
-
-- Missing discriminant: add one, use a discriminated union.
-- Overly wide source type (`Record<string, unknown>`): narrow it.
-- Untyped boundary: parse with the schema that owns the shape; add one only where none exists.
-- Genuinely inexpressible: use a branded type or `satisfies`.
 
 ## Narrowing hierarchy
 
+Use a literal tag when available. Otherwise a unique required field can distinguish variants.
+
 ```ts
+type Shape =
+  | { kind: "circle"; radius: number }
+  | { kind: "rect"; width: number; height: number };
+
 function area(s: Shape): number {
-  if ("radius" in s) return Math.PI * s.radius ** 2; // narrowed to circle
-  return s.width * s.height; // narrowed to rect
+  if ("radius" in s) return Math.PI * s.radius ** 2;
+  return s.width * s.height;
 }
 ```
 
 ## Exhaustiveness
 
 ```ts
-// Value-returning switch
-function area(s: Shape): number {
+function perimeter(s: Shape): number {
   switch (s.kind) {
     case "circle":
-      return Math.PI * s.radius ** 2;
+      return 2 * Math.PI * s.radius;
     case "rect":
-      return s.width * s.height;
+      return 2 * (s.width + s.height);
     default: {
       const _exhaustive: never = s;
       return _exhaustive;
@@ -161,28 +120,25 @@ function area(s: Shape): number {
 }
 ```
 
-In a void switch, keep the same `never` assignment and end the default arm with `void _exhaustive;`.
+In a void switch, end the default arm with `void _exhaustive;` after the assignment.
 
 ## `satisfies` over `as`
 
 ```ts
+type Config = { theme: "dark" | "light"; cols: number };
 const config = { theme: "dark", cols: 3 } satisfies Config;
-// config.theme is "dark", not string; `as Config` would widen it
+// config.theme retains the literal "dark".
 ```
 
 ## Boundary validation
 
-- **Wire formats** (proto, JSON-RPC): parse with `ignoreUnknownFields` so forward-compatible changes don't break old clients.
-- **Persisted JSON:** a versioned blob, with try/catch around the parse.
-- Re-validate nowhere deeper in the call chain.
+- For extensible wire formats, ignore unknown fields when the protocol permits it.
+- Version persisted JSON and handle parse errors at entry.
+- Trust the parsed model downstream.
 
 ## Schema-derived types
 
 ```ts
-// Don't: duplicate shape drifts when the schema changes.
-type CheckSummary = { totalCount: number; checks: { name: string; status: string }[] };
-
-// Do
 import type { ChecksMessage } from "<generated module>";
 type CheckSummary = Pick<ChecksMessage, "totalCount" | "checks">;
 ```
@@ -190,9 +146,8 @@ type CheckSummary = Pick<ChecksMessage, "totalCount" | "checks">;
 ## Object args
 
 ```ts
-// Don't: swapped args still compile.
-openFile(uri, { startLineNumber: 10, startColumn: 1, endLineNumber: 10, endColumn: 1 });
-
-// Do
-openFile({ uri, selection: { startLineNumber: 10, startColumn: 1, endLineNumber: 10, endColumn: 1 } });
+openFile({
+  uri,
+  selection: { startLineNumber: 10, startColumn: 1, endLineNumber: 10, endColumn: 1 },
+});
 ```

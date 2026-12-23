@@ -2,31 +2,28 @@
 
 Adapted from the pstack Hillclimb playbook, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-A loop for one number and one target: one change, one measurement, keep or revert. Start with the reproduction, baseline, and limiter from [Optimize](SKILL.md) Steps 1 to 3.
+Start after [Optimize](SKILL.md) Steps 1–3.
 
 ## Set up
 
-1. **Fix the stop rule.** Pair a target with a minimum number of attempts, such as "50% faster and at least 10 attempts", so one lucky run cannot end the work. Use the user's numbers. Without them, pick defaults, state them, and start.
-2. **Prove the measurement can tell cases apart.** Run an easy workload and the hard one. If the numbers do not separate, change the workload or the metric.
-3. **Freeze the measurement.** Commit it, and make it print its error count and how much work it did. From here on, editing it restarts the run from a new baseline.
-4. **Open a log** with [Show Me Your Work](../show-me-your-work/SKILL.md), one row per attempt: hypothesis, before, after, tests, kept or reverted.
+1. Pair the target with a minimum attempt count. Use the user's numbers or state defaults before starting.
+2. Compare an easy workload with the hard one. If the measurement cannot distinguish them, fix it. Commit a harness that reports errors and work completed. Any harness change requires a new baseline and restart.
+3. Open a log with [Show Me Your Work](../show-me-your-work/SKILL.md).
 
 ## Loop
 
-1. Read the log. Pick a hypothesis that names a mechanism ("the parser re-reads the file per row"), taking Optimize Step 4's order.
-2. Make that one change.
-3. Run the frozen measurement and the tests.
-4. Keep it only when the gain is larger than the spread and the tests pass. Commit it alone. Otherwise revert it in full.
-5. Log the row either way.
+Read the log. Choose one hypothesis in Optimize Step 4's order. Change that mechanism and rerun the frozen measurement and tests.
 
-Independent hypotheses can run in parallel when each has its own worktree. Measure them one at a time, because parallel runs compete for the machine, and remeasure each on top of the changes already kept.
+- Revert any wrong output or failed test, even on a speedup.
+- Count a gain only above the run-to-run spread. Commit each win separately. A pure simplification that holds performance may stay as a separate change, never as a gain. Otherwise revert the attempt in full.
+- Log every attempt's hypothesis, before and after, tests and keep/revert decision.
+
+Parallel experiments need separate worktrees. Measure one at a time and remeasure on top of all kept changes.
 
 ## Stall and stop
 
-After three rejected attempts in a row, profile again, because the limiter has usually moved. Then try a different kind of fix, or combine two near misses as one new attempt.
+After three consecutive rejections, profile again. Change approach or combine two near misses as one new attempt.
 
-Stop when the stop rule is met, or when a fresh profile shows the remaining cost is outside what you can change. Report a missed target as missed. Never lower the target or loosen the measurement to reach it.
+Require both target and minimum attempts unless a fresh profile proves the remaining cost is outside your control. Keep the original target and measurement. Report any miss.
 
-Revert a win that breaks behavior. Keep a simplification that holds the number.
-
-**Reply:** target, baseline and final number with spread, attempts kept and reverted, one line per kept change, the log path, and the next idea you would try.
+Return to Optimize Step 6. Include target, baseline and final spread, attempts kept and reverted, one line per kept change, log path and next idea.

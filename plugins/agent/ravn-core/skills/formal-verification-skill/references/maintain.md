@@ -1,52 +1,29 @@
 # Maintain a formal verification skill
 
-A formal check can keep passing after the code it describes changes. Use this pass for changes that skipped the project-local verification: merges, edits made without the guide, or drift across several commits.
-
-## Outcomes
-
-Give each check one outcome, and say which:
-
-- **in sync**: no change since the last sync alters what the check describes, and the check passes.
-- **updated**: the code changed, the verification now describes the new code, and the check passes.
-- **bug**: the verification describes the current code, and the code breaks the property. This is a finding about the code, separate from drift.
-- **blocked**: the check could not be brought back in line or could not run. Say exactly why.
-
-A check can be both updated and bug: the update makes the verification describe the code again, and then the property fails on it.
+A passing check can describe old code. Check correspondence before judging the product.
 
 ## Edit scope
 
-Edit only the verification: models, harnesses, property files, and the verify skill itself. Product code stays as it is during a run, unless the user asks you to change it. When a property fails on the current code, keep the property and the model as strict as the promise, and report the failure.
+Change only verification files and their guide unless the user requests a product fix. Keep any fix separate. Commit only on request.
 
 ## Pass
 
-1. **Find the checks.** A verify skill has no fixed name, so find it by what it does: a project skill that runs a model checker, a prover, or another verifier against named code. Read each one you find, or the one the user named. For each check, collect the property, the code it covers, the bounds and assumptions, the command that runs it, and the commit where it was last confirmed to describe the code. If no verify skill exists, report it and ask whether to [create one](create.md). If the skill records no sync commit, use the last commit that changed the verification files, and say that you did.
+1. **Locate the checks.** Find the named project skill or all skills that formally check code, regardless of filename. If none exist, ask whether to [create one](create.md). Collect each property, covered code, bounds, assumptions, command and sync commit. If missing, use the last commit touching the verification files and disclose the fallback.
+2. **Record the baseline.** Run each check unchanged. A pass or failure alone cannot distinguish drift from a bug.
+3. **Trace every change since sync.** Read the covered diffs and commit messages through the target revision, including moved or split functions and new writers of guarded state. Check each change against the model or harness. Distinguish edits with no effect, drift (e.g. an atomic step split), a deliberate change to the promise, and a possible violation.
+4. **Update from code before rerunning.** Link steps to current code and match its actual atomicity. Change a property only with evidence of intent in docs, tests, changelog or commits. Record the old and new promises and cite the evidence. Retain valid bounds and disclose reductions.
+5. **Rerun.**
+   - On a pass, break the property in a scratch copy of the real code. Confirm the check catches the break, then drop it and verify the restored result. A missed break invalidates the proof.
+   - On failure, replay the counterexample step by step. If a step is impossible, fix the verification and repeat. Otherwise keep the failure and report the introducing commit, steps and harm. Include a cheap reproduction where feasible, outside product code.
+6. **Recheck the guide.** Update coverage, commands, bounds, assumptions and any obsolete upkeep pointer to `formal-verification-skill maintain`. Follow the guide from scratch. Advance the sync commit to the checked revision only for checks confirmed to describe that code. A blocked check retains its previous commit.
 
-2. **Run it as it is.** Run each check once before you change anything, and record the result. A pass here tells you that the old description still holds; whether the code is correct is still open. A failure here can be drift or a bug. Decide which in step 5.
+## Outcomes
 
-3. **Read every change to covered code.** Diff the covered files from the sync commit to the current commit, and read each commit message. Also look for code that moved: a covered function that is renamed, split, or moved to another file is still covered code. Also look for new code that touches the state that a check guards, such as a new function that writes the same fields. For each change, decide which of these it is:
-   - **No effect.** The change alters nothing the verification describes, such as formatting, comments, or code paths outside the verification's coverage. Check this against the model or harness, with the commit message as a hint only.
-   - **The verification no longer describes the code.** A step that was one indivisible action is now two, a branch was added or removed, a check moved, a new path reaches the guarded state, or a value now has a different range. The model or harness must change.
-   - **The promise changed on purpose.** The change alters what the code promises, and evidence in the change says that this is intended: the doc comment, the tests, the changelog, or the commit message. The property must change, and you must cite that evidence.
-   - **The promise may be broken.** The code changed, and no evidence says that the promise changed. Treat a failure that follows as a bug candidate.
+Report separately for each check.
 
-4. **Update from the code, before the result.** Change the model or harness so that each changed part again points to code that a reviewer can open, and keep one indivisible step in the code as one step in the verification. Write the update from the code before you rerun, so that a passing check never shapes it. Change a property only for a promise that changed on purpose. Write down the old wording, the new wording, and the evidence. Keep the bounds unless the change makes them wrong. If you must reduce a bound, say so in the report.
-
-5. **Rerun and judge each result.**
-   - **Pass:** the check can now pass on a description that has lost the ability to fail. Break the new code the way the property guards against, such as removing a new check or reordering a new step, and confirm that the check catches it. Then drop the break.
-   - **Fail:** replay the counterexample against the real code, step by step. If a step cannot happen in the code, the verification is wrong. Fix the verification, and say what was wrong. If every step can happen, it is a bug. Name the commit that introduced it, tell the counterexample as a sequence of steps in the code's own words, and state the harm in one sentence. If a cheap test or reproduction against the real code shows the bug, add it to the report as evidence and keep it out of the product code.
-
-6. **Update the verify skill.** Update the code that each check covers, the commands, the bounds, the assumptions, and the sync commit. Replace an old `maintain-formal-verification-skill` pointer with `formal-verification-skill maintain`. Set the sync commit to the commit that you checked. Leave the sync commit of a blocked check where it is, and say so in the report. Then follow the verify skill once as the next agent would, so that you know its steps still run.
+- **In sync** or **updated** describes whether the check already matched the code or needed a correction. Say whether it passed. A new failure after a stale pass can expose a real **bug** even on an updated check.
+- **Blocked** means correspondence or execution remains unverified. Give the reason.
 
 ## Report
 
-Tell the user, for each check:
-
-- the outcome, and the commits that you read;
-- what changed in the verification and why, with a short reason for each change: the code changed shape, or the promise changed on purpose (with the evidence);
-- the rerun result, and the break that you used to show the updated check can still fail;
-- each bug, in plain words: the counterexample as steps in the code's words, the harm, and the commit that introduced it;
-- what the verification still leaves uncovered, including new code that it should cover.
-
-Say outright which failures were drift in the verification and which were bugs in the code. For a check that passed before you updated it and fails after, say that the old pass was on a stale description.
-
-Keep the verification updates as a change of their own, separate from any product fix, and commit it when the user asks.
+Include commits examined, verification changes and reasons, rerun results, failure witnesses, bugs and remaining coverage gaps. Distinguish model drift from product defects and flag any earlier pass that relied on stale verification.

@@ -2,8 +2,8 @@
 
 Adapted from pstack `principle-type-system-discipline`, MIT License, Copyright (c) 2026 Lauren Tan. See [the pstack license](LICENSE-pstack.txt).
 
-Make the compiler reject impossible states, mismatched primitives, and unhandled variants. Prefer defining errors and special cases out of existence over proliferating handlers.
+Make the compiler reject impossible states, mismatched primitives and unhandled variants.
 
-- **Brand semantic primitives.** `UserId` and `OrderId` are strings underneath but not interchangeable. Give each its own type, such as a branded intersection in TypeScript or a newtype elsewhere. Validate once at creation, trust the type downstream. Brand any two arguments that share a primitive type but mean different things.
-- **Parse external data** into the typed model where it enters. See [Boundary Discipline](boundary-discipline.md).
-- **Derive types from authoritative schemas.** When a protocol buffer, OpenAPI spec, GraphQL schema, database migration, design-token file, or another file owns a shape, derive from it instead of hand-rolling a parallel type.
+- **Brand semantic primitives.** Give arguments with the same underlying type but different meanings, such as `UserId` and `OrderId`, distinct brands or newtypes.
+- **Parse external data** into domain types [at entry](boundary-discipline.md). Validate once at creation and trust the result downstream.
+- **Derive types** from the authoritative schema, such as OpenAPI, a protocol buffer or a database migration. Show which caller mistake the resulting type rules out.

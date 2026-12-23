@@ -148,6 +148,11 @@ const fieldErrors = (
   for (const [field, value] of entries) {
     if (!shippedFields.has(field)) {
       errors.push(`${relative}: frontmatter field \`${field}\` is not allowed`);
+    } else if (
+      field === "disable-model-invocation" &&
+      !z.boolean().safeParse(value).success
+    ) {
+      errors.push(`${relative}: disable-model-invocation must be a boolean`);
     } else if (field === "metadata") {
       if (value == null || Object.getPrototypeOf(value) !== Object.prototype) {
         errors.push(`${relative}: metadata must be a plain object`);

@@ -1,19 +1,20 @@
 # Deliver Green CI
 
-Run from the target repo on the existing `gh` login. Resolve the script path from this installed skill's directory.
+Stay in the target repo with its `gh` login. Set `SHIP_DIR` to the **absolute directory containing this file**. Confirm `"$SHIP_DIR/scripts/check-ci.ts"` exists. Use that bundled gate for every decision. A check listing alone cannot establish success.
 
-1. Run the gate with every check expected on a draft PR from the delivery plan:
+1. List applicable draft and ready-only checks from the plan or workflows. With no expected checks, report incomplete delivery. If all are ready-only, skip to Step 5.
+
+2. Run the gate with one `--expect` per applicable draft check. Once ready, include **all** applicable checks. Omit a conditional job only if the workflow proves it inapplicable. If reported as skipped, pass `--allow-skipped "<name>"` only for such jobs. The gate inspects every reported check.
 
    ```bash
-   node <ship-this-directory>/scripts/check-ci.ts <PR-url> --expect "Check" --expect "Scan ravn-core skills"
+   node "$SHIP_DIR/scripts/check-ci.ts" <PR-url> --expect "<check>" --expect "<another check>"
    ```
 
-   Use the target repo’s check names. Repeat while jobs are pending. For missing checks, investigate triggers, filters, permissions, and approvals. An empty list is incomplete.
+3. Recheck pending jobs. If the head changes, discard stale evidence, inspect the new commit and repeat Step 2 for the current phase. Preserve others' work. Investigate missing jobs, filters, permissions and approvals. Empty or neutral results and pre-existing failures leave delivery incomplete.
 
-2. For a failing check, read its linked logs (`gh run view <run-id> --log-failed` for Actions), reproduce it when possible, and use [Fix Root Causes](../principle-fix-root-causes/SKILL.md). Run the repaired check and relevant regression checks, commit, push, and return to the gate. Each push requires fresh CI evidence. Rerun only an identified transient infrastructure failure. Preserve the repo's gates and thresholds. Bound the loop by [Test the Contract](../principle-test-the-contract/SKILL.md#bound-the-loop).
+4. On failure or blockage **first restore draft if ready**. Run `gh pr ready <PR-url> --undo` and confirm draft status. If unsuccessful, stop and report actual or unknown status.
+   - For credentials, outages or required approvals, report incomplete delivery, blocker and check links.
+   - Read failed logs (`gh run view <run-id> --log-failed` for Actions). Reproduce locally where possible. Follow [Fix Root Causes](../principle-fix-root-causes/SKILL.md) and [Test the Contract's limit](../principle-test-the-contract/SKILL.md#bound-the-loop). Preserve gates and thresholds. Rerun jobs only for known transient infrastructure failures.
+   - Ask before changing scope. Verify repairs and regressions, commit, push and restart at Step 1. Each push invalidates earlier evidence.
 
-3. If a fix changes the approved scope, ask the user to settle that decision. If credentials, an external outage, or required human approval prevent progress, retain the draft and report incomplete delivery with the blocker and check links. Pre-existing failures also leave delivery incomplete.
-
-4. A conditional job may be omitted from `--expect`, or named with `--allow-skipped`, only after confirming from the workflow that it does not apply to this change. Required applicable checks must pass. The gate inspects all reported checks, including those outside the expected list. A neutral result is incomplete.
-
-5. Once the draft checks pass, mark the PR ready with `gh pr ready <PR-url>`, then run the gate again with the full expected list, including checks triggered by readiness. If no checks run on drafts, mark ready to trigger them and begin the gate with the full list. If these fail or cannot run, return it to draft with `gh pr ready <PR-url> --undo` and continue the loop; trigger ready-only checks again after the repair. Keep the final gate output as evidence; report success only for the head it verified.
+5. For a draft with passing checks or none applicable yet, run `gh pr ready <PR-url>` and repeat from Step 2. For a ready PR, finish only on a passing full gate at the final head. Keep its output and report that head.

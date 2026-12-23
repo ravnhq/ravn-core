@@ -13,14 +13,10 @@ metadata:
 
 Adapted from pstack `principle-foundational-thinking`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-Get the data shape right and most of the logic becomes obvious.
+1. Open the design with every read and write, naming the actor, key, frequency and volume.
+2. Fit the common operations first. Use a map for ID lookup, a sorted index for ranges or a state machine for a lifecycle. See [Model the Domain](../domain-modeling/MODEL-THE-DOMAIN.md). Reuse existing key and name types. Share a structure only when its meanings match.
+3. Define core types before functions. Walk each operation through them. Revise shapes that force needless scans, casts or synchronized copies, or allow contradictions such as success with an error.
+4. Explain what happens when writes overlap. For lost or corrupted updates, apply [Separate Before Serializing Shared State](../principle-separate-before-serializing-shared-state/SKILL.md).
+5. Remove dead code first, then build shared prerequisites such as types, test setup and CI checks.
 
-1. **List the access patterns.** Write down each read and write: who does it, by what key, how often, and how much data. When you propose a design, open with this list, so the reader can check the shape against it.
-2. **Choose the structure that fits the most common ones.** Lookups by ID want a map, ordered ranges want a sorted index, and a lifecycle wants a state machine. [Model the Domain](../domain-modeling/MODEL-THE-DOMAIN.md) covers the choices.
-3. **Define the core types before the functions.** Walk each access pattern through them on paper. If one needs a scan, a cast, or a second copy kept in sync, change the types. Also change them if they allow a contradiction, such as a succeeded run that carries an error. Reuse the types the code already has for keys and names.
-4. **Ask who else writes it.** Say what happens when two writes to the same data overlap. If one can lose or corrupt the other, use [Separate Before Serializing Shared State](../principle-separate-before-serializing-shared-state/SKILL.md).
-5. **Build what every later step needs first:** shared types, the test setup, the CI check. Dead code goes before that.
-
-Share a structure when two places mean the same thing. Two places that only look alike today can stay separate.
-
-**The test:** can you state each operation in one sentence using only the types? If a sentence needs "unless" or "but first check", the shape is missing something.
+Check that you can express each operation in one sentence using the types. A repeated precondition may belong in the shape.
