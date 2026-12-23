@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -9,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { extensionHook } from "../../evals/hooks.ts";
 import { arms, provider, runnerName, runners } from "../../evals/skill-eval.ts";
@@ -79,6 +80,8 @@ test("each trial starts with only its runner's seed and keeps grader state separ
 
     assert.equal(new Set(homes).size, arms.length);
 
+    const profiles = [".bash_profile", ".zprofile"];
+
     const folders =
       runner.harness === "claude-code"
         ? []
@@ -92,7 +95,10 @@ test("each trial starts with only its runner's seed and keeps grader state separ
       extensionHook("beforeEach", {});
 
       for (const path of homes) {
-        assert.deepEqual(readdirSync(path), folders);
+        assert.deepEqual(
+          readdirSync(path).sort(),
+          [...profiles, ...folders].sort(),
+        );
         writeFileSync(join(path, "prior-case"), "discard");
 
         for (const folder of folders) {
@@ -112,4 +118,41 @@ test("each trial starts with only its runner's seed and keeps grader state separ
     extensionHook("afterEach", {});
     assert.ok(homes.every((path) => existsSync(join(path, "prior-case"))));
   }
+});
+
+test("a login shell in a trial home finds the node running the evals", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "trial-homes-"));
+  const previous = process.env;
+
+  t.after(() => {
+    process.env = previous;
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const [runner] = runners.filter(({ harness }) => harness === "claude-code");
+
+  assert.ok(runner);
+
+  process.env = {
+    ...previous,
+    OPENROUTER_API_KEY: "example",
+    RAVN_EVALS_HOME: join(root, "job"),
+    RAVN_EVALS_SEED: join(root, "seed"),
+    RAVN_EVALS_PRISTINE: join(root, "pristine"),
+    RAVN_EVALS_WORKSPACES: join(root, "workspaces"),
+    RAVN_EVALS_RUNNER: runnerName(runner),
+  };
+
+  mkdirSync(join(root, "pristine"));
+  extensionHook("beforeEach", {});
+
+  const found = execFileSync("bash", ["-lc", "command -v node"], {
+    encoding: "utf8",
+    env: {
+      HOME: provider("sample", "current", runner).config.env?.HOME,
+      PATH: "/usr/bin:/bin",
+    },
+  });
+
+  assert.equal(found.trim(), join(dirname(process.execPath), "node"));
 });
