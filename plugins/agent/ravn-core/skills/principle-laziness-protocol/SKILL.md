@@ -1,8 +1,9 @@
 ---
 name: principle-laziness-protocol
 description: >-
-  Apply when sizing a diff or tempted to add an abstraction, option, or layer. Make the smallest change that solves the problem.
-disable-model-invocation: true
+  Use when deciding whether to add a new helper, abstraction, config, or module
+  versus making the smallest direct change ("should I build a helper or keep it
+  minimal?", "smallest diff"). Read before adding files, options, or layers.
 license: See LICENSE.txt
 metadata:
   proof: subjective

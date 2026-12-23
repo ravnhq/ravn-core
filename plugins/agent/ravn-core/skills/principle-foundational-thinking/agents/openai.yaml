@@ -1,5 +1,3 @@
 interface:
   display_name: "Foundational Thinking"
   short_description: "Get the data shape right before the logic"
-policy:
-  allow_implicit_invocation: false

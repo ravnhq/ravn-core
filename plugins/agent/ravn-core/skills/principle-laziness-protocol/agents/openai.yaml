@@ -1,5 +1,3 @@
 interface:
   display_name: "Laziness Protocol"
   short_description: "Make the smallest change that solves it"
-policy:
-  allow_implicit_invocation: false

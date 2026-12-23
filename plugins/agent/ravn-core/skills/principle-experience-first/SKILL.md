@@ -1,8 +1,9 @@
 ---
 name: principle-experience-first
 description: >-
-  Apply to product, UX, API, and scope tradeoffs. Choose what is better for the person using it over what is easier to build.
-disable-model-invocation: true
+  Use when evaluating whether a UI, product, UX, or API shortcut is good enough
+  for the user versus cheaper to build ("good enough?", "zero work vs UX",
+  "worth the polish?"). Read before recommending a tradeoff.
 license: See LICENSE.txt
 metadata:
   proof: subjective

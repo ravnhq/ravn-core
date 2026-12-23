@@ -25,7 +25,7 @@ Adapted from the pstack Worktree and simulator cleanup playbook, MIT License, Co
 
 4. **Pause on irreversible loss.** `wip:N` is N tracked uncommitted edits. Show the diff and get a decision first: a clean worktree can be recreated from its branch, and uncommitted work cannot. `scratch:N` is untracked throwaway, safe to drop, but name the files. Clean, merged, and not in use proceeds. `wip` and in-use pause.
 
-5. **Prune the confirmed set.** For each path, run `git worktree remove --force <path>`. If the directory survives on ignored build output, delete it with `rm -rf <path>`, then run `git worktree prune`. Branch refs survive, so no commits are lost. Confirm with `df -h /` and list the worktrees again.
+5. **Prune the confirmed set.** For each path, run `git worktree remove --force <path>`. If the directory survives on ignored build output, delete it with `rm -rf <path>`, then run `git worktree prune`. Branch refs survive for branch checkouts; a `detached` worktree has no branch ref, so verify its commits are merged or create a branch before removing it. Confirm with `df -h /` and list the worktrees again.
 
 6. **Reclaim the rest.** On macOS, simulators are usually the next largest:
    - `xcrun simctl --set testing delete all` for XCTest device clones

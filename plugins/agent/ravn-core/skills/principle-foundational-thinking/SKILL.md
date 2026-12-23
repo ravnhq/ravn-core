@@ -1,8 +1,9 @@
 ---
 name: principle-foundational-thinking
 description: >-
-  Apply before writing logic. Choose the core types and data structures from how the data is read and written, and put shared groundwork first.
-disable-model-invocation: true
+  Use when designing schemas, tables, indexes, or core data structures from read
+  and write access patterns before writing logic ("what should the data look
+  like?", "how should we store this?"). Read before proposing tables or types.
 license: See LICENSE.txt
 metadata:
   proof: subjective

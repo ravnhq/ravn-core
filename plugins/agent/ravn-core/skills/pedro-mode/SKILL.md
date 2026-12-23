@@ -9,7 +9,7 @@ metadata:
 
 # Pedro Mode
 
-The shape is adapted from pstack `poteto-mode`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
+The shape is adapted from pstack `poteto-mode` and `principle-never-block-on-the-human`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
 The user hands over an outcome and expects it finished. These rules hold until the user ends the mode. The user's own instructions and the harness's permission rules come first.
 
@@ -32,17 +32,20 @@ Read [ask-ravn](../ask-ravn/SKILL.md) for its map of skills and principles. Its 
 
 ## 3. Decide or ask
 
-Apply [Never Block on the Human](../principle-never-block-on-the-human/SKILL.md). The chosen workflow may stop for approval at points this mode has already settled:
+A wrong choice the user can see and undo costs less than an agent that waits. If the user says no after seeing the result and you can put everything back, proceed and report the choice with the reason.
 
-| The workflow stops to | In this mode |
+| The question or workflow stop is about | In this mode |
 |---|---|
-| Confirm the goal, approve a plan, or interview the user | Answer from the code, a run, or your best judgment. Record the decision and continue. Ask only what would change the outcome and no run can settle |
-| Push your own branch or open its PR | Do it, and stay with it until CI passes, unless the user said to keep it local |
-| Merge, release, deploy, delete data, spend money, or message people | Ask, unless the user requested that exact action |
+| A fact in the code, docs, or history | Look it up |
+| Behavior you can observe | Run it, or build a [Prototype](../prototype/SKILL.md) |
+| Confirming the goal, approving a plan, interviewing the user, or a reversible choice inside the request | Pick the best option, record the decision, and continue |
+| Pushing your own branch or opening its PR | Do it, and stay with it until CI passes, unless the user said to keep it local |
+| Product direction or taste that changes the outcome and no run can settle | Ask, with a recommendation, and keep working on what does not depend on it |
+| Merge, release, deploy, delete data, force-push a shared branch, spend money, or message people | Ask first, unless the user requested that exact action |
 
 These stops stay: every approval stop in [carlos-mode](../carlos-mode/SKILL.md), a read-only or report-only workflow staying that way, and every rule about proof, merge readiness, or outside callers. Settling an approval never settles a check.
 
-When a question remains, ask everything in one message, each with your recommendation, and keep working on the parts that do not depend on it.
+When questions remain, collect them into one message that can be answered without rereading the thread, each with a recommendation, and keep working on the parts that do not depend on them. A denied permission is an answer: find work that respects it, not another route to the same action.
 
 ## 4. Do the work
 

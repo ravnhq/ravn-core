@@ -85,11 +85,10 @@ Use this table when the user asks for guidance on a specific engineering decisio
 |---|---|
 | Debugging a symptom | [fix-root-causes](../principle-fix-root-causes/SKILL.md) |
 | Two or more fixes on one premise have failed | [attack-the-premise](../principle-attack-the-premise/SKILL.md) |
-| Sizing a diff, or tempted to add an abstraction or option | [laziness-protocol](../principle-laziness-protocol/SKILL.md) (user-invoked) |
-| Choosing core types and data structures before writing logic | [foundational-thinking](../principle-foundational-thinking/SKILL.md) (user-invoked) |
-| Trading user experience against build effort or scope | [experience-first](../principle-experience-first/SKILL.md) (user-invoked) |
+| Sizing a diff, or tempted to add an abstraction or option | [laziness-protocol](../principle-laziness-protocol/SKILL.md) |
+| Choosing core types and data structures before writing logic | [foundational-thinking](../principle-foundational-thinking/SKILL.md) |
+| Trading user experience against build effort or scope | [experience-first](../principle-experience-first/SKILL.md) |
 | Planning a rewrite or migration in phases | [deprecate-and-migrate](../deprecate-and-migrate/references/phased-rewrites.md) |
-| Deciding whether to ask the user or proceed | [never-block-on-the-human](../principle-never-block-on-the-human/SKILL.md) (user-invoked) |
 | Designing validation, adapters, or types across a module interface | [codebase-design](../codebase-design/SKILL.md) |
 | Integrating a new requirement that strains the current design | [redesign-from-first-principles](../principle-redesign-from-first-principles/SKILL.md) |
 | Sequencing an addition, refactor, or rewrite in an existing area | [subtract-before-you-add](../principle-subtract-before-you-add/SKILL.md) |

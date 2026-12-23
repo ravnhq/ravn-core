@@ -100,7 +100,14 @@ before(() => {
   addWorktree("merged", false);
   addWorktree("squashed", true);
   addWorktree("open", true);
+  addWorktree("closed-pr", true);
+  addWorktree("teammate-open", true);
   addWorktree("unknown", true);
+  const detached = join(root, "detached-unmerged");
+  git(repo, "worktree", "add", "-q", "--detach", detached);
+  writeFileSync(join(detached, "detached.txt"), "detached");
+  git(detached, "add", ".");
+  git(detached, "commit", "-qm", "detached");
   writeFileSync(join(addWorktree("edited", false), "a.txt"), "changed");
   writeFileSync(join(addWorktree("scratch", false), "note.txt"), "note");
   addWorktree("chat", false);
@@ -126,7 +133,13 @@ before(() => {
 
   writeFileSync(
     join(bin, "gh"),
-    `#!/bin/sh\necho '[{"number":7,"state":"MERGED","headRefName":"squashed"},{"number":8,"state":"OPEN","headRefName":"open"}]'\n`,
+    `#!/bin/sh
+if printf '%s\\n' "$@" | grep -qx -- '--author'; then
+  echo '[{"number":7,"state":"MERGED","headRefName":"squashed"},{"number":8,"state":"OPEN","headRefName":"open"},{"number":9,"state":"CLOSED","headRefName":"closed-pr"}]'
+else
+  echo '[{"number":8,"state":"OPEN","headRefName":"open"},{"number":10,"state":"OPEN","headRefName":"teammate-open"}]'
+fi
+`,
   );
   chmodSync(join(bin, "gh"), 0o755);
 });
@@ -146,7 +159,10 @@ test("each worktree gets the bucket its state calls for", () => {
     merged: "safe",
     squashed: "safe",
     open: "hold-open-pr",
+    "closed-pr": "review",
+    "teammate-open": "hold-open-pr",
     unknown: "review",
+    "detached-unmerged": "review",
     edited: "hold-wip",
     scratch: "safe",
     chat: "verify-recent-chat",
@@ -160,10 +176,44 @@ test("rows report the merge, edit, PR, and chat evidence", () => {
   assert.equal(rows.get("merged")?.[2], "YES");
   assert.equal(rows.get("squashed")?.[2], "no");
   assert.equal(rows.get("squashed")?.[5], "#7/merged");
+  assert.equal(rows.get("closed-pr")?.[5], "#9/closed");
+  assert.equal(rows.get("teammate-open")?.[5], "#10/open");
+  assert.equal(rows.get("detached-unmerged")?.[4], "detached");
   assert.equal(rows.get("edited")?.[3], "wip:1");
   assert.equal(rows.get("scratch")?.[3], "scratch:1");
   assert.match(rows.get("chat-old")?.[6] ?? "", /^\d{4}-\d\d-\d\d$/);
   assert.equal(rows.get("merged")?.[6], "-");
+});
+
+test("falls back to Node sizing when du is unavailable", () => {
+  const noDuBin = join(root, "bin-no-du");
+  mkdirSync(noDuBin, { recursive: true });
+  writeFileSync(join(noDuBin, "du"), "#!/bin/sh\nexit 127\n");
+  chmodSync(join(noDuBin, "du"), 0o755);
+
+  const result = spawnSync(process.execPath, [script, repo], {
+    env: { ...env, PATH: `${noDuBin}:${env.PATH}` },
+    encoding: "utf8",
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+
+  for (const [, cells] of rowsByName(result.stdout)) {
+    assert.match(cells[0] ?? "", /^\d+(\.\d+)?[MG]$/);
+  }
+});
+
+test("falls back to local main when no origin ref exists", () => {
+  const localOnly = join(root, "local-only");
+  mkdirSync(localOnly, { recursive: true });
+  git(localOnly, "init", "-q", "-b", "main");
+  writeFileSync(join(localOnly, "a.txt"), "a");
+  git(localOnly, "add", ".");
+  git(localOnly, "commit", "-qm", "init");
+
+  const result = audit(localOnly);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^# base: main\n/);
 });
 
 test("the audit leaves worktrees and files as they were", () => {

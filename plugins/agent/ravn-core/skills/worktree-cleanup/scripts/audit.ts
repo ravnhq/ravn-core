@@ -7,6 +7,7 @@
 import { spawnSync } from "node:child_process";
 import {
   closeSync,
+  lstatSync,
   openSync,
   readdirSync,
   readSync,
@@ -20,8 +21,8 @@ import { parseArgs } from "node:util";
 const usage = `Usage: audit.ts [-b|--base <ref>] [repo-path]
   repo-path  defaults to the current repo
   -b         ref the MERGED column checks against, such as origin/integration.
-             Defaults to origin/HEAD, then origin/main, then origin/master.
-             Pass it when PRs merge into another branch.`;
+             Defaults to origin/HEAD, origin/main, origin/master, then local
+             main or master. Pass it when PRs merge into another branch.`;
 
 const dayMs = 86_400_000;
 
@@ -74,7 +75,7 @@ function resolveBase(repo: string, requested: string | undefined) {
 
   const base =
     requested ??
-    [originHead, "origin/main", "origin/master"].find(
+    [originHead, "origin/main", "origin/master", "main", "master"].find(
       (ref) => ref !== "" && resolves(ref),
     );
 
@@ -116,7 +117,15 @@ function resolveBase(repo: string, requested: string | undefined) {
 }
 
 function pullRequests(repo: string): PullRequest[] {
-  const listed = run(
+  const fields = "number,state,headRefName";
+
+  const open = run(
+    "gh",
+    ["pr", "list", "--state", "open", "--limit", "1000", "--json", fields],
+    repo,
+  );
+
+  const mine = run(
     "gh",
     [
       "pr",
@@ -128,18 +137,70 @@ function pullRequests(repo: string): PullRequest[] {
       "--limit",
       "1000",
       "--json",
-      "number,state,headRefName",
+      fields,
     ],
     repo,
   );
 
-  if (!listed.ok) {
+  if (!open.ok && !mine.ok) {
     console.error("warn: gh could not list PRs; the PR column is empty");
 
     return [];
   }
 
-  return JSON.parse(listed.out);
+  if (!open.ok || !mine.ok) {
+    console.error(
+      "warn: gh PR list was partial; the PR column may be incomplete",
+    );
+  }
+
+  const parsed = (result: { ok: boolean; out: string }): PullRequest[] =>
+    result.ok && result.out !== "" ? JSON.parse(result.out) : [];
+
+  // Keep open PRs first (including those by other authors) so an open PR wins
+  // over an older merged or closed PR on the same branch name.
+  const seen = new Set<number>();
+  const combined: PullRequest[] = [];
+
+  for (const pr of [...parsed(open), ...parsed(mine)]) {
+    if (seen.has(pr.number)) continue;
+    seen.add(pr.number);
+    combined.push(pr);
+  }
+
+  return combined;
+}
+
+function dirBytes(dir: string): number {
+  let total = 0;
+
+  try {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+
+      try {
+        total += entry.isDirectory() ? dirBytes(full) : lstatSync(full).size;
+      } catch {
+        // Ignore vanished or unreadable entries while sizing.
+      }
+    }
+  } catch {
+    return 0;
+  }
+
+  return total;
+}
+
+function sizeKib(worktree: string): number {
+  const du = run("du", ["-sk", worktree]);
+
+  if (du.ok) {
+    const parsed = Number(du.out.split("\t")[0]);
+
+    if (Number.isFinite(parsed)) return parsed;
+  }
+
+  return Math.ceil(dirBytes(worktree) / 1024);
 }
 
 function filesUnder(dir: string): string[] {
@@ -253,7 +314,7 @@ function inspect(
   const git = (...args: string[]) => run("git", args, worktree);
   const head = git("rev-parse", "HEAD").out;
   const committed = Number(git("log", "-1", "--format=%ct", "HEAD").out);
-  const kib = Number(run("du", ["-sk", worktree]).out.split("\t")[0]);
+  const kib = sizeKib(worktree);
 
   // A squash-merged branch is not an ancestor of the base, so PR state is the
   // real signal. This catches only fast-forward and rebase merges.
@@ -295,9 +356,15 @@ function inspect(
             ? `ahead${ahead}`
             : "behind";
 
-  const pr = prs.find(
-    ({ headRefName }) => branch !== "" && headRefName === branch,
-  );
+  const branchPrs =
+    branch === ""
+      ? []
+      : prs.filter(({ headRefName }) => headRefName === branch);
+
+  const pr =
+    branchPrs.find(({ state }) => state.toLowerCase() === "open") ??
+    branchPrs.find(({ state }) => state.toLowerCase() === "merged") ??
+    branchPrs[0];
 
   const state = pr?.state.toLowerCase();
 
@@ -311,7 +378,7 @@ function inspect(
       ? "hold-open-pr"
       : recent
         ? "verify-recent-chat"
-        : merged || pr !== undefined
+        : merged || state === "merged"
           ? "safe"
           : "review";
 
