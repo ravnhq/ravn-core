@@ -1,0 +1,5 @@
+interface:
+  display_name: "Pedro Mode"
+  short_description: "Pick the right workflow and run it to proof"
+policy:
+  allow_implicit_invocation: false

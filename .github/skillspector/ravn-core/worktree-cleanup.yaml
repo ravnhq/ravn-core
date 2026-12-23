@@ -1,0 +1,12 @@
+# SkillSpector baseline — findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+version: 2
+scanner_version: 2.12.0
+rules: []
+fingerprints:
+- hash: sha256:6e523cca45a7cbb2dc54d926f2295cfb271a75b11eade0993288054272a9b07a
+  rule_id: LP3
+  file: SKILL.md
+  reason: Shipped frontmatter is limited to fields that behave the same in every harness,
+    so permissions stay undeclared. The bundled script only reads git, PR, and transcript
+    state; the skill body names every deleting command.

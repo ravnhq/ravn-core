@@ -1,0 +1,5 @@
+interface:
+  display_name: "Optimize"
+  short_description: "Improve one measured number and prove the gain"
+policy:
+  allow_implicit_invocation: false

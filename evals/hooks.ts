@@ -1,5 +1,5 @@
-import { cpSync, mkdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { TestCase } from "promptfoo";
 import { z } from "zod";
 import { arms, runnerName, runners, subjectHomes } from "./skill-eval.ts";
@@ -29,6 +29,14 @@ function resetSubjectHomes() {
   for (const arm of arms) {
     const home = join(root, arm);
     mkdirSync(home, { recursive: true, mode: 0o700 });
+
+    // Codex runs commands in a login shell, and some systems (nix-darwin, for
+    // one) reset PATH in the system profile, which hides node from the agent.
+    for (const profile of [".bash_profile", ".zprofile"])
+      writeFileSync(
+        join(home, profile),
+        `export PATH="${dirname(process.execPath)}:$PATH"\n`,
+      );
 
     if (runner.harness === "claude-code") continue;
 

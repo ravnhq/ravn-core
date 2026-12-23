@@ -37,6 +37,7 @@ Done when every match is classified and each outside caller has a measurement me
 Treat HTTP routes/aliases, queue topics, webhooks, published exports, CLI flags, config/env keys, shared DBs, and stored data as externally reachable even with zero local callers.
 
 - **All callers share one deploy and a coordinated break is allowed:** read [the internal-caller path](references/internal-callers.md) and [Build the Lever](../principle-build-the-lever/SKILL.md) (for repeated edits) and follow them.
+- **The work is a rewrite in several phases inside one deploy:** also read [Phased Rewrites](references/phased-rewrites.md) to say where breakage is allowed and until when.
 - **Outside or older-deploy callers exist:** follow Steps 3–5 across separate deploys.
 
 ### 3. Expand

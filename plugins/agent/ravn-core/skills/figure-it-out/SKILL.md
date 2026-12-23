@@ -34,6 +34,7 @@ Decompose into atomic, independently landable units: riskiest unknown first; sub
 
 - **Build the harness and baseline first:** run the pre-change code on the check's inputs and save its outputs as the baseline ("old value vs. new value" per input, rerunnable by a reviewer). A test pass count is a gate, not a baseline. Log and report every input whose value changes.
 - **Sketch one-way doors once:** use [Sketch First](../codebase-design/SKETCH-FIRST.md) for one-way-door design decisions; skip it for mechanical work. The smallest change meeting the predicate wins.
+- **Plan rewrites toward the end state:** for a rewrite or migration in phases, use [Phased Rewrites](../deprecate-and-migrate/references/phased-rewrites.md) to say where breakage is allowed and until when.
 - **Build levers for repeated work:** read [Build the Lever](../principle-build-the-lever/SKILL.md). If delegating, give each worker explicit inputs, a verifiable output, and an owned write scope per [Separate Before Serializing Shared State](../principle-separate-before-serializing-shared-state/SKILL.md) (same harness and model family; without subagents, run units sequentially yourself).
 - **Commit the plan, harness, and baseline** beside the decision trail before the first product edit. Phase C starts only when that commit replays the old outputs. If inputs or harness change later, rerun against the pre-change revision — never use post-change values as baseline.
 
