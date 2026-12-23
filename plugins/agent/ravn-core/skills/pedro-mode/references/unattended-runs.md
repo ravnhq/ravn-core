@@ -2,35 +2,26 @@
 
 Adapted from the pstack Autonomous run playbook, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](../LICENSE.txt).
 
-Use this when the user leaves you running. Being unattended does not widen what you may do: the limits in [Decide or ask](../SKILL.md#3-decide-or-ask) still hold.
+Keep the [same permissions](../SKILL.md#3-decide-or-ask) while the user is away.
 
 ## Before the first step
 
-1. Write the exit condition as a check that can fail: "all 14 routes return 200 on the new server", not "migration done".
-2. List what could need the user, such as a login, an approval, or a product choice. If they are still here, ask now, all at once.
-3. Start a decision log with [Show Me Your Work](../../show-me-your-work/SKILL.md).
+Write a falsifiable exit condition, such as “all 14 routes return 200 on the new server.” Identify logins, approvals and product decisions the user may need to supply. Ask together while they are available. Start [Show Me Your Work](../../show-me-your-work/SKILL.md).
 
 ## Each round
 
-1. Choose the smallest step that moves the exit condition.
-2. Do it and run its check.
-3. Commit it if it helped. Revert it in full if it did not. "Might help" is a revert.
-4. Log the step, the evidence, and the state of the exit condition.
-
-Fix problems that stand in the way, such as a flaky check or a broken script, in their own commit. Then return to the exit condition.
+Take the smallest step toward the exit condition. Check the result. Commit proven progress and revert your own unsuccessful changes in full. Log the step, evidence and current state. Fix blocking problems in separate commits.
 
 ## Waiting
 
-When you wait on CI, a deploy, or a long job, use the harness's own notification or background task, with a slower timed check as a fallback. If the harness cannot wake you, save the state and end the turn with the command that resumes the work.
+For CI, deploys and long jobs, prefer harness notifications or background tasks with a slower timed check as fallback. If the harness cannot wake you, save progress and end with the resume command.
 
 ## Blocked or stuck
 
-- **Needs the user:** note the question, park that part, and continue with the rest.
-- **No progress after three rounds:** stop repeating. Test the assumption the attempts share ([Attack the Premise](../../principle-attack-the-premise/SKILL.md)), then change approach.
-- **Everything left is blocked:** stop, and leave a handoff with [Pause Safely](../../pause-safely/SKILL.md).
+- Park questions for the user and continue independent work.
+- After two failures on one premise, [test the assumption](../../principle-attack-the-premise/SKILL.md). After [three failed rounds on the same check](../../principle-test-the-contract/SKILL.md#bound-the-loop), stop that work for human review. Continue independent tasks.
+- If everything is blocked, report the blocker, state and next action in chat. Use [Pause Safely](../../pause-safely/SKILL.md) only on a requested pause or handoff.
 
 ## Ending
 
-Stop when the exit condition passes on the real thing. Never loosen it to finish. If it does not pass, report that first.
-
-**Reply:** the exit condition and its final state, what landed, what you reverted, decisions made for the user, open questions, and the log path.
+Require the original exit condition to pass on the real artifact. Lead with any miss. Report the final check, changes kept and reverted, decisions, open questions and log path.

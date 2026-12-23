@@ -5,46 +5,36 @@
 ```md
 # {Context Name}
 
-{One or two sentence description of what this context is and why it exists.}
+{What this context covers and why, in one or two sentences.}
 
 ## Language
-
-**Order**:
-{A one or two sentence description of the term}
-_Avoid_: Purchase, transaction
 
 **Invoice**:
 A request for payment sent to a customer after delivery.
 _Avoid_: Bill, payment request
-
-**Customer**:
-A person or organization that places orders.
-_Avoid_: Client, buyer, account
 ```
 
 ## Rules
 
-- **Be opinionated.** When multiple words exist for the same concept, pick the best one and list the others under `_Avoid_`.
-- **Keep definitions tight.** One or two sentences max. Define what it IS, not what it does.
-- **Only terms specific to this project's context.** General programming concepts (timeouts, error types, utility patterns) don't belong, however heavily the project uses them.
-- **Group terms under subheadings** when natural clusters emerge. If all terms belong to a single cohesive area, a flat list is fine.
+- Give each project-specific concept one canonical term and list synonyms under `_Avoid_`. Omit general programming concepts.
+- Define what each concept is in one or two sentences. Use subheadings only for natural clusters.
 
 ## Multi-context repos
 
-A `GLOSSARY-MAP.md` at the repo root lists the contexts, where they live, and how they relate:
+The root `GLOSSARY-MAP.md` links each context and records relationships.
 
 ```md
 # Glossary Map
 
 ## Contexts
 
-- [Ordering](./src/ordering/GLOSSARY.md): receives and tracks customer orders
-- [Billing](./src/billing/GLOSSARY.md): generates invoices and processes payments
-- [Fulfillment](./src/fulfillment/GLOSSARY.md): manages warehouse picking and shipping
+- [Ordering](./src/ordering/GLOSSARY.md) receives orders.
+- [Fulfillment](./src/fulfillment/GLOSSARY.md) ships orders.
+- [Billing](./src/billing/GLOSSARY.md) collects payments.
 
 ## Relationships
 
-- **Ordering → Fulfillment**: Ordering emits `OrderPlaced` events; Fulfillment consumes them to start picking
-- **Fulfillment → Billing**: Fulfillment emits `ShipmentDispatched` events; Billing consumes them to generate invoices
-- **Ordering ↔ Billing**: Shared types for `CustomerId` and `Money`
+- **Ordering → Fulfillment** sends `OrderPlaced` to start picking.
+- **Fulfillment → Billing** sends `ShipmentDispatched` to trigger invoicing.
+- **Ordering ↔ Billing** share `CustomerId` and `Money`.
 ```

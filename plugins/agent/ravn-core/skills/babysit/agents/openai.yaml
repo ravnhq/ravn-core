@@ -1,5 +1,5 @@
 interface:
   display_name: "Babysit"
-  short_description: "Bring a PR or stack to merge-ready, merged on request, or a blocker"
+  short_description: "Prepare a PR or stack for merge and merge only on request"
 policy:
   allow_implicit_invocation: false

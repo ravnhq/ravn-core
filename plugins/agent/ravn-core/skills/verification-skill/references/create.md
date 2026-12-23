@@ -1,18 +1,22 @@
 # Create a verification skill
 
-Create a project-local `verify-<app>` skill that drives the real app and preserves evidence.
+Inspect the real user surface, launch path, auth, data, existing automation and isolation needs. Resolve startup issues or report the blocker first. Ask only for missing decisions. Keep product code unchanged.
 
-Inspect the repository for its user-facing surface, launch command, readiness signal, auth/data needs, existing automation, observable outputs, and isolation constraints. Ask only for missing decisions. Fix or report startup failures before generating instructions; label temporary scaffolding and remove it during cleanup.
+Write a project-local `verify-<app>/SKILL.md` with a name, description and these sections.
 
-Generate `SKILL.md` with name/description and these grounded sections:
+- **Launch.** Start from empty storage, including migrations and seed data. Give exact commands, a usable readiness check and teardown. A health endpoint can pass during initialization. Give short-lived CLIs a fresh isolated session.
+- **Doctor.** Check the instance, build, port ownership and auth read-only.
+- **Drive.** Use real user paths, stable selectors or commands and existing harnesses.
+- **Evidence.** Capture the action, resulting state and side effects. Check what dry runs actually skip. Avoid internal setters and test-only shortcuts.
+- **Cleanup.** Stop only owned processes. Remove scratch data and labeled temporary scaffolding, including failed attempts. Keep evidence.
+- **Helpers.** Give runnable commands for each executable script.
 
-- Launch: exact commands, readiness, teardown. Launch reaches a usable state from an empty data dir, including migrations and seed data; ready means usable, not just a process answering (a database health check can pass while its init scripts still run). Short-lived CLIs use fresh isolated sessions.
-- Doctor: read-only checks for the correct live instance, build, port ownership, and auth.
-- Drive: real user paths and stable selectors/commands; prefer existing harnesses.
-- Evidence: actions, resulting state, and side effects. Observe what dry-run modes actually skip. Avoid internal setters and test-only shortcuts.
-- Cleanup: stop only owned processes and remove scratch state, preserving evidence.
-- Helpers: executable scripts with documented invocations.
+Use the [feature map](feature-map-example/README.md) to write `features/README.md` and recipes for the top 3–5 features. Each needs `Sub-features`, `How to get to it (user POV)`, `Driving it with <harness>` and `Gotchas`. If seed data lacks a prerequisite, fail the journey and document why in `Gotchas`. Preserve the user's path.
 
-Seed `features/README.md` and files for the top 3–5 user-facing features using [the feature-map example](feature-map-example/README.md). Each file needs `Sub-features`, `How to get to it (user POV)`, `Driving it with <harness>`, and `Gotchas`. When the seed data lacks a precondition a journey needs, the journey reports a failure and the reason goes in that feature's `Gotchas`; keep the journey as the user walks it.
+## Check the driver
 
-Run the generated instructions: launch, doctor, drive one mapped feature, capture evidence, clean up, and confirm evidence survives. Clean failed attempts too. Unexecuted instructions are a draft. If you proved them on a stand-in for the real target (a container for a fresh VM, a local stack for a remote one), list every setup step the stand-in did that the target will not; those stay unverified until a run on the real target covers them. Point to `verification-skill maintain` for upkeep; schedule nothing unless requested.
+Set pass and fail conditions before running. Require **both** the expected status and observable result for each step, including expected errors. Compare exact output when whitespace matters. Make the driver fail on any mismatch. In scratch, prove it rejects a wrong result and a failed command with plausible output.
+
+## Prove one journey
+
+Follow the generated guide through launch, doctor, one mapped journey, evidence capture and cleanup. Verify evidence survived. Label unexecuted steps as draft. For a stand-in, list setup differences and what still needs the real target. Name `verification-skill maintain` for upkeep. Schedule nothing unless requested.

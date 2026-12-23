@@ -2,7 +2,7 @@
   "name": "ravn-core",
   "private": true,
   "type": "module",
-  "version": "0.40.0",
+  "version": "0.40.1",
   "license": "MIT",
   "exports": {
     ".": "./opencode/index.ts",
@@ -11,6 +11,7 @@
     "./promptify": "./promptify/engine.ts"
   },
   "files": [
+    "hooks",
     "opencode",
     "skills",
     "pi",
@@ -30,6 +31,7 @@
       "./skills"
     ],
     "extensions": [
+      "./pi/activation.ts",
       "./pi/promptify.ts"
     ]
   }

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Bad Test Terminator"
+  short_description: "Prune weak tests or install and update Oxlint guards"

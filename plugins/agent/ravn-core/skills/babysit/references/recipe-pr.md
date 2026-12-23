@@ -1,10 +1,8 @@
 # Recipe PR
 
-For an `INCONCLUSIVE` verdict because no recipe reaches a behavior the diff changes. Writing the recipes is your task, not the user's: open them as their own PR for a person to review, then stop. Never push them to the PR you are merging.
+For `INCONCLUSIVE` because an existing guide lacks coverage, open a separate PR for human review. Never push recipes to the PR being verified.
 
-1. In a new worktree, branch `verify/<pr>-recipes` from `origin/<base>`. Add a recipe for each behavior the verifier listed, in the skill's own format: a feature file under `features/` and its entry in the index, with any driver beside the skill's others. Use [verification-skill maintain](../../verification-skill/references/maintain.md) to check the recipe. Add only: leave every existing recipe, its pass criteria, and the skill's launch and doctor steps unchanged.
-2. Drive each new recipe on the PR's head, in a worktree at `<sha>` with the recipe branch merged in locally and never pushed, and confirm it shows the behavior. Run it on the base too, where it must show the behavior absent or failing.
-3. Commit, push the recipe branch, and open a PR against the base with `gh pr create`, titled `test: add <skill> recipes for <behavior>` or in the repo's convention. The body names the PR it unblocks and each recipe's results on head and base. Leave it unapproved, unmerged, and unenqueued.
-4. Report the recipe PR as the blocker, by Step 10. Once a person merges it, the base has moved, so the next "merge it" gets a fresh verdict that drives the new recipes.
-
-A behavior you cannot write a working recipe for is a blocker, with the verifier's reason.
+1. In a new worktree, branch `verify/<pr>-recipes` from `origin/<base>`. Add each missing `features/` recipe, index entry and any driver in the guide's format. Leave existing recipes, criteria, launch and doctor unchanged. Check with [verification-skill maintain](../../verification-skill/references/maintain.md) and commit locally.
+2. In a disposable worktree at `<sha>`, merge the recipe branch locally without pushing. Require every new recipe to demonstrate the behavior there and its absence or failure on the base. If any cannot, report the blocker with the verifier's reason.
+3. Push only the recipe branch. Run `gh pr create` against the base with title `test: add <skill> recipes for <behavior>` or the repo convention. Include the PR it unblocks and each head and base result. Never approve, enqueue or merge it.
+4. Report the recipe PR as the blocker per Step 10 and stop. After a human merges it, the next merge request needs a fresh verdict using the new recipes.

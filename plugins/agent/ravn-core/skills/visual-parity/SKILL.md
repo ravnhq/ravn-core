@@ -1,6 +1,6 @@
 ---
 name: visual-parity
-description: Migrate or rebuild UI so it renders the same, checking every component state against a frozen screenshot baseline with an image diff.
+description: Migrate UI against frozen screenshots and prove each state matches by image diff.
 disable-model-invocation: true
 license: See LICENSE.txt
 metadata:
@@ -11,32 +11,24 @@ metadata:
 
 Adapted from the pstack Visual parity playbook, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-The baseline is the spec. An image diff decides whether two renders match; looking at them does not.
-
 ## Step 1. Freeze the baseline
 
-Before any migration, script screenshots of the current UI in every state in scope: default, hover, focus, disabled, loading, empty, error, long content, and each theme and breakpoint the product supports. Reuse the repo's visual test setup when it has one.
+Before migrating, cover every in-scope state (default, hover, focus, disabled, loading, empty, error, long content), theme and breakpoint. If the UI cannot render here, stop with code unchanged. Report what's missing and list the required states, themes and breakpoints.
 
-Make the capture repeatable: fixed viewport, device scale, fonts, data, and clock, with animations off. Capture the unchanged UI twice and diff the two sets.
+Script screenshots using existing visual tests when available. Fix viewport, device scale, fonts, data and clock. Disable animations. Diff two captures of the unchanged UI. Require zero difference by default. If noise remains after stabilizing capture, measure it and declare the tolerance now.
 
-Done when that diff is zero, a deliberate one-pixel change is caught, and the baseline is committed. If rendering noise remains after the capture is fixed, measure it and state the tolerance now, before migrating.
-
-If the UI cannot be rendered here, stop with the code unchanged. Say what is missing, and list the states and themes the baseline has to cover once it can be captured. Copying the styles over by reading them is not a baseline.
+Prove the chosen comparison still detects a deliberate one-pixel change, undo it and commit the clean baseline. Stop if the control fails.
 
 ## Step 2. Migrate one component at a time
 
-Move shared pieces first, because everything else depends on them. After that, separate components can go to separate worktrees, each with one owner.
-
-During the migration, leave the baseline, the capture script, and the tolerance alone, and do not restructure a component only to make a diff pass. If the baseline itself looks wrong, stop and ask the user, since changing it changes the spec.
+Move shared pieces first. Independent components may use separate worktrees with one owner each. Freeze baseline, capture script and tolerance throughout. If the baseline seems wrong, stop and ask the user before changing the spec.
 
 ## Step 3. Diff until it matches
 
-Run the capture and diff for the component's states. For each mismatch, open the diff image, find the property that differs, and fix it there. Repeat until every state is within the tolerance from Step 1.
-
-Then use the component: click, type, tab through it. Matching pixels say nothing about behavior or accessibility.
+Diff every state against its baseline. Inspect mismatched images, fix the differing property directly and repeat until all are within tolerance. Avoid restructuring just to pass. Then check behavior and accessibility by clicking, typing and tabbing through the component.
 
 ## Step 4. Deliver
 
-Push only with the user's authorization. Open one draft PR per component or safe batch, with a body from the [pr skill](../pr/SKILL.md) and the diff results under Evidence, and follow [Deliver Green CI](../ship-this/DELIVER-GREEN-CI.md).
+Only with push authorization, push and open one draft [PR](../pr/SKILL.md) per component or safe batch. Include diffs under Evidence and follow [Deliver Green CI](../ship-this/DELIVER-GREEN-CI.md).
 
-**Reply:** the diff result for each component and state, the baseline and capture command, the tolerance, and what is left to migrate.
+Report diff results by component and state, interaction checks, baseline path, capture command, tolerance and remaining work.

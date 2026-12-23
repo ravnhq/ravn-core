@@ -1,6 +1,6 @@
 ---
 name: worktree-cleanup
-description: Reclaim disk space by auditing git worktrees, pruning the ones no longer in use, and clearing old simulators and caches.
+description: Audit Git worktrees and reclaim space from unused checkouts, simulators and caches.
 disable-model-invocation: true
 license: See LICENSE.txt
 metadata:
@@ -11,29 +11,33 @@ metadata:
 
 Adapted from the pstack Worktree and simulator cleanup playbook, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-1. **Snapshot and audit.** Record `df -h /`, then run the bundled script. It only reads.
+Record `df -h /` and run the bundled audit in the background.
 
-   ```bash
-   node <this-skill-dir>/scripts/audit.ts [-b <pr-base-ref>] [repo-path]
-   ```
+```bash
+node <this-skill-dir>/scripts/audit.ts [-b <pr-base-ref>] [repo-path]
+```
 
-   Without `-b` it checks `MERGED` against `origin/HEAD`, so pass `-b origin/<branch>` when PRs target another branch. It takes paths from `git worktree list`; do the same, because a hand-typed path misses worktrees kept elsewhere. It classifies each worktree by size, age, merge state, uncommitted work, lock, PR state, and the newest chat that touched it, then suggests a bucket. The transcript scan is slow, so run it in the background.
+Check the reported base. Pass `-b origin/<branch>` for a different PR target. The script may fetch the base and checks PRs and recent chats. **For audit only, report the table and warnings and stop. Delete nothing.**
 
-2. **Treat the bucket as advice.** The chats the user has pinned or active decide what is in use. Get that set from the user or the harness's session list and check every candidate against it. It wins over a `safe` bucket.
+## Check every candidate, even `safe`
 
-3. **Verify usage before deleting.** For every `verify-recent-chat` row, and anything you doubt, read the transcripts and find whether the chat is pinned or ongoing and which worktrees it touches. Send this to subagents when the harness has them, since transcripts are large ([Guard the Context Window](../ship-this/references/guard-the-context-window.md)). A pinned chat's background agents can use sibling worktrees whose names never appear in the session list.
+Use exact paths from `git worktree list`. Proceed only for unused, unlocked worktrees with verified merges, no open PR and no pending edits. Hold uncertain rows, including stale merge or incomplete PR evidence.
 
-4. **Pause on irreversible loss.** `wip:N` is N tracked uncommitted edits; `wip:?` means `git status` failed there, so inspect it by hand. Show the diff and get a decision first: a clean worktree can be recreated from its branch, and uncommitted work cannot. `scratch:N` is untracked throwaway, safe to drop, but name the files. `hold-locked` means someone ran `git worktree lock`; keep it unless the user says to unlock it. Clean, merged, and not in use proceeds. `wip`, locked, and in-use pause.
+- Check active and pinned chats via the harness or user, including background agents in sibling worktrees. For `verify-recent-chat` and doubtful cases, inspect relevant transcript excerpts. Delegate large reads when available and permitted ([Guard the Context Window](../ship-this/references/guard-the-context-window.md)).
+- `hold-locked` needs explicit permission to unlock. For tracked `wip:N` show the redacted diff and get a decision. For `wip:?` resolve the status failure first.
+- `scratch:N` counts only untracked entries. Even for `clean` or `safe`, check every untracked and ignored name with `git status --porcelain -z --untracked-files=all --ignored` inside the worktree. Hold anything of uncertain value.
+- Verify the actual tip, including for squash merges. For `detached` commits without merge proof, preserve them on a branch before any approved removal.
 
-5. **Prune the confirmed set.** For each path, run `git worktree remove --force <path>`. If that command fails, hold the worktree and report the error. If it succeeds and ignored build output is left behind, delete the directory with `rm -rf <path>`. Then run `git worktree prune`. Branch refs survive for branch checkouts; a `detached` worktree has no branch ref, so verify its commits are merged or create a branch before removing it. Confirm with `df -h /` and list the worktrees again.
+## Reclaim space within scope
 
-6. **Reclaim the rest.** On macOS, simulators are usually the next largest:
-   - `xcrun simctl --set testing delete all` for XCTest device clones
-   - `xcrun simctl delete unavailable`
-   - `xcrun simctl runtime list`, then `xcrun simctl runtime delete <id>` for old runtimes
+Immediately before `git worktree remove -- "<path>"`, recheck the tip and repeat the status command, including ignored and untracked names. Hold on any change or failed check. Use `--force` only for confirmed disposable files or approved discards. On removal failure hold the worktree and report the error. After success, remove residual build output only if confirmed disposable. Run `git worktree prune` and list worktrees again. Keep branch refs.
 
-   If more is needed, look at Xcode's `DerivedData` and `iOS DeviceSupport`, editor state backups and snapshots, and package caches (pnpm, uv, brew, yarn). Clear only caches the user has not said to keep.
+For macOS simulators, check usage before removing anything.
 
-No code review catches a slip here, so the checks above are the review.
+- `xcrun simctl --set testing delete all` only when all XCTest clones can go
+- `xcrun simctl delete unavailable` for unavailable devices
+- `xcrun simctl runtime list` then `xcrun simctl runtime delete <id>` for unused runtimes
 
-**Reply:** `df -h /` before and after with the space reclaimed, the worktrees pruned, and one line for each held back: the chat using it, its uncommitted work, or its lock.
+If more is needed, check Xcode's DerivedData and iOS DeviceSupport, editor backups, snapshots and package caches. Clear only disposable items the user hasn't asked to keep.
+
+Report `df -h /` before and after, space reclaimed, items removed and one reason per worktree held.

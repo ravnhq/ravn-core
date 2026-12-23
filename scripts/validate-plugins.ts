@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { pluginDirs } from "./plugins.ts";
 
 const repoDir = join(import.meta.dirname, "..");
@@ -9,9 +8,8 @@ const pluginsDir = join(repoDir, "plugins");
 
 const plugins = pluginDirs(pluginsDir);
 
-const mods = plugins.filter((dir) =>
-  existsSync(join(dir, "hooks", "hooks.json")),
-);
+// Agent plugins can also supply hooks. Only mods run Claude's mod tests.
+const mods = plugins.filter((dir) => basename(dirname(dir)) === "mods");
 
 const steps = [
   { label: "marketplace", args: ["plugin", "validate", repoDir] },

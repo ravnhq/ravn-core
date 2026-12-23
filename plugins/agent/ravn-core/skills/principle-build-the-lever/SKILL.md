@@ -1,10 +1,6 @@
 ---
 name: principle-build-the-lever
-description: >-
-  Apply when an edit, migration, analysis, or check repeats, or when a one-off
-  needs a rerunnable proof. Build the tool that does it or proves it (codemod,
-  script, generator, or a skill your subagents follow) instead of working by
-  hand.
+description: Turn repeated edits, analysis, or proof into a tool others can rerun.
 disable-model-invocation: true
 license: See LICENSE.txt
 metadata:
@@ -15,18 +11,15 @@ metadata:
 
 Adapted from pstack `principle-build-the-lever`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-Build the lever when the same edit lands at three or more call sites, when the work will be repeated, or when a one-off needs a check that others can rerun. Do other small edits by hand.
+Build a tool for the same edit at three or more call sites, work that will recur, or a one-off check others must rerun. Do smaller edits by hand unless the workflow requires a tool.
 
 ## Rules
 
-- **Prove the recipe first:** do the first unit by hand, then build the smallest script that reproduces it (never a framework). Verify by rerunning it on that unit and diffing against your hand-done version. Make it safe to rerun.
-- **Choose the smallest tool for the job.** Use a codemod for repeated edits, a query for analysis, or a rerunnable check for proof. For prose audits, reuse the repo’s lints, type checks, tests, and eval harness.
-- **Prefer a script over fan-out:** if one script can process every unit in a single pass, run it instead of fanning out subagents.
-- **When fanning out to subagents:** write the lever as a shared skill (recipe, verification contract, off-limits files) outside their write scope so no subagent can edit the contract.
-- **Keep the lever in the repo:** write it into the repository (e.g., `scripts/` at the repo or package root) and leave it there. Place it outside any subtree it migrates so later inventories of the old name do not match the tool itself. A script in `/tmp` or deleted after use is no lever.
+- Choose the smallest tool. Use a codemod for edits, a query for analysis, or a scripted check for [proof](../principle-prove-it-works/SKILL.md). Reuse existing lints, type checks, tests and evals for prose audits.
+- Do one unit by hand. Run the tool on the original input and diff against that result. Apply it to the full set, then rerun it. Require no further changes.
+- Keep the tool in the repo, outside the subtree it migrates so old-name searches stay accurate.
+- Prefer one script to parallel agents when it can handle every unit. If delegating, put the recipe, checks and off-limits files in a shared skill outside the agents' write scope.
 
 ## Hand-back
 
-Name the lever in your reply: its path in the tree, the command that ran it, the files it changed, and the result of rerunning it.
-
-Distinct from [Prove It Works](../principle-prove-it-works/SKILL.md), which decides what counts as proof of an output.
+Report the tool's path, command, files changed and rerun result.

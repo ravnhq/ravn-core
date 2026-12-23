@@ -145,10 +145,8 @@ export function subjectHomes() {
   return join(requiredEnv("RAVN_EVALS_HOME"), "subjects");
 }
 
-// Every step runs in promptfoo's fresh copy of the arm's workspace, so no
-// case sees another's changes. "copy", not true: true clones a workspace with
-// no untracked files, as the without-skill arm's usually is, onto a detached
-// HEAD, while arms with installed skills are copied on main.
+// Preserve the branch and installed files for each step. With true,
+// promptfoo can clone a clean tree onto a detached HEAD without the skills.
 export function provider(fixture: string, arm: string, runner: Runner) {
   const label = `${fixture}/${arm}/${runnerName(runner)}`;
 
@@ -299,9 +297,11 @@ export type Case =
   | (Base & { kind: "stay-out"; skills: string[] });
 
 function skillRead(skill: string, count: { min: number } | { max: number }) {
+  // Require a whole directory name. Otherwise formal-verification-skill
+  // also matches verification-skill in both positive and negative checks.
   return {
     type: "trajectory:step-count" as const,
-    value: { type: "command", pattern: `*${skill}/SKILL.md*`, ...count },
+    value: { type: "command", pattern: `*/${skill}/SKILL.md*`, ...count },
   };
 }
 
@@ -525,6 +525,10 @@ export function skillEval(
     defaultTest: {
       options: objectiveOnly ? undefined : { provider: grader },
       metadata: {
+        codexDescriptions:
+          runner.harness === "codex"
+            ? process.env.RAVN_EVALS_CODEX_DESCRIPTIONS === "1"
+            : undefined,
         graderRoute:
           process.env.RAVN_EVALS_GRADER_ROUTE === "codex" && !objectiveOnly
             ? "codex"

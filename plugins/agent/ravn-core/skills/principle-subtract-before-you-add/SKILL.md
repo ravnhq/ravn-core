@@ -1,9 +1,8 @@
 ---
 name: principle-subtract-before-you-add
 description: >-
-  Apply when sequencing an addition, refactor, or rewrite in an existing area.
-  Remove dead code, redundant guards, and stub references first, then build on
-  the simpler base.
+  Use when sequencing an addition, refactor or rewrite in existing code.
+  Decide what can go before building on it.
 license: See LICENSE.txt
 metadata:
   proof: subjective
@@ -13,11 +12,9 @@ metadata:
 
 Adapted from pstack `principle-subtract-before-you-add`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-- **Sequence removal before construction.** Delete dead code, unused abstractions, obsolete config, and superseded branches before adding new behavior on top. When callers still depend on an old API, sequence removal with [Deprecate and Migrate](../deprecate-and-migrate/SKILL.md).
-- **Cut before you polish.** Reach the minimum working surface before investing in ergonomics, tuning, or extra abstraction.
-- **Design for observed usage.** Keep only validators, parsers, and guards that a real boundary or spec requires; place boundary checks per [Boundary Discipline](../codebase-design/references/boundary-discipline.md).
-- **Delete empty references.** Remove redundant prompt instructions, templates, and docs that carry no novel content instead of leaving stubs behind.
+- For a [redesign](../principle-redesign-from-first-principles/SKILL.md), settle the target first. For a requested audit of a finished diff, use [Review and Simplify](../review-and-simplify/SKILL.md).
+- Before building, remove dead code, unused abstractions, obsolete config and superseded branches in scope after checking for remaining consumers. For APIs with callers, follow [Deprecate and Migrate](../deprecate-and-migrate/SKILL.md).
+- Keep checks that a boundary or spec requires, placed per [Boundary Discipline](../codebase-design/references/boundary-discipline.md).
+- Delete redundant instructions, templates and docs without leaving stubs. For a prompt audit, follow [Writing for Agents](../writing-for-agents/SKILL-MECHANICS.md#prose-audit-and-ablation).
 
-To audit redundant agent instructions, follow [Writing for Agents](../writing-for-agents/SKILL-MECHANICS.md#prose-audit-and-ablation).
-
-Distinct from [Redesign From First Principles](../principle-redesign-from-first-principles/SKILL.md), which rethinks the whole shape around a new requirement, and [Review and Simplify](../review-and-simplify/SKILL.md), which audits a finished diff.
+Verify the smaller working surface before adding behavior, tuning or polishing.

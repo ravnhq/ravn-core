@@ -1,10 +1,8 @@
 ---
 name: principle-redesign-from-first-principles
 description: >-
-  Apply when a new requirement or constraint does not fit the current design
-  and bolting it on would add workarounds, flags, or special cases. Redesign
-  as if the requirement had been a day-one assumption, then deliver
-  incrementally.
+  Use when a new requirement breaks a design assumption or needs flags,
+  workarounds or special cases. Redesign as if it applied from day one.
 license: See LICENSE.txt
 metadata:
   proof: subjective
@@ -14,9 +12,7 @@ metadata:
 
 Adapted from pstack `principle-redesign-from-first-principles`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-- **Read the whole current design first.** Trace every affected file, caller, and invariant before proposing a new shape.
-- **Design from day one.** Ask: if we were building this from scratch with the new requirement assumed from the start, what would we build? Use [Codebase Design](../codebase-design/SKILL.md) to settle module seams and interfaces.
-- **Propagate through every reference.** Update types, callers, tests, docs, examples, and rationale sections so no split mental model remains; when old callers still exist, move them with [Deprecate and Migrate](../deprecate-and-migrate/SKILL.md).
-- **Design whole, deliver incrementally.** Settle the target design first, then break the transition into verifiable steps with [Sequence Verifiable Units](../ship-this/SEQUENCE-VERIFIABLE-UNITS.md).
-
-Related: [Subtract Before You Add](../principle-subtract-before-you-add/SKILL.md) and [Codebase Design](../codebase-design/SKILL.md).
+1. Trace every affected file, caller and invariant. Name the assumption the requirement breaks.
+2. Design as if the requirement had been there from day one. Settle seams and interfaces with [Codebase Design](../codebase-design/SKILL.md).
+3. Plan [verifiable steps](../ship-this/SEQUENCE-VERIFIABLE-UNITS.md), starting with [what can go](../principle-subtract-before-you-add/SKILL.md). For legacy callers, use [Deprecate and Migrate](../deprecate-and-migrate/SKILL.md).
+4. When implementing, carry the decision through every type, caller, test, doc, example and rationale. Check each step against the invariants.

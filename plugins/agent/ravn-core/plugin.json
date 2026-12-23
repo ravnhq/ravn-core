@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ravn-core",
-  "version": "0.40.0",
+  "version": "0.40.1",
   "description": "Core Ravn agent plugin. Bundles reusable skills and MCP server configuration.",
   "author": {
     "name": "Ravn AI Enablement Team"
@@ -9,5 +9,10 @@
   "homepage": "https://github.com/ravnhq/ravn-core",
   "repository": "https://github.com/ravnhq/ravn-core",
   "license": "MIT",
-  "keywords": ["ravn", "skills", "agent-plugin"]
+  "keywords": ["ravn", "skills", "agent-plugin"],
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/hooks.json"
+    }
+  }
 }

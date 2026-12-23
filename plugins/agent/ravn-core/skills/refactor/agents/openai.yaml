@@ -1,5 +1,5 @@
 interface:
   display_name: "Refactor"
-  short_description: "Change structure while a pin holds behavior still"
+  short_description: "Restructure code while proving behavior stays the same"
 policy:
   allow_implicit_invocation: false

@@ -94,8 +94,7 @@ export const exitCodes: Record<Kind, number> = {
   DROPPED: 8,
 };
 
-// What the agent does next, printed with every result, so the step reaches
-// the agent at the moment it decides. Mirrors the SKILL.md exit table.
+// The watcher prints the next step with every verdict.
 export const nextSteps: Record<Kind, string> = {
   READY: "Step 8: confirm merge-ready.",
   MERGED: "End state: every PR merged. Report.",

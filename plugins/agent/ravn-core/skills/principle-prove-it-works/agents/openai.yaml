@@ -1,3 +1,3 @@
 interface:
   display_name: "Prove It Works"
-  short_description: "Verify the real artifact"
+  short_description: "Verify the result on the real artifact"

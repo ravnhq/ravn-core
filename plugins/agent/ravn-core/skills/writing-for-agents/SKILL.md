@@ -1,53 +1,28 @@
 ---
 name: writing-for-agents
-description: Writing documents for agents. Use when creating or editing skills, or modifying AGENTS.md or CLAUDE.md.
+description: >-
+  Use to write, revise or audit skills, agent prompts, AGENTS.md, CLAUDE.md
+  and linked instructions, including trigger and token efficiency reviews.
 license: See LICENSE.txt
 metadata:
   proof: subjective
 ---
 
-Reference for writing any document an agent consumes: a skill, an `AGENTS.md` / `CLAUDE.md`, or a linked reference doc. Good agent writing makes the agent follow a reliable process using the fewest necessary tokens.
+# Writing for agents
 
-For skill-specific mechanics (frontmatter, invocation choice, shared reference, router skills), read [`SKILL-MECHANICS.md`](SKILL-MECHANICS.md).
+Start with a real request, the decision the agent must make and the observable result. For skills, read [Skill mechanics](SKILL-MECHANICS.md) before choosing the invocation mode, description or file layout. For a prompt audit, follow [Prose audit and ablation](SKILL-MECHANICS.md#prose-audit-and-ablation).
 
-## 1. Decide where information lives
+## Spend context where it changes a decision
 
-Every line in an always-loaded document (`AGENTS.md`, a skill `description`) pays context cost on every turn, whether or not it applies.
+- In always-loaded instructions, keep common constraints and short pointers to conditional work. Lead each pointer with the distinguishing trigger. Say when to open the linked file and what it decides.
+- Keep the common workflow and its gates in the entry file. Put branch-specific commands, examples and edge cases behind relative links at the decision point. If agents miss one, sharpen its trigger before moving the detail inline.
+- Leave discoverable facts in config, types or `--help`. Point to their owner. Document costly lookups, unwritten conventions, rationale that changes a choice and surprising failures. Automate deterministic checks.
 
-- **Always-loaded**: include only what nearly every task needs, plus pointers to conditional material.
-- **Behind a pointer (progressive disclosure)**: move branch-specific rules, workflows, and bulky reference into separate files loaded only when relevant.
-- **Leave in the repo**: do not restate what the agent can read from `package.json`, config files, directory layout, or `--help` unless lookup is expensive. Document what the repo cannot confess: unwritten conventions, rationale behind choices, and non-obvious gotchas.
+## Make the result verifiable
 
-## 2. Write sharp pointers
+- Give each rule one home. Use established terms, direct verbs and one trigger per distinct case. Pair a hard prohibition with the safe action.
+- Preserve permissions, prohibitions and their scope in rewrites. A default value alone cannot enforce a ban. Measure savings or label them unmeasured.
+- Require order only to protect correctness or authority. Name each phase's input, deliverable, check to advance and what invalidates earlier evidence. Make coverage explicit, such as accounting for every changed model.
+- If an agent rushes a step, sharpen its exit check first. Split at a handoff or subagent boundary only if the problem persists and the check needs judgment.
 
-A **pointer** is a short line in context that names an out-of-context file and the exact condition for reading it (a skill's `description`, or a link in `AGENTS.md`).
-
-- **Lead with the sharpest word**: front-load the distinguishing concept.
-- **One trigger per distinct branch**: list only genuinely distinct cases; cut synonyms that rename the same branch.
-- **Cut redundancy**: omit details the target file already states.
-- **Fix misses by sharpening first**: if an agent fails to follow a pointer to required material, tighten the trigger wording before inlining the content.
-
-## 3. Structure for execution
-
-- **Co-locate**: keep a concept's definition, rules, and caveats under one heading. Do not scatter one rule across sections or duplicate it in two places.
-- **Prescribe order only when it matters**: enforce a sequence only when order protects correctness or user authority.
-- **Offload deterministic checks to scripts**: use a script for mechanical verification and leave judgment calls to the agent.
-
-## 4. Set clear, demanding completion criteria
-
-Every step or phase needs an explicit condition for "done."
-
-- **Make it checkable**: vague bounds ("understanding reached") invite premature completion. State an observable artifact or check.
-- **Make it demanding**: "every modified model accounted for" forces thorough legwork; "produce a change list" does not. In all-reference docs, state the exhaustiveness bar ("apply every rule").
-- **Gate phase boundaries**: name the input, the artifact passed forward, the check that opens the next phase, and what change invalidates that check.
-- **Prevent rushing**: if visible later steps tempt the agent to rush an earlier step, sharpen the completion criterion first. Split across a real context boundary (handoff or subagent) only when the criterion is irreducibly fuzzy and rushing persists.
-
-## 5. Phrase for reliability
-
-- **Prompt the positive**: state the target behavior ("write one-line comments") rather than negations ("don't write long comments"), which prime the forbidden behavior. Use prohibitions only for hard guardrails that cannot be phrased positively, and pair them with the positive target.
-- **Prefer established, high-signal terms**: use a single standard term the model already understands instead of a multi-sentence restatement or a coined term.
-- **Replace weak exhortations**: generic modifiers ("be thorough", "be careful") rarely change default behavior. Replace them with concrete criteria or a stronger, specific term.
-
-## 6. Prune ruthlessly
-
-Delete stale instructions and claims that add nothing to default behavior. When auditing existing instructions, use [Prose audit and ablation](SKILL-MECHANICS.md#prose-audit-and-ablation).
+Follow the changed path from a fresh start. Resolve its links, try the documented commands and inspect the result and any side effects. Report untested branches. For an audit, give findings and evidence first. Apply changes only within the requested scope.

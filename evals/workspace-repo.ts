@@ -1,14 +1,16 @@
-import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
+  appendFileSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { agentPluginDirs } from "../scripts/plugins.ts";
 
 // Eval cases and fixtures derive from private Ravn code, so they live in a
@@ -81,55 +83,64 @@ export function pluginSkillDirs(pluginsDir: string): string[] {
 // agents, beside its skills, become Claude Code project agents; Codex reads no
 // agents from a plugin, so its skills spawn fresh subagents instead.
 export function installSkills(workspaceDir: string, skillDirs: string[]) {
-  for (const harnessDir of [".claude", ".agents"]) {
-    mkdirSync(join(workspaceDir, harnessDir, "skills"), { recursive: true });
+  const installed = new Set<string>();
 
-    for (const skillDir of skillDirs) {
-      cpSync(skillDir, join(workspaceDir, harnessDir, "skills"), {
-        recursive: true,
-      });
+  function install(source: string, destination: string) {
+    cpSync(source, join(workspaceDir, destination), { recursive: true });
+
+    for (const file of readdirSync(source, {
+      recursive: true,
+      withFileTypes: true,
+    })) {
+      if (file.isDirectory()) continue;
+      const path = relative(source, join(file.parentPath, file.name));
+      installed.add(join(destination, path).split(sep).join("/"));
     }
+  }
+
+  for (const harnessDir of [".claude", ".agents"]) {
+    const destination = join(harnessDir, "skills");
+    mkdirSync(join(workspaceDir, destination), { recursive: true });
+
+    for (const skillDir of skillDirs) install(skillDir, destination);
   }
 
   for (const skillDir of skillDirs) {
     const agentsDir = join(dirname(skillDir), "agents");
 
-    if (existsSync(agentsDir)) {
-      const gitExclude = join(workspaceDir, ".git", "info", "exclude");
-      const excluded = readFileSync(gitExclude, "utf8");
-
-      const agentExcludes = readdirSync(agentsDir)
-        .map((name) => `/.claude/agents/${name}`)
-        .filter((pattern) => !excluded.split("\n").includes(pattern));
-
-      if (agentExcludes.length > 0) {
-        writeFileSync(
-          gitExclude,
-          `${excluded.trimEnd()}\n${agentExcludes.join("\n")}\n`,
-        );
-      }
-
-      cpSync(agentsDir, join(workspaceDir, ".claude", "agents"), {
-        recursive: true,
-      });
-
-      const agentHashes = Object.fromEntries(
-        readdirSync(agentsDir).map((name) => {
-          const content = readFileSync(join(agentsDir, name));
-
-          return [
-            `.claude/agents/${name}`,
-            createHash("sha256").update(content).digest("hex"),
-          ];
-        }),
-      );
-
-      writeFileSync(
-        join(workspaceDir, ".git", "ravn-installed-agents.json"),
-        JSON.stringify(agentHashes),
-      );
-    }
+    if (existsSync(agentsDir)) install(agentsDir, ".claude/agents");
   }
+
+  recordInstalledFiles(workspaceDir, installed);
+}
+
+export const installedManifest = ".git/ravn-installed-files.json";
+
+export function hashInstalledFile(file: string) {
+  const mode = lstatSync(file).mode & 0o100;
+
+  return createHash("sha256")
+    .update(String(mode))
+    .update(readFileSync(file))
+    .digest("hex");
+}
+
+// Installation must leave a clean tree for workflows that check git status.
+// Ignore only the supplied files. Keep detecting edits and deletions ourselves.
+function recordInstalledFiles(workspace: string, paths: Set<string>) {
+  const hashes: Record<string, string> = {};
+  const patterns = [`# ${installedManifest}`];
+
+  for (const path of paths) {
+    hashes[path] = hashInstalledFile(join(workspace, path));
+    patterns.push("/" + path.replace(/[\\*?[\] ]/g, "\\$&"));
+  }
+
+  appendFileSync(
+    join(workspace, ".git/info/exclude"),
+    "\n" + patterns.join("\n") + "\n",
+  );
+  writeFileSync(join(workspace, installedManifest), JSON.stringify(hashes));
 }
 
 export function exportPluginsAt(

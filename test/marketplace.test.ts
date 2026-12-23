@@ -16,9 +16,12 @@ import { isBuiltin } from "node:module";
 import { isStringLiteral } from "typescript/unstable/ast";
 import { API } from "typescript/unstable/sync";
 import { tmpdir } from "node:os";
-import { basename, join, relative } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
+import MarkdownIt from "markdown-it";
+import { parse } from "yaml";
 import { z } from "zod";
+import { activationReminder } from "../plugins/agent/ravn-core/hooks/activation.ts";
 import { runtimeSkillsDirectory } from "../plugins/agent/ravn-core/opencode/skill-directory.ts";
 import { pluginDirs, tiers } from "../scripts/plugins.ts";
 
@@ -121,21 +124,46 @@ test("the ravn-core Pi package version matches plugin.json and the Claude market
   assert.deepEqual(piPackage.keywords, ["pi-package"]);
   assert.deepEqual(piPackage.pi, {
     skills: ["./skills"],
-    extensions: ["./pi/promptify.ts"],
+    extensions: ["./pi/activation.ts", "./pi/promptify.ts"],
   });
   assert.equal(piPackage.version, manifest.version);
   assert.equal(piPackage.version, entry.version);
 });
 
-test("a Pi install of the repo root loads the ravn-core skills and Promptify extension", () => {
+test("a Pi install of the repo root loads the same skills and extensions", () => {
   const rootPackage = readJson(join(repoDir, "package.json"));
 
   assert.deepEqual(rootPackage.pi, {
     skills: [`./${relative(repoDir, join(ravnCoreDir, "skills"))}`],
     extensions: [
+      `./${relative(repoDir, join(ravnCoreDir, "pi/activation.ts"))}`,
       `./${relative(repoDir, join(ravnCoreDir, "pi/promptify.ts"))}`,
     ],
   });
+});
+
+test("the plugin supplies the activation reminder once at session start", () => {
+  const manifest = readJson(join(ravnCoreDir, "plugin.json"));
+  const path = manifest.extensions["com.openai"].hooks;
+  assert.equal(path, "./hooks/hooks.json");
+  const { hooks } = readJson(join(ravnCoreDir, path));
+  const { command } = hooks.SessionStart[0].hooks[0];
+  assert.deepEqual(hooks, {
+    SessionStart: [{ hooks: [{ type: "command", command }] }],
+  });
+  assert.equal(command, `echo '${activationReminder}'`);
+
+  const result = spawnSync(command, {
+    shell: process.platform === "win32" ? "powershell.exe" : true,
+    encoding: "utf8",
+    input: JSON.stringify({
+      hook_event_name: "SessionStart",
+      source: "startup",
+    }),
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), activationReminder);
 });
 
 test("an OpenCode package install includes the server, skills, and their assets", () => {
@@ -161,6 +189,9 @@ test("an OpenCode package install includes the server, skills, and their assets"
 
   assert.ok(paths.has(manifest.exports["."].slice(2)), "server entry point");
   assert.ok(paths.has("opencode/promptify-gui.cjs"), "desktop bundle");
+  assert.ok(paths.has("hooks/activation.ts"), "shared reminder");
+  assert.ok(paths.has("hooks/hooks.json"), "session hook");
+  assert.ok(paths.has("pi/activation.ts"), "Pi reminder extension");
   assert.ok(paths.has("LICENSE"), "MIT license");
 
   const skillsDir = join(ravnCoreDir, "skills");
@@ -349,30 +380,51 @@ test("the Codex marketplace points to each agent plugin", () => {
   );
 });
 
-test("user-invoked ravn-core skills disable Codex implicit invocation", () => {
-  const skillsDir = join(ravnCoreDir, "skills");
+test("ask-ravn links to every other skill, including explicit commands", () => {
+  const skills = join(ravnCoreDir, "skills");
+  const router = join(skills, "ask-ravn");
+  const source = readFileSync(join(router, "SKILL.md"), "utf8");
+  const linked = new Set<string>();
 
-  const names = readdirSync(skillsDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name);
+  for (const token of new MarkdownIt().parse(source, {})) {
+    for (const child of token.children ?? []) {
+      const href = child.type === "link_open" && child.attrGet("href");
 
-  for (const name of names) {
-    const skill = readFileSync(join(skillsDir, name, "SKILL.md"), "utf8");
-    const userInvoked = /^disable-model-invocation:\s*true\s*$/m.test(skill);
-    const policyPath = join(skillsDir, name, "agents", "openai.yaml");
-
-    if (userInvoked) {
-      assert.equal(existsSync(policyPath), true, `${name} agents/openai.yaml`);
-      assert.match(
-        readFileSync(policyPath, "utf8"),
-        /allow_implicit_invocation:\s*false/,
-      );
-    } else if (existsSync(policyPath)) {
-      assert.doesNotMatch(
-        readFileSync(policyPath, "utf8"),
-        /allow_implicit_invocation:\s*false/,
-      );
+      if (href) linked.add(resolve(router, href.split(/[?#]/)[0]));
     }
+  }
+
+  for (const path of globSync("*/SKILL.md", { cwd: skills })) {
+    const target = join(skills, path);
+
+    if (target === join(router, "SKILL.md")) continue;
+    assert.ok(linked.has(target), `ask-ravn does not link to ${path}`);
+  }
+});
+
+test("Codex picker entries describe each skill and match its invocation policy", () => {
+  const skills = join(ravnCoreDir, "skills");
+
+  const metadata = z.object({
+    interface: z.object({
+      display_name: z.string().trim().min(1),
+      short_description: z.string().trim().min(25).max(64),
+    }),
+    policy: z.object({ allow_implicit_invocation: z.boolean() }).optional(),
+  });
+
+  for (const path of globSync("*/SKILL.md", { cwd: skills })) {
+    const skill = readFileSync(join(skills, path), "utf8");
+    const header = parse(skill.split(/^---$/m)[1]);
+    const entry = join(skills, dirname(path), "agents", "openai.yaml");
+    const config = metadata.safeParse(parse(readFileSync(entry, "utf8")));
+    assert.ok(config.success, `${path}: ${config.error}`);
+
+    assert.equal(
+      config.data.policy?.allow_implicit_invocation ?? true,
+      !header["disable-model-invocation"],
+      path,
+    );
   }
 });
 

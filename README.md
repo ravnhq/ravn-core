@@ -17,7 +17,9 @@ Ravn's agent plugins, open source under the MIT license.
 /plugin install ravn-core@ravn
 ```
 
-Run `/plugin marketplace update ravn` to pick up new versions.
+Run `/plugin marketplace update ravn`, choose **Update now** under **Installed** in `/plugin`, then start a new session. The [SessionStart hook](https://code.claude.com/docs/en/hooks#sessionstart) supplies the skill reminder.
+
+Run `claude plugin details ravn-core@ravn` to check for `SessionStart` in 0.40.1 or later. If your organization manages the plugin, it controls when updates reach you.
 
 ### Codex
 
@@ -27,6 +29,10 @@ Codex reads `.agents/plugins/marketplace.json`. Add the catalog from GitHub, the
 codex plugin marketplace add ravnhq/ravn-core
 codex plugin add ravn-core@ravn
 ```
+
+[Codex CLI 0.176.0 and later](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli) show the model skill names and paths by default. Use `$ask-ravn` to find a workflow, or try `codex --disable omit_skill_descriptions` for a session with descriptions for every visible skill.
+
+Open [`/hooks`](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks) to review the `ravn-core@ravn` SessionStart command. Codex skips it until you trust it. Start a new session after review. To refresh a GitHub install, run `codex plugin marketplace upgrade ravn` and repeat `codex plugin add ravn-core@ravn`.
 
 ### Grok Build (preview)
 
@@ -69,7 +75,11 @@ Run `opencode plugin update` to pick up changes.
 | Pi | `/skill:ask-ravn` | `/skill:ship-this` |
 | OpenCode v2 (preview) | `/ask-ravn` | `/ship-this` |
 
-Read-only and advisory skills, such as `why`, `how`, and most principles, start on their own when a request fits them. `review-and-simplify` starts the same way: it reports by default, edits files only when you ask it to fix or simplify, and commits or pushes those edits only when you ask for that. Skills that push, open or merge PRs, or write a new skill into your project, such as `ship-this`, `bug-fix`, and `babysit`, set `disable-model-invocation: true` and run only when you invoke them. Each skill's frontmatter controls whether the agent can start it on its own.
+Claude Code, Codex, Pi and OpenCode v2 include a [31-token reminder](docs/research/skill-prompt-audit.md#a-general-reminder-for-names-only-sessions) to match substantive requests to skills and handle simple lookups directly. It runs locally without a model call. You can remove a copy you added to `AGENTS.md` or `CLAUDE.md` once the plugin supplies it.
+
+The agent can select advisory skills such as `why` and `how` automatically. Use the exact command when you need a particular workflow. Skills marked `disable-model-invocation: true`, including `ship-this`, `bug-fix` and `babysit`, require an explicit command.
+
+Asking for a review gets a report. Typing the `review-and-simplify` command also opts into safe edits. Add `--no-fix` for a report only. Commits, pushes and posting the review each require a request.
 
 To hand over a whole task, use `pedro-mode`. It picks the fitting skill, runs it, makes reversible decisions itself, and takes code changes to a PR with passing CI. It asks before merging, releasing, or deploying.
 

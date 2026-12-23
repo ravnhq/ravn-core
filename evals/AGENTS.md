@@ -20,9 +20,11 @@ Develop paired changes on a private branch. Pin its exact commit in `evals/priva
 
 ## Isolation and comparisons
 
-- Use `copy_working_dir: "copy"`. With `true`, promptfoo can clone a clean without-skill workspace onto a detached HEAD while copying arms with untracked skills on main. That changes the Git task between arms.
+- Use `copy_working_dir: "copy"`. With `true`, promptfoo can clone a clean workspace onto a detached HEAD and omit untracked skills. Keep every arm on the same branch. Exclude only installed files from Git status so clean-tree checks see the project's state. Use `changedArtifactPaths` to detect changes to installed files too.
 - Keep `maxConcurrency: 1` within a job. The beforeEach hook rebuilds shared source workspaces before promptfoo copies them. Concurrent steps could copy another case's edits. Parallelize separate jobs with `--jobs` at 8 or below. At 36, runs exhausted Claude subscription quota and hit Codex capacity errors.
 - Codex needs `sandbox_mode: "danger-full-access"` in disposable workspace copies. The workspace-write sandbox protects .git and .agents, where skills under test commit changes and write handoffs.
+- Use `skillRequest` for prompt substitution. We disable templating for Codex jobs because Promptfoo 0.125.1 tries to run test output transforms as config templates before the workspace exists. Keep the smoke case that reads a file from the completed step.
+- Codex's trajectory check matches a skill path in a command. A listing or failed read can match, and a relative path can miss. Inspect the command output for the skill body before reporting actual reads. Use `referenceWasRead` for required references.
 - Export `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` for first-party Claude runs. The isolated config directory cannot use the login in your real one. Keep the token out of OpenRouter runs because promptfoo inherits the parent environment. Organization-managed plugins can appear even in an isolated config, so restrict available skills to the arm under test.
 - Keep the judge pinned. The default can fall back to Codex in your real home. Compare arms within the same harness, model, and grader route, and record the route with the evidence. For Pi, retain the provider and full model ID since the label contains only the final model name. Compare skill-nudge runs on the same route too. The Claude SDK can continue past an output limit, while OpenRouter can enforce the cap at generation.
 - Require every planned check to pass. Promptfoo 0.125.1's max-score picks a relative winner even when both arms meet the task. We omit it so a tie can represent two successes or two failures. Read the per-arm counts alongside each delta.
@@ -42,6 +44,12 @@ For a judge-free pass, use `pnpm eval --objective-only --runners codex/gpt-6.3-a
 5. Report wins, losses, ties and missing pairs by case and model. Three repeats are a screening sample. Investigate any new loss on an important workflow and repeat the whole affected comparison on fresh workspaces. Never replace only failed observations. Separate explicit invocation, natural selection, routing and abstention. Selection pairs current with baseline only when the baseline contains the required skills and disclosed reference paths. Never treat an absent target as a routing failure.
 
 See the [audit and design](../docs/research/eval-evidence.md) for the limits of these measurements.
+
+### Test Codex discovery
+
+The skill comparison installs skill files. It omits the packaged SessionStart hook and Pi extension. Test [the activation reminder](../.agents/skills/verify-ravn-core/features/activation.md) separately with identical skills in both arms. Report attempted and confirmed loads separately, alongside task outcomes, routine requests and token counts.
+
+Run once with the CLI default, then repeat the entire comparison with `--codex-descriptions` in a new results directory. [Codex CLI 0.176.0 and later](https://learn.chatgpt.com/docs/build-skills#skill-descriptions-in-codex-cli) omit descriptions by default. The flag enables them in each isolated Codex subject home. It leaves the grader and your own settings alone. The plan and report record the override. Keep the two runs separate. A description edit cannot change the initial choice if the model only sees names.
 
 ## Evaluate product delivery and refusals
 

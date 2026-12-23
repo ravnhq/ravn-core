@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import {
   appendFileSync,
   cpSync,
+  existsSync,
   globSync,
   mkdirSync,
   readdirSync,
@@ -14,7 +15,7 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 import { z } from "zod";
 
 const usage = `usage: live-claude.ts <scratch-repo> <prompt> [--resume <session-id>] [--model <model>] [--allowed-tools <list>]`;
@@ -83,12 +84,63 @@ const agents = readdirSync(join(plugin, "agents")).map((file) =>
   basename(file, ".md"),
 );
 
+// Managed plugins still run their hooks. Inject the checkout's reminder only
+// when absent, and refuse to mix two versions of it in the same comparison.
+const sources = ["--setting-sources", "project"];
+
+const hookFile = join("hooks", "hooks.json");
+
+const localHooks = join(plugin, hookFile);
+
+const onStart = (path: string) =>
+  z
+    .array(z.json())
+    .optional()
+    .parse(JSON.parse(readFileSync(path, "utf8")).hooks?.SessionStart);
+
+function hookSettings() {
+  const list = spawnSync("claude", [...sources, "plugin", "list", "--json"], {
+    cwd: work,
+    encoding: "utf8",
+  });
+
+  if (list.status !== 0) fail("INVALID: could not list Claude plugins");
+
+  const installed = z.object({
+    id: z.string().startsWith("ravn-core@"),
+    enabled: z.literal(true),
+    installPath: z.string(),
+    readFromFolder: z.string().nullish(),
+  });
+
+  let found = false;
+
+  for (const entry of JSON.parse(list.stdout)) {
+    const match = installed.safeParse(entry).data;
+
+    if (!match) continue;
+
+    const path = join(match.readFromFolder ?? match.installPath, hookFile);
+
+    const active = existsSync(path) && onStart(path);
+
+    if (!active) continue;
+
+    if (found || !isDeepStrictEqual(active, onStart(localHooks)))
+      fail("INVALID: conflicting installed ravn-core SessionStart hooks");
+
+    found = true;
+  }
+
+  return found ? [] : ["--settings", localHooks];
+}
+
 const run = spawnSync(
   "claude",
   [
     "-p",
-    "--setting-sources",
-    "project",
+    ...sources,
+    ...hookSettings(),
     "--output-format",
     "stream-json",
     "--verbose",
@@ -140,6 +192,48 @@ const [saved, ...subagents] = [
 if (saved === undefined)
   fail(`INVALID: no saved session ${session}, so nothing shows what loaded`);
 
+const lines = [saved, ...subagents].flatMap((file) =>
+  readFileSync(file, "utf8").split("\n"),
+);
+
+// A blocked Skill call can fall back to reading the released files directly.
+// Reject lookups in tool inputs, including a subagent's. Quoted output is safe.
+const cachePath = /plugins\/cache\/[^/\s]+\/ravn-core(?:\/|["'\s]|$)/;
+
+const lookup = z.object({
+  type: z.literal("tool_use"),
+  name: z.enum(["Bash", "Read", "Glob", "Grep"]),
+  input: z.object({
+    command: z.string().optional(),
+    file_path: z.string().optional(),
+    pattern: z.string().optional(),
+    path: z.string().optional(),
+  }),
+});
+
+const assistant = z.object({
+  type: z.literal("assistant"),
+  message: z.object({ content: z.array(z.unknown()) }),
+});
+
+for (const line of lines) {
+  if (!line.includes("plugins/cache/")) continue;
+  const blocks = assistant.safeParse(JSON.parse(line)).data?.message.content;
+
+  for (const block of blocks ?? []) {
+    const call = lookup.safeParse(block).data;
+
+    if (!call) continue;
+    const { command, file_path, pattern, path } = call.input;
+    const targets = [command, file_path, path];
+
+    if (call.name === "Glob") targets.push(pattern);
+
+    if (targets.some((value) => cachePath.test(value ?? "")))
+      fail("INVALID: tool targeted the installed ravn-core cache");
+  }
+}
+
 // Tool output can quote the same words. Only a real load is a meta message.
 const skillLoad = z.object({
   type: z.literal("user"),
@@ -149,8 +243,7 @@ const skillLoad = z.object({
 
 const loaded = [
   ...new Set(
-    [saved, ...subagents]
-      .flatMap((file) => readFileSync(file, "utf8").split("\n"))
+    lines
       .filter((line) => line.includes("Base directory for this skill: "))
       .flatMap((line) => {
         const text = skillLoad.safeParse(JSON.parse(line)).data?.message

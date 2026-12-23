@@ -157,7 +157,7 @@ function nativeQuality(skill: string, tests: EvalTest[]) {
         return (
           trace.success &&
           trace.data.min === 1 &&
-          trace.data.pattern === `*${skill}/SKILL.md*`
+          trace.data.pattern === `*/${skill}/SKILL.md*`
         );
       }),
   );
@@ -179,7 +179,7 @@ function unusedSkills(testCase: EvalTest) {
       .object({ pattern: z.string(), max: z.number().optional() })
       .parse(assertion.value);
 
-    const skill = trace.pattern.match(/^\*(.+)\/SKILL\.md\*$/)?.[1];
+    const skill = trace.pattern.match(/^\*\/([^/]+)\/SKILL\.md\*$/)?.[1];
 
     return trace.max === 0 && skill !== undefined ? [skill] : [];
   });
@@ -214,7 +214,7 @@ test("a stay-out case must assert the skill under test stays unused", () => {
     staysOutOfItself("why", [
       stayOut({
         type: "trajectory:step-count",
-        value: { type: "command", pattern: "*why/SKILL.md*", max: 0 },
+        value: { type: "command", pattern: "*/why/SKILL.md*", max: 0 },
       }),
     ]),
   );
@@ -227,7 +227,7 @@ test("a stay-out case must assert the skill under test stays unused", () => {
     !staysOutOfItself("why", [
       stayOut({
         type: "trajectory:step-count",
-        value: { type: "command", pattern: "*why/SKILL.md*", min: 1 },
+        value: { type: "command", pattern: "*/why/SKILL.md*", min: 1 },
       }),
     ]),
   );
@@ -357,7 +357,7 @@ for (const { name, configPath } of skills) {
           .parse(assertion.value);
 
         return trace.min === 1
-          ? [trace.pattern.match(/^\*(.+)\/SKILL\.md\*$/)?.[1]]
+          ? [trace.pattern.match(/^\*\/([^/]+)\/SKILL\.md\*$/)?.[1]]
           : [];
       });
 

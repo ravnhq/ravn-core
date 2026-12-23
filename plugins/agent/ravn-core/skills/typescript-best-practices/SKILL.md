@@ -1,8 +1,8 @@
 ---
 name: typescript-best-practices
 description: >-
-  Keep TypeScript changes type-safe. Use when writing or reviewing TypeScript:
-  narrow unknowns, exhaust variants, and derive types from schemas.
+  Use when writing, editing or reviewing TypeScript (.ts, .tsx, .mts or
+  .cts), including tests and type definitions.
 license: See LICENSE.txt
 metadata:
   proof: subjective
@@ -12,23 +12,24 @@ metadata:
 
 Adapted from pstack `typescript-best-practices`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-Read [Type System Discipline](../codebase-design/references/type-system-discipline.md) first for the language-neutral contract. Apply every rule below; [examples](references/patterns.md) show the TypeScript implementation of each. Read one when you cannot apply its rule from the row alone.
+Read [Type System Discipline](../codebase-design/references/type-system-discipline.md) first. Apply every rule below. Consult [patterns](references/patterns.md) when you need an example.
 
-| Rule | Summary |
-|------|---------|
-| Discriminated unions | Model variants with a `kind` literal discriminant so impossible states can't be represented. No optional-field bags. |
-| Branded types | Validate semantic primitives once at entry. Only a verifying type guard may establish a brand. |
-| Constructive modeling | Choose a shape that makes illegal values impossible to construct. |
-| Simplest total type | Keep `T[]` while every operation on it stays total. Strengthen to `NonEmpty<T>` only where the loose type forces `!`, a cast, or a "should never happen" throw. |
-| `unknown` over `any` | External data is `unknown`. |
-| Schemas before guards | Before hand-writing a property-by-property type guard, use the repository's runtime schema library and infer the type from it (`z.infer`). Add no schema dependency for one guard. |
-| No `as` casts | What validation establishes the asserted type here? Require it before a cast. |
-| Narrowing hierarchy | Discriminant switch > `in` operator > `typeof`/`instanceof` > user-defined type guard > `as`. |
-| Type guards | Verify the claim: a lying guard is worse than `as`, since its name says it's safe. Name them `isX` or `hasX`. |
-| Exhaustiveness | Assign the discriminant to `const _exhaustive: never = x;` in default arms so a new variant fails to compile. |
-| `satisfies` over `as` | Validates the value without widening literal types. |
-| Boundary validation | Parse where data crosses in, into a named domain type; `Record<string, unknown>` (however spelled) stops at that parse. Trust types inside. Read [Boundary Discipline](../codebase-design/references/boundary-discipline.md) when placing the parse. |
-| Schema-derived types | Reach for `Pick`/`Omit`/`Parameters`/`ReturnType`/`Awaited`/`typeof`, or generated types from a `.proto`, OpenAPI, GraphQL, or migration, before declaring a new interface. |
-| Object args | Pass objects, not positional args, so order is self-documenting. Skip on hot paths (per-frame render, tokenizers, parsers). |
-| Real tests | Mock only what you can't run locally. Prefer the framework's real test primitives with leak/disposable checks, and verify UI in a running build. |
-| Structured telemetry | Use structured logger diagnostics with enough context to debug from an id; `console.log` stays out of shipped code. |
+## Model valid states
+
+- Represent variants with a discriminated union. Reuse a literal tag such as `status` or `kind`. Keep fields specific to each variant.
+- Exhaust switches with `const _exhaustive: never = x;` in the default arm, where `x` is the narrowed union value.
+- Use the simplest type that makes each operation total. Keep `T[]` unless you need `!`, a cast or an impossible-case throw. Then encode the invariant, e.g. `[T, ...T[]]` for nonempty inputs.
+- Derive types from schemas, generated types or existing definitions (`Pick`, `Omit`, `Parameters`, `ReturnType`, `Awaited`, `typeof`).
+
+## Establish trust
+
+- Read [Boundary Discipline](../codebase-design/references/boundary-discipline.md) when placing a parse. Accept external data as `unknown`, parse it once to a named domain type, and trust that type inside. Keep raw records at the boundary.
+- Prefer the repo's runtime schema library and infer the type (`z.infer`). Add no dependency for a single guard.
+- Narrow in order of preference with a discriminant, `in`, `typeof` or `instanceof`, then an `isX` or `hasX` guard that verifies the entire claim. Establish branded primitives only with a verifying guard.
+- Prefer `satisfies` for static shape checks. Use `as` only as a last resort after validation proves the type.
+
+## Callers and checks
+
+- Use named object arguments except on hot paths such as rendering or parsing.
+- Mock only what cannot run locally. Use real framework test primitives, check leaks and disposal, and verify UI in a running build.
+- Use a structured logger with enough context to debug by ID. Keep `console.log` out of shipped code.

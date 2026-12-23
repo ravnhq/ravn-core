@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Before substantive work, match the request to available skill names. Read the closest clear match and its required references. Handle routine commands and simple lookups directly.'"
+          }
+        ]
+      }
+    ]
+  }
+}

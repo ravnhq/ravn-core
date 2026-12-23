@@ -1,6 +1,9 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { z } from "zod";
 import { skillEval } from "../skill-eval.ts";
 
-export default skillEval("greet", [
+const config = skillEval("greet", [
   {
     kind: "quality",
     description: "every runner loads and uses a skill",
@@ -27,3 +30,23 @@ export default skillEval("greet", [
     skills: ["greet-explicit"],
   },
 ]);
+
+// Artifact cases inspect the provider's workspace in an output transform.
+// Exercise that path during smoke, before launching a full comparison.
+if (process.env.RAVN_EVALS_RUNNER?.startsWith("codex/")) {
+  const greeting = config.tests[0];
+  const marker = "WORKSPACE-CHECKED-42";
+  greeting.assert?.push({ type: "icontains", value: marker });
+  greeting.options ??= {};
+  greeting.options.transform = (output, context) => {
+    const dir = z.string().min(1).parse(context?.metadata?.workingDir);
+
+    if (!existsSync(join(dir, ".agents/skills/greet/SKILL.md"))) {
+      throw new Error("Missing Codex skill workspace during output transform");
+    }
+
+    return `${output}\n${marker}`;
+  };
+}
+
+export default config;

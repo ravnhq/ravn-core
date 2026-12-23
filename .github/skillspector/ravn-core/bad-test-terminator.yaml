@@ -4,11 +4,11 @@ version: 2
 scanner_version: 2.12.0
 rules: []
 fingerprints:
-- hash: sha256:51d9c2eeee6716e18eadd73df08cd2caf111cc1efa3273d7c85147abe9d2d33f
+- hash: sha256:6adef97af15ff11cf2c69af8d52cf4871f34e741bb8b456b198329ed182a70d9
   rule_id: LP3
   file: SKILL.md
   reason: agent-plugins.org frontmatter has no allowed-tools field, and validate-skills.ts rejects it as experimental with divergent harness behavior; the skill's scripts import only Node built-ins and run only on the engineer's explicit command
-- hash: sha256:a4513922d0921af5ae3f9d23ec66edb3a9559a642bf889c0185623a644e3191d
+- hash: sha256:12af729593db23a92a64838e4e212858e10fcb6be848cfc360be01989dd457a6
   rule_id: AS3
   file: references/prune.md
   reason: the flagged skills/prune-tests/SKILL.md is the URL of the external MIT-licensed skill the prune rubric was adapted from, an attribution per docs/authoring convention, not a runtime read of installed peer skills

@@ -1,3 +1,3 @@
 interface:
   display_name: "Review and Simplify"
-  short_description: "Tiered specialist review of a branch or PR, simplifications on request"
+  short_description: "Review and simplify a branch or PR. Use --no-fix to report only"

@@ -67,6 +67,11 @@ test("the repository's skills pass validation", () => {
 
 const accepted: [string, string, string][] = [
   [
+    "a shipped skill that explicitly allows automatic invocation",
+    shippedProbe,
+    skill(`${probeMeta}\ndisable-model-invocation: false`),
+  ],
+  [
     "a repo-local skill with a single-line description",
     repoProbe,
     skill("name: probe-fixture\ndescription: A throwaway validator probe."),
@@ -124,6 +129,12 @@ const invalidHeaders: [string, string, string][] = [
 ];
 
 const rejected: [string, string, string, string][] = [
+  [
+    "a quoted invocation flag that readers can interpret as truthy",
+    shippedProbe,
+    skill(`${probeMeta}\ndisable-model-invocation: "false"`),
+    "disable-model-invocation must be a boolean",
+  ],
   [
     "a shipped skill with a field outside the allowlist",
     shippedProbe,

@@ -1,5 +1,6 @@
 import { spawn, execFileSync } from "node:child_process";
 import {
+  appendFileSync,
   createWriteStream,
   existsSync,
   lstatSync,
@@ -114,11 +115,18 @@ const planOnly = takeFlag(promptfooArgs, "--plan-only");
 
 const objectiveOnly = takeFlag(promptfooArgs, "--objective-only");
 
+const codexDescriptions = takeFlag(promptfooArgs, "--codex-descriptions");
+
 const product = takeFlag(promptfooArgs, "--product");
 
 const smoke = takeFlag(promptfooArgs, "--smoke");
 
-for (const flag of ["--product", "--plan-only", "--objective-only"]) {
+for (const flag of [
+  "--product",
+  "--plan-only",
+  "--objective-only",
+  "--codex-descriptions",
+]) {
   if (hasOption(promptfooArgs, flag))
     throw new Error("Use " + flag + " once without a value");
 }
@@ -157,6 +165,9 @@ const selectedRunners = takeSelection(
   runners.map(runnerName),
   defaultRunners.map(runnerName),
 );
+
+if (codexDescriptions && !selectedRunners.some((r) => r.startsWith("codex/")))
+  throw new Error("--codex-descriptions requires a Codex subject");
 
 const repeat = takeCount(promptfooArgs, "--repeat", 2 ** 32 - 1);
 
@@ -415,6 +426,7 @@ function makePlan() {
         encoding: "utf8",
       }).trim(),
     objectiveOnly,
+    codexDescriptions,
     grader: objectiveOnly
       ? null
       : route === "codex"
@@ -534,6 +546,15 @@ try {
 
   mkdirSync(join(isolatedHomeDir, ".codex"), { recursive: true });
 
+  // Apply the same catalog setting to every subject arm, never the grader.
+  if (codexDescriptions) {
+    for (const dir of [join(isolatedHomeDir, ".codex"), openRouterCodexDir])
+      appendFileSync(
+        join(dir, "config.toml"),
+        "[features]\nomit_skill_descriptions = false\n",
+      );
+  }
+
   if (codexAuthSeed)
     writeFileSync(join(isolatedHomeDir, ".codex", "auth.json"), codexAuthSeed, {
       mode: 0o600,
@@ -632,10 +653,16 @@ try {
       RAVN_EVALS_HOME: home,
       RAVN_EVALS_SEED: isolatedHomeDir,
       RAVN_EVALS_RUNNER: runner,
+      RAVN_EVALS_CODEX_DESCRIPTIONS: codexDescriptions ? "1" : "0",
       RAVN_EVALS_OBJECTIVE_ONLY: objectiveOnly ? "1" : "0",
       RAVN_EVALS_BASELINE_FILES: baselineFiles,
       RAVN_EVALS_COMPARE: product || arms.length > 1 ? "1" : "0",
       RAVN_EVALS_OTLP_PORT: String(await freePort()),
+      // Promptfoo 0.125.1 renders Codex options as templates, invoking output
+      // transforms before a workspace exists. skillRequest renders the prompt.
+      PROMPTFOO_DISABLE_TEMPLATING: runner.startsWith("codex/")
+        ? "true"
+        : undefined,
     };
 
     env.PROMPTFOO_CONFIG_DIR = join(jobDir, "promptfoo");

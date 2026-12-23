@@ -1,9 +1,9 @@
 ---
 name: codebase-design
 description: >-
-  Recommend a module design: keep paths split or give them one interface,
-  place a new seam, or decide where raw inputs are parsed and what types and
-  tests callers use.
+  Use before recommending how to structure a module, split two code paths or
+  give them one interface. Decide where to parse inputs and what types and
+  tests callers need.
 license: See LICENSE.txt
 metadata:
   proof: subjective
@@ -11,47 +11,36 @@ metadata:
 
 # Codebase Design
 
-Design **deep modules**: much behaviour behind a small interface, placed at a clean seam and testable through that interface. Use the glossary to name the roles code plays.
+For design advice, trace the evidence here and leave source unchanged. Open [How](../how/SKILL.md) only for a requested walkthrough of current behavior.
 
-1. **Trace the decision in current code.** For each relevant path, cite where it starts, what it shares, and what it owns. If two paths implement the same behavior, find the existing check that keeps them in sync. If the user asks for a walkthrough, start with [How](../how/SKILL.md) and continue to design only if they asked for a recommendation too.
-2. **Resolve the design branch.** For raw inputs or adapters, read [Boundary Discipline](references/boundary-discipline.md) before placing validation. For a new type or signature, read [Type System Discipline](references/type-system-discipline.md) before deciding what callers can assume.
-3. **Deliver one recommendation.** Show the proposed interface or the reason to keep the existing split and what stays with each caller. Give one concrete test through the chosen interface: what goes in and what observable result must come out. A recommendation alone leaves the code unchanged.
+1. **Trace each path.** Cite the files and symbols where it starts, what it shares and what it owns. For duplicated behavior, identify the parity check or report its absence.
+2. **Define the contract.** For raw inputs or adapters, read [Boundary Discipline](references/boundary-discipline.md) before placing validation. For new types or signatures, read [Type System Discipline](references/type-system-discipline.md) before defining caller guarantees.
+3. **Recommend one design.** Show the interface or justify keeping the split. State the trade-off, what each caller still owns and what it no longer needs to know. Give a concrete test through that interface with input and observable result.
 
 ## Glossary
 
-**Module**: anything with an interface and an implementation, from a function to a tier-spanning slice.
-
-**Interface**: everything a caller must know to use the module correctly: type signature, invariants, ordering constraints, error modes, required configuration, performance characteristics. Not the TypeScript `interface` keyword or a class's public methods. _Avoid_: API, signature.
-
-**Implementation**: the code behind an interface. “Adapter” names its role at a seam.
-
-**Depth**: leverage at the interface, the behaviour a caller or test can exercise per unit of interface learned. **Deep**: much behaviour behind a small interface. **Shallow**: interface nearly as complex as the implementation, a pass-through. Not Ousterhout's implementation-lines to interface-lines ratio, which rewards padding.
-
-**Seam** _(Michael Feathers)_: the place where you can alter behaviour without editing in that place; where a module's interface lives. Where it goes is a design decision separate from what sits behind it. _Avoid_: boundary (overloaded with DDD's bounded context).
-
-**Adapter**: a concrete thing that satisfies an interface at a seam. Names the role it fills, not what is inside.
-
-**Leverage**: what callers get from depth. One implementation pays back across N call sites and M tests.
-
-**Locality**: what maintainers get from depth. Change, bugs, knowledge, and verification concentrate in one place. Fix once, fixed everywhere.
+- A **module** pairs an interface with an implementation, from a function to a slice spanning tiers.
+- The **interface** is everything a caller must know, including types, invariants, ordering, errors, configuration and performance. _Avoid_ “API” and “signature” as synonyms.
+- The **implementation** is the code behind the interface.
+- **Depth** measures behavior available per unit of interface learned. A deep module hides complexity. A shallow one exposes nearly as much as it implements. Line counts cannot measure depth.
+- A **seam** (Michael Feathers) lets behavior vary without editing that location. Choose its placement separately from the implementation. _Avoid_ “boundary” here.
+- An **adapter** implements an interface at a seam.
+- **Leverage** lets callers and tests share one implementation. **Locality** concentrates knowledge, changes and verification in one place.
 
 ## Principles
 
-- **Depth is a property of the interface, not the implementation.** A deep module can be built from small, mockable, swappable parts that stay outside its interface. It has an external seam at its interface and may have internal seams, private to its implementation and its own tests.
-- **The deletion test.** Imagine deleting the module. If complexity vanishes, it was a pass-through. If complexity reappears across N callers, it earned its keep.
-- **The interface is the test surface.** Callers and tests cross the same seam. A test that must reach past the interface says the module has the wrong shape.
-- **One adapter means a hypothetical seam. Two adapters means a real one.** Introduce a seam only where something actually varies across it.
+- **The deletion test.** Imagine removing the module. If complexity vanishes, it was a pass-through. If it spreads across callers, the module earns its place.
+- Keep internal seams private. Introduce a seam only for real variation. A port needs at least two justified adapters.
+- Callers and tests cross the same seam. If a test must reach past the interface, reconsider its shape.
 
 ## Designing for testability
 
-- **Accept dependencies, don't create them:** `processOrder(order, paymentGateway)`, not a body that calls `new StripeGateway()`.
-- **Return results, don't produce side effects:** `calculateDiscount(cart): Discount`, not `applyDiscount(cart): void` mutating `cart.total`.
-- Keep methods few and parameters simple so callers and tests need less setup.
+Keep methods few and parameters simple. Accept dependencies (`processOrder(order, gateway)`) and return values (`calculateDiscount(cart): Discount`) to keep setup small and side effects visible.
 
 ## Going deeper
 
-- **Deepening a cluster given its dependencies**: [DEEPENING.md](DEEPENING.md), dependency categories, seam discipline, and replace-don't-layer testing.
-- **Building a new module, or a design that keeps needing the same workaround**: [Sketch First](SKETCH-FIRST.md), stub the types and signatures before code, implement against the sketch, and scrap it when the workaround recurs.
-- **Exploring alternative interfaces**: [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md), parallel sub-agents each design the interface a radically different way; compare on depth, locality, and seam placement.
-- **Code that is hard to trace, or a proposed new layer or mutable state**: [Minimize Reader Load](MINIMIZE-READER-LOAD.md).
-- **Replacing an internal API**: use the [caller inventory and migration workflow](../deprecate-and-migrate/SKILL.md) before deciding whether the old entry can leave in the same change.
+- To deepen a cluster, [classify dependencies and choose tests](DEEPENING.md).
+- When implementing a new module or repeating a workaround, [Sketch First](SKETCH-FIRST.md).
+- To compare alternative interfaces, [Design It Twice](DESIGN-IT-TWICE.md).
+- For hard-to-trace code, a new layer or mutable state, [Minimize Reader Load](MINIMIZE-READER-LOAD.md).
+- Before dropping a replaced API, [inventory and migrate callers](../deprecate-and-migrate/SKILL.md).
