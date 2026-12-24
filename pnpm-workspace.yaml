@@ -29,6 +29,8 @@ overrides:
   qs: ^6.16.1
   fast-xml-parser: ^5.12.0
   mongoose: ^9.11.4
-  "minimatch@>=7.0.0 <11.0.1": 11.0.1
+  "minimatch@>=7.0.0 <11.0.8": ^11.0.8
+  cross-spawn: ^7.1.1
+  "glob@>=9.0.0 <14.0.6": ^14.0.6
 patchedDependencies:
   '@openai/codex-sdk@0.156.1': patches/@openai__codex-sdk@0.156.1.patch
