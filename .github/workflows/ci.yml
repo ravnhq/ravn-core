@@ -61,16 +61,17 @@ jobs:
           version: "0.13.4"
       - name: Static security scan
         run: |
-          for skill in plugins/agent/ravn-core/skills/*/; do
-            skill=${skill%/}
+          uv tool install "git+https://github.com/NVIDIA/SkillSpector.git@${SKILLSPECTOR_REF}"
+          scan() {
+            skill=${1%/}
             plugin=${skill#plugins/*/}
             plugin=${plugin%%/*}
             baseline=".github/skillspector/${plugin}/${skill##*/}.yaml"
             args=()
             if [ -f "$baseline" ]; then args=(--baseline "$baseline"); fi
             report="$RUNNER_TEMP/skillspector-${plugin}-${skill##*/}.json"
-            uvx --from "git+https://github.com/NVIDIA/SkillSpector.git@${SKILLSPECTOR_REF}" \
-              skillspector scan "$skill" --recursive --no-llm --fail-on-findings "${args[@]}" --format json -o "$report"
+            log=$(skillspector scan "$skill" --recursive --no-llm --fail-on-findings "${args[@]}" --format json -o "$report" 2>&1) \
+              || { printf '%s: scan failed\n%s\n' "$skill" "$log"; exit 1; }
             jq -e '.analysis_completeness
               | .execution_successful
                 and .partially_inspected_files == 0
@@ -80,4 +81,9 @@ jobs:
                     and (.ledger_exceptions | length) > 0
                     and all(.ledger_exceptions[]; .reason_code == "reference_missing")))' "$report" > /dev/null \
               || { echo "$skill: incomplete analysis"; jq '.analysis_completeness' "$report"; exit 1; }
-          done
+            echo "$skill: passed"
+          }
+          export -f scan
+          # Each scan is one single-threaded process, so run one per core.
+          printf '%s\0' plugins/agent/ravn-core/skills/*/ \
+            | xargs -0 -n 1 -P "$(nproc)" bash -euo pipefail -c 'scan "$1"' _
