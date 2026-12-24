@@ -36,7 +36,7 @@ Choose one reply format.
 
 - Trace current behavior or find a pattern to copy → [how](../how/SKILL.md).
 - Recover the reason for a past decision → [why](../why/SKILL.md).
-- Check third-party behavior or gather primary sources → [research](../research/SKILL.md).
+- Check third-party behavior or run Quick, Deep, or Ultra research → [research](../research/SKILL.md).
 - Learn a change well enough to review it → [explain-change](../explain-change/SKILL.md).
 - Get findings and a verdict → [review-and-simplify](../review-and-simplify/SKILL.md) `--no-fix`. Its bare command opts into simplifications.
 - Check what could break beyond the diff → [blast-radius](../blast-radius/SKILL.md).
