@@ -46,7 +46,7 @@ Use one researcher when it covers the scope cleanly. Delegate only when permitte
 
 Hosted or async deep-research services (such as vendor deep-research agents or research APIs) are optional and never required for Deep research.
 
-- **Authorization and privacy.** Never start a billable or hosted research job without user authorization, confirmed access/budget, and privacy compatibility (do not send private repo code or sensitive data to hosted services without approval). "No hosted jobs" excludes synchronous research/answer services too; "no background jobs" excludes async jobs even if polled in the foreground.
+- **Authorization and privacy.** Require explicit user authorization, confirmed access/budget, and privacy compatibility before starting any billable or hosted research job, and keep private repo code and sensitive data off hosted services unless the user approves. "No hosted jobs" excludes synchronous research/answer services too; "no background jobs" excludes async jobs even if polled in the foreground.
 - **Existing run IDs.** When given an existing run ID, inspect and retrieve that run instead of launching a replacement. Follow the host's waiting mechanism rather than writing manual sleep loops.
 - **Recover before replacing.** Before replacing a timed-out or failed long-running/billable job:
   1. Inspect the response, request ID, elapsed time, and provider status/logs to distinguish invalid input, client timeout, service deadline, auth failure, rate limit, or quota exhaustion.
