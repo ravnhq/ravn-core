@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "x-reader",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
   "description": "Read public X posts and threads without a login, search your synced X bookmarks via Field Theory CLI, and optionally search X via Grok CLI.",
   "author": {

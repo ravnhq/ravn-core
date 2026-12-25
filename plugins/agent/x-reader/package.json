@@ -2,7 +2,7 @@
   "name": "x-reader",
   "private": true,
   "type": "module",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
   "exports": {
     ".": "./opencode/index.ts"

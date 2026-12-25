@@ -159,6 +159,43 @@ test("reads a public post without Grok or a login", async ($, on) => {
   );
 });
 
+test("reads the post from FxTwitter when X refuses", async ($, on) => {
+  const requested: string[] = [];
+
+  on("env.get", async () => ({ value: undefined }));
+  on("clock.now", async () => ({ value: 0 }));
+  on("http.fetch", async (_$, event) => {
+    requested.push(event.url);
+
+    if (!event.url.startsWith("https://api.fxtwitter.com/")) {
+      return response(403, "");
+    }
+
+    return response(
+      200,
+      JSON.stringify({
+        status: {
+          type: "status",
+          id: "20",
+          text: "just setting up my twttr",
+          author: { screen_name: "jack", name: "jack" },
+        },
+        thread: [],
+        replies: [],
+      }),
+    );
+  });
+
+  const found = await $.tool.call({
+    tool: READ,
+    url: "https://twitter.com/i/web/status/20?s=tracking-example",
+  });
+
+  expect(found.result).toContain("just setting up my twttr");
+  expect(found.result).toContain("api.fxtwitter.com");
+  expect(requested.at(-1)).toBe("https://api.fxtwitter.com/2/conversation/20");
+});
+
 test("rejects a non-X URL before any request", async ($, on) => {
   let requests = 0;
 
