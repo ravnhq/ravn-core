@@ -60,10 +60,19 @@ full text of long posts and articles. It walks up to the thread's first
 post, down the author's own replies to the last one, and follows quoted
 posts. Each request sends only the post ID.
 
+When X refuses that read, X Reader asks the public
+[FxTwitter API](https://docs.fxembed.com) (`api.fxtwitter.com`) instead.
+FxTwitter is a third party, not run by X or Ravn. It receives the post ID and
+your IP address, and needs no account or key. The first line of the result
+names the source that was used.
+
 Limits:
 
 - X does not document the embed endpoint and can change or retire it
-  without notice. An HTTP 403 from this endpoint blocks public reads even for visible posts.
+  without notice. As of December 2026 it answers HTTP 403 even for
+  visible posts, so reads go through the FxTwitter fallback.
+- The fallback makes one request. On a post with many replies it returns only
+  some of them, and the result says how many.
 - Deleted, protected, and age-restricted posts cannot be read this way. When
   such a post is in your synced bookmarks, X Reader returns the local copy.
 - Replies are the ones X shows without a login, which is often not all of

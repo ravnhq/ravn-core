@@ -15,6 +15,9 @@
 // The build walks up to the thread's root, down the author's own replies to
 // the end, completes long posts and articles from their pages, and follows
 // quoted posts. It imports nothing, so it runs inside a mod and under Node.
+//
+// When X refuses those reads, mirroredThread gets the same thread from the
+// public FxTwitter API in one request.
 
 export type FetchResponse = {
   status: number;
@@ -59,6 +62,8 @@ export type Post = {
 
 export type Thread = {
   startId: string;
+  /** Where the posts came from, named in the rendered result. */
+  source: string;
   posts: Post[];
   ancestors: Post[];
   replies: Post[];
@@ -70,6 +75,13 @@ const USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
 const SYNDICATION = "https://cdn.syndication.twimg.com/tweet-result";
+
+const MIRROR = "https://api.fxtwitter.com/2/conversation";
+
+const MIRROR_USER_AGENT =
+  "ravn-x-reader (+https://github.com/ravnhq/ravn-core)";
+
+const MIRROR_TIMEOUT_MS = 20_000;
 
 const MAX_HOPS = 12;
 
@@ -365,6 +377,38 @@ function articleCodeBlocks(html: string): string[] {
   return codes;
 }
 
+/** An article's blocks as text. A null part marks media, or code not found. */
+function articleParts(
+  blocks: readonly Json[],
+  codeIn: (block: JsonObject) => string | undefined = () => undefined,
+): (string | null)[] {
+  const parts: (string | null)[] = [];
+
+  for (const entry of blocks) {
+    const block = obj(entry);
+
+    if (!block) continue;
+
+    const type = str(block.type) ?? "unstyled";
+    const text = str(block.text) ?? "";
+
+    if (type === "atomic") parts.push(codeIn(block) ?? null);
+    else if (text.trim()) {
+      parts.push(type.startsWith("header") ? `## ${text}` : text);
+    }
+  }
+
+  return parts;
+}
+
+function articleBody(title: string, parts: (string | null)[]): string {
+  const body = parts.filter((part) => part !== null).join("\n\n");
+
+  return title && !norm(body).includes(norm(title))
+    ? `# ${title}\n\n${body}`
+    : body;
+}
+
 /** An article's body, rebuilt in order from the page's content blocks. */
 export function articleFullText(
   html: string,
@@ -378,23 +422,7 @@ export function articleFullText(
 
   if (!blocks) return;
 
-  // A null part marks an atomic block (embedded media or code).
-  const parts: (string | null)[] = [];
-
-  for (const entry of blocks) {
-    const block = obj(entry);
-
-    if (!block) continue;
-
-    const type = str(block.type) ?? "unstyled";
-    const text = str(block.text) ?? "";
-
-    if (type === "atomic") parts.push(null);
-    else if (text.trim()) {
-      parts.push(type.startsWith("header") ? `## ${text}` : text);
-    }
-  }
-
+  const parts = articleParts(blocks);
   const texts = parts.filter((part): part is string => part !== null);
 
   if (texts.length === 0) return;
@@ -418,11 +446,49 @@ export function articleFullText(
     for (const code of codes) parts.push(`\`\`\`\n${code}\n\`\`\``);
   }
 
-  const body = parts.filter((part) => part !== null).join("\n\n");
+  return articleBody(article.title, parts);
+}
 
-  return article.title && !norm(body).includes(norm(article.title))
-    ? `# ${article.title}\n\n${body}`
-    : body;
+function emptyThread(startId: string, source: string): Thread {
+  return {
+    startId,
+    source,
+    posts: [],
+    ancestors: [],
+    replies: [],
+    quoted: [],
+    notes: [],
+  };
+}
+
+/** Keeps the root author's posts and sets others on the start path apart. */
+function splitByRootAuthor(thread: Thread): void {
+  thread.posts.sort((a, b) => idCmp(a.id, b.id));
+
+  const rootAuthor = thread.posts[0]?.author;
+
+  thread.ancestors = thread.posts.filter((p) => p.author !== rootAuthor);
+  thread.posts = thread.posts.filter((p) => p.author === rootAuthor);
+}
+
+/**
+ * Adds a later post and reports whether it extends the thread. Only the root
+ * author's own reply chain does; other people's replies are kept apart.
+ */
+function adopt(thread: Thread, known: Set<string>, post: Post): boolean {
+  known.add(post.id);
+
+  if (post.author === thread.posts[0]?.author) {
+    if (post.parent && thread.posts.some((p) => p.id === post.parent)) {
+      thread.posts.push(post);
+
+      return true;
+    }
+  } else if (post.parent && known.has(post.parent)) {
+    thread.replies.push(post);
+  }
+
+  return false;
 }
 
 export type BuildOptions = {
@@ -439,14 +505,7 @@ export async function buildThread(
   const deadline = (await now()) + deadlineMs;
   const pastDeadline = async () => (await now()) >= deadline;
 
-  const thread: Thread = {
-    startId,
-    posts: [],
-    ancestors: [],
-    replies: [],
-    quoted: [],
-    notes: [],
-  };
+  const thread = emptyThread(startId, "X's public embed data and post page");
 
   const known = new Set<string>();
   const pages = new Map<string, string>();
@@ -515,24 +574,6 @@ export async function buildThread(
     return html;
   };
 
-  // Only the root author's own reply chain joins the thread; other people's
-  // replies to it are kept apart.
-  const adopt = (post: Post): boolean => {
-    known.add(post.id);
-
-    if (post.author === thread.posts[0]?.author) {
-      if (post.parent && thread.posts.some((p) => p.id === post.parent)) {
-        thread.posts.push(post);
-
-        return true;
-      }
-    } else if (post.parent && known.has(post.parent)) {
-      thread.replies.push(post);
-    }
-
-    return false;
-  };
-
   // Fetch in small parallel batches, then adopt oldest first so each
   // post's parent is already in place.
   const probe = async (ids: string[]): Promise<number> => {
@@ -550,7 +591,7 @@ export async function buildThread(
         const payload = payloads[j];
 
         if (!payload) known.add(id);
-        else if (adopt(toPost(payload))) added++;
+        else if (adopt(thread, known, toPost(payload))) added++;
       });
     }
 
@@ -582,18 +623,7 @@ export async function buildThread(
     if (await pastDeadline()) break;
   }
 
-  thread.posts.sort((a, b) => idCmp(a.id, b.id));
-
-  // Other authors between the start post and the root are the start path.
-  const rootAuthor = thread.posts[0]?.author;
-
-  thread.ancestors = thread.posts.filter((p) => p.author !== rootAuthor);
-  thread.posts = thread.posts.filter((p) => p.author === rootAuthor);
-
-  if (thread.posts.length === 0) {
-    thread.posts = thread.ancestors;
-    thread.ancestors = [];
-  }
+  splitByRootAuthor(thread);
 
   const start =
     thread.posts.find((p) => p.id === startId) ??
@@ -715,6 +745,172 @@ export async function buildThread(
   return thread;
 }
 
+/** A post as the FxTwitter API returns it: links expanded, text complete. */
+function toMirroredPost(status: JsonObject): Post {
+  const author = obj(status.author);
+  const article = obj(status.article);
+  const content = obj(article?.content);
+  const quote = obj(status.quote);
+  const quoteId = quote?.type === "status" ? str(quote.id) : undefined;
+  const title = str(article?.title) ?? "";
+
+  // Code sits in the entity that an atomic block points to.
+  const markdown = new Map(
+    list(content?.entityMap).map((entry) => {
+      const entity = obj(entry);
+
+      return [
+        String(entity?.key),
+        str(obj(obj(entity?.value)?.data)?.markdown),
+      ];
+    }),
+  );
+
+  const parts = articleParts(list(content?.blocks), (block) =>
+    markdown.get(String(obj(list(block.entityRanges)[0])?.key)),
+  );
+
+  const media: Media[] = [];
+
+  for (const entry of list(obj(status.media)?.all)) {
+    const item = obj(entry);
+    const url = httpsUrl(item?.url);
+
+    if (url) media.push({ type: str(item?.type) ?? "media", url });
+  }
+
+  return {
+    id: String(status.id),
+    author: str(author?.screen_name) ?? "?",
+    name: str(author?.name) ?? "",
+    createdAt: str(status.created_at) ?? "",
+    text: str(status.text) ?? "",
+    isNote: false,
+    article: article
+      ? { title, preview: str(article.preview_text) ?? "" }
+      : undefined,
+    fullText: parts.some((part) => part !== null)
+      ? articleBody(title, parts)
+      : undefined,
+    parent: str(obj(status.replying_to)?.status),
+    likes: count(status.likes),
+    replies: count(status.replies),
+    quoteIds: quoteId ? [quoteId] : [],
+    links: [],
+    media,
+  };
+}
+
+/**
+ * The thread from the public FxTwitter API, for when X refuses its own public
+ * reads. One request carries the posts above the start post and those below.
+ */
+export async function mirroredThread(
+  startId: string,
+  fetch: Fetcher,
+): Promise<Thread | undefined> {
+  let data: JsonObject | undefined;
+
+  try {
+    const response = await fetch(`${MIRROR}/${startId}`, {
+      headers: { "user-agent": MIRROR_USER_AGENT, accept: "application/json" },
+      timeoutMs: MIRROR_TIMEOUT_MS,
+    });
+
+    data = response.ok ? obj(JSON.parse(response.text)) : undefined;
+  } catch {
+    return undefined;
+  }
+
+  // A deleted or protected post comes back as a tombstone, not a status.
+  const statuses = new Map<string, JsonObject>();
+
+  for (const entry of [
+    ...list(data?.replies),
+    ...list(data?.thread),
+    data?.status,
+  ]) {
+    const status = obj(entry);
+    const id = str(status?.id);
+
+    if (status?.type === "status" && id && /^\d+$/.test(id)) {
+      statuses.set(id, status);
+    }
+  }
+
+  if (!statuses.has(startId)) return undefined;
+
+  const thread = emptyThread(
+    startId,
+    "the public FxTwitter API, api.fxtwitter.com",
+  );
+
+  const known = new Set<string>();
+  let current: string | undefined = startId;
+
+  while (current && !known.has(current)) {
+    known.add(current);
+
+    const status = statuses.get(current);
+
+    if (!status) {
+      thread.notes.push(
+        `Post ${current}, earlier in the thread, was unavailable, so the thread may start later than its real root.`,
+      );
+      break;
+    }
+
+    const post = toMirroredPost(status);
+
+    thread.posts.push(post);
+    current = post.parent;
+  }
+
+  splitByRootAuthor(thread);
+
+  for (const id of [...statuses.keys()].sort(idCmp)) {
+    const status = statuses.get(id);
+
+    if (status && !known.has(id)) adopt(thread, known, toMirroredPost(status));
+  }
+
+  thread.replies = thread.replies.slice(0, MAX_REPLY_PROBES);
+
+  const received = list(data?.replies).length;
+  const declared = count(obj(data?.status)?.replies) ?? 0;
+
+  if (declared > received) {
+    thread.notes.push(
+      `FxTwitter returned ${received} of about ${declared} replies, so later posts by the author may be missing.`,
+    );
+  }
+
+  const inThread = new Set(thread.posts.map((p) => p.id));
+
+  for (const post of thread.posts) {
+    if (post.article && !post.fullText) {
+      thread.notes.push(
+        `Post ${post.id} is a long article; only its title and preview could be read.`,
+      );
+    }
+
+    let quotedBy = post.id;
+    let quote = obj(statuses.get(post.id)?.quote);
+
+    while (quote?.type === "status") {
+      const { id, author, text, links } = toMirroredPost(quote);
+
+      if (inThread.has(id) || thread.quoted.some((q) => q.id === id)) break;
+
+      thread.quoted.push({ id, author, text, links, quotedBy });
+      quotedBy = id;
+      quote = obj(quote.quote);
+    }
+  }
+
+  return thread;
+}
+
 const oneLine = (text: string) => text.replace(/\s*\n+\s*/g, " ");
 
 export function postUrl(post: { author: string; id: string }): string {
@@ -738,7 +934,7 @@ export function renderThread(thread: Thread): string {
   ].filter(Boolean);
 
   const sections = [
-    "Public X post (read without login from X's public embed data and post page)",
+    `Public X post (read without login from ${thread.source})`,
     `Source: ${postUrl(start)}`,
     `Author: ${author}`,
     `Posted: ${start.createdAt || "Unavailable"}`,

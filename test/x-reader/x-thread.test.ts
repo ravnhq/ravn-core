@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildThread } from "../../plugins/agent/x-reader/skills/x-reader/scripts/x-thread.ts";
+import {
+  buildThread,
+  mirroredThread,
+  renderThread,
+} from "../../plugins/agent/x-reader/skills/x-reader/scripts/x-thread.ts";
 import type { FetchResponse } from "../../plugins/agent/x-reader/skills/x-reader/scripts/x-thread.ts";
 
 const ROOT = "2000000000000000001";
@@ -317,4 +321,171 @@ test("returns nothing when the requested post is unavailable", async () => {
 
   assert.equal(await buildThread(ROOT, options), undefined);
   assert.equal(requests.length, 1);
+});
+
+// An FxTwitter status, trimmed to the fields the reader uses.
+const mirrored = (post: Post) => ({
+  type: "status",
+  id: post.id,
+  text: post.text,
+  created_at: "Thu Jan 01 00:00:00 +0000 2026",
+  author: { screen_name: post.author, name: post.author },
+  replying_to: post.parent ? { status: post.parent } : null,
+  ...post.extra,
+});
+
+function mirror(status: number, text: string) {
+  const requests: string[] = [];
+
+  const fetch = async (url: string): Promise<FetchResponse> => {
+    requests.push(url);
+
+    return {
+      status,
+      ok: status === 200,
+      headers: {},
+      text,
+    };
+  };
+
+  return { requests, fetch };
+}
+
+test("reads the author's thread, quotes and replies from FxTwitter in one request", async () => {
+  const root = mirrored({ id: ROOT, author: "ana", text: "one" });
+
+  const middle = mirrored({
+    id: MIDDLE,
+    author: "ana",
+    text: "two",
+    parent: ROOT,
+    extra: {
+      replies: 9,
+      quote: mirrored({ id: QUOTED, author: "cy", text: "quoted" }),
+    },
+  });
+
+  const { fetch, requests } = mirror(
+    200,
+    JSON.stringify({
+      status: middle,
+      thread: [root, middle],
+      replies: [
+        mirrored({ id: REPLY, author: "bo", text: "hi", parent: MIDDLE }),
+        mirrored({ id: LAST, author: "ana", text: "three", parent: MIDDLE }),
+        { type: "tombstone", id: "2000000000000000009" },
+      ],
+    }),
+  );
+
+  const thread = await mirroredThread(MIDDLE, fetch);
+
+  assert.ok(thread);
+  assert.deepEqual(
+    thread.posts.map((p) => p.id),
+    [ROOT, MIDDLE, LAST],
+  );
+  assert.deepEqual(
+    thread.replies.map((p) => p.id),
+    [REPLY],
+  );
+  assert.deepEqual(
+    thread.quoted.map((q) => [q.id, q.quotedBy]),
+    [[QUOTED, MIDDLE]],
+  );
+  assert.equal(requests.length, 1);
+
+  const text = renderThread(thread);
+
+  assert.match(text, /fxtwitter/i);
+  // Three of nine replies arrived, so the reader must not look complete.
+  assert.match(text, /\b3\b.*\b9\b/);
+});
+
+test("puts an FxTwitter reply by someone else outside the thread it replies to", async () => {
+  const root = mirrored({ id: ROOT, author: "ana", text: "one" });
+
+  const reply = mirrored({
+    id: REPLY,
+    author: "bo",
+    text: "hi",
+    parent: ROOT,
+  });
+
+  const { fetch } = mirror(
+    200,
+    JSON.stringify({
+      status: reply,
+      thread: [root, reply],
+      replies: [],
+    }),
+  );
+
+  const thread = await mirroredThread(REPLY, fetch);
+
+  assert.deepEqual(
+    thread?.posts.map((p) => p.id),
+    [ROOT],
+  );
+  assert.deepEqual(
+    thread?.ancestors.map((p) => p.id),
+    [REPLY],
+  );
+});
+
+test("rebuilds an FxTwitter article in block order with its code", async () => {
+  const article = {
+    title: "Title",
+    preview_text: "Intro",
+    content: {
+      blocks: [
+        { type: "unstyled", text: "Before", entityRanges: [] },
+        {
+          type: "atomic",
+          text: " ",
+          entityRanges: [{ key: 7, offset: 0, length: 1 }],
+        },
+        { type: "unstyled", text: "After", entityRanges: [] },
+      ],
+      entityMap: [
+        {
+          key: "7",
+          value: { type: "MARKDOWN", data: { markdown: "```\nrun()\n```" } },
+        },
+      ],
+    },
+  };
+
+  const { fetch } = mirror(
+    200,
+    JSON.stringify({
+      status: mirrored({
+        id: ROOT,
+        author: "ana",
+        text: "",
+        extra: { article },
+      }),
+      thread: [],
+      replies: [],
+    }),
+  );
+
+  const thread = await mirroredThread(ROOT, fetch);
+
+  assert.match(
+    thread?.posts[0]?.fullText ?? "",
+    /Title[\s\S]*Before[\s\S]*run\(\)[\s\S]*After/,
+  );
+});
+
+test("returns nothing when FxTwitter has no such post or answers badly", async () => {
+  const gone = { status: { type: "tombstone", id: ROOT }, thread: [] };
+
+  for (const { fetch } of [
+    mirror(404, JSON.stringify({ status: null, code: 404 })),
+    mirror(200, JSON.stringify(gone)),
+    mirror(200, "<html>"),
+  ]) {
+    assert.equal(await mirroredThread(ROOT, fetch), undefined);
+  }
 });
