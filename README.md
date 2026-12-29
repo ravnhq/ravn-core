@@ -91,7 +91,7 @@ Run `node --run usage` from this checkout to see the quota left and local reset 
 
 Evals prove `ravn-core` in Claude Code, Codex, and Pi. Grok Build and OpenCode are outside the eval matrix.
 
-Upgrading from an earlier version? See the [0.25 command migration](docs/releases/0.25.0.md).
+Upgrading from an earlier version? See the [0.42 command migration](docs/releases/0.42.0.md) and the earlier [0.25 command migration](docs/releases/0.25.0.md).
 
 ## Install `skill-nudge`
 
