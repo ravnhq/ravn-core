@@ -22,7 +22,7 @@ Run evals with inexpensive subagents on Phase 1's QA failures. Read the transcri
 
 ## Enforcement
 
-Address every approved Phase 1 cause with the [prevention ladder](../../correct/references/prevention-ladder.md). Also run [correct](../../correct/SKILL.md) on recurring mistakes still reproducible from at least two independent incidents in recent commits, reverts or reviews.
+Address every approved Phase 1 cause with the [prevention ladder](../../learn-from-sessions/references/correct/references/prevention-ladder.md). Also run [correct](../../learn-from-sessions/references/correct/guide.md) on recurring mistakes still reproducible from at least two independent incidents in recent commits, reverts or reviews.
 
 Carlos Mode requires full cleanup even when a narrower fix could block only new violations. Promote all warnings to errors. Clear all existing violations. Test each custom lint rule and tooling check and verify every repeated mistake has a tested check. Diagnostics must name the fix.
 

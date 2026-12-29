@@ -52,7 +52,7 @@ Show a measurable regression on a changed path, the input size or load that expo
 
 Trace each suspected contract violation to the caller it affects. Check results and edge cases, lost errors or false success, races, lost updates, resource lifetimes and drift across callers, callees, tests and duplicated constants. Leave style to project guidance.
 
-For changed type signatures or adapters, check [Type System Discipline](../../codebase-design/references/type-system-discipline.md) and [Boundary Discipline](../../codebase-design/references/boundary-discipline.md). For new shared writes or locks, apply [Separate Before Serializing Shared State](../../principle-separate-before-serializing-shared-state/SKILL.md).
+For changed type signatures or adapters, check [Type System Discipline](../../design-principles/references/codebase-design/references/type-system-discipline.md) and [Boundary Discipline](../../design-principles/references/codebase-design/references/boundary-discipline.md). For new shared writes or locks, apply [Separate Before Serializing Shared State](../../design-principles/SKILL.md).
 
 Report a test defect only if it would miss a concrete regression in this change. For deleted, skipped or weakened tests or changed expectations without a rationale in the diff, issue a `warning` naming the test and regression it would miss.
 

@@ -27,7 +27,7 @@ Trace the affected path. Use [Why](../why/SKILL.md) for regressions or deliberat
 
 - Spins, leaks, hangs or captures — Use [Forensics](references/forensics.md).
 - Before collecting large logs or traces — Read [Guard the Context Window](../ship-this/references/guard-the-context-window.md).
-- Two failed fixes sharing a premise — Apply [Attack the Premise](../principle-attack-the-premise/SKILL.md) before another.
+- Two failed fixes sharing a premise — Apply [Attack the Premise](../principle-fix-root-causes/references/principle-attack-the-premise/guide.md) before another.
 
 ## Step 3. Lock the failure in a test
 
@@ -35,7 +35,7 @@ Choose and run the red check per [Failing Test First](FAILING-TEST-FIRST.md).
 
 ## Step 4. Fix it
 
-Make the smallest root fix. Use [Codebase Design](../codebase-design/SKILL.md) across modules or interfaces. Search for the same fault and fix every proven instance. Remove temporary instrumentation.
+Make the smallest root fix. Use [Codebase Design](../design-principles/references/codebase-design/guide.md) across modules or interfaces. Search for the same fault and fix every proven instance. Remove temporary instrumentation.
 
 ## Step 5. Verify on the same surface
 

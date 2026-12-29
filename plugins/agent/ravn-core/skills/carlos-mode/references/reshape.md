@@ -20,9 +20,9 @@ If a third-party tool or service still dominates after tuning, propose a rebuild
 
 Repeat [Phase 0 measurements](baseline-and-patterns.md#phase-0-measurement-commands) and record the full comparison in the ledger. Scope and run the structural work the proven checks now support. Keep human review for security-sensitive changes.
 
-- Survey refactors with [improve-codebase-architecture](../../improve-codebase-architecture/SKILL.md), applying [Redesign From First Principles](../../principle-redesign-from-first-principles/SKILL.md) and [Subtract Before You Add](../../principle-subtract-before-you-add/SKILL.md).
-- Replace live contracts with [deprecate-and-migrate](../../deprecate-and-migrate/SKILL.md).
-- For multi-unit rewrites or ports use [figure-it-out](../../figure-it-out/SKILL.md) with [show-me-your-work](../../show-me-your-work/SKILL.md).
+- Survey refactors with [improve-codebase-architecture](../../design-principles/references/improve-codebase-architecture/guide.md), applying [Redesign From First Principles](../../design-principles/SKILL.md) and [Subtract Before You Add](../../design-principles/SKILL.md).
+- Replace live contracts with [deprecate-and-migrate](../../design-principles/references/deprecate-and-migrate/guide.md).
+- For multi-unit rewrites or ports use [figure-it-out](../../ship-this/references/figure-it-out/guide.md) with [show-me-your-work](../../ship-this/references/show-me-your-work/guide.md).
 
 Record this routine in the ledger.
 

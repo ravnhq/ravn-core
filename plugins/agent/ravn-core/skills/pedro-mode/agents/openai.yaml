@@ -1,5 +1,0 @@
-interface:
-  display_name: "Pedro Mode"
-  short_description: "Delegate delivery through a PR with passing CI"
-policy:
-  allow_implicit_invocation: false

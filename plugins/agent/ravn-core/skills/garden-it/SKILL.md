@@ -29,7 +29,7 @@ Defer stale patches and paths under review, including both sides of renames. Che
 
 ## Qualify code fixes before editing
 
-Follow [Samwise's pass](references/pass.md), including its [Correct](../correct/SKILL.md) and [Prove It Works](../principle-prove-it-works/SKILL.md) reads. For focused work, follow the reviewed workflow and memory's measured target and stop after one group. Otherwise search independent areas in parallel and track all candidates.
+Follow [Samwise's pass](references/pass.md), including its [Correct](../learn-from-sessions/references/correct/guide.md) and [Prove It Works](../principle-prove-it-works/SKILL.md) reads. For focused work, follow the reviewed workflow and memory's measured target and stop after one group. Otherwise search independent areas in parallel and track all candidates.
 
 Before editing product code, cite two independent incidents of the same cause by commit or PR. Skip single incidents regardless of severity, missing tests or failing examples. Only standalone comment cleanup, prose audits and verification guides are exempt.
 

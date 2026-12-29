@@ -34,13 +34,13 @@ Put tables under Evidence. Use the bold labels and columns below, without introd
 
 | Location | Before | After |
 | --- | --- | --- |
-| Settings › Billing, loading | ![Settings › Billing, loading before](./shots/billing-before.png) | ![Settings › Billing, loading after](./shots/billing-after.png) |
+| Settings › Billing, loading | ![Settings › Billing, loading before](shots/billing-before.png) | ![Settings › Billing, loading after](shots/billing-after.png) |
 
 **Unchanged**
 
 | Location | Before & After |
 | --- | --- |
-| Checkout › Payment method | ![Checkout › Payment method](./shots/payment-method.png) |
+| Checkout › Payment method | ![Checkout › Payment method](shots/payment-method.png) |
 ```
 
 - For new UI without a baseline, introduce each “after” image with one sentence. Use a `Location | Screenshot` table for multiple locations.

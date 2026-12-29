@@ -8,7 +8,7 @@ license: See LICENSE.txt
 
 # Learn from Sessions
 
-Propose changes unless already approved. To resume work, use [session-pickup](../session-pickup/SKILL.md). To fix recurring bugs directly from Git history, use [correct](../correct/SKILL.md).
+Propose changes unless already approved. To resume work, use [session-pickup](../session-pickup/SKILL.md). Only for an explicit request to fix recurring bugs from history in `correct` mode, follow [correct](references/correct/guide.md).
 
 ## 1. Bound the evidence
 
@@ -35,7 +35,7 @@ Link relevant sources and classify each lesson as **covered**, **enforcement gap
 
 ## 4. Choose the strongest mechanism
 
-Read the [Prevention Ladder](../correct/references/prevention-ladder.md). Skip covered lessons. Choose structure (levels 1–2), a project check (3–4) or the narrowest project instruction (5), in order.
+Read the [Prevention Ladder](references/correct/references/prevention-ladder.md). Skip covered lessons. Choose structure (levels 1–2), a project check (3–4) or the narrowest project instruction (5), in order.
 
 For instructions, justify why earlier levels cannot work and verify which files the user's harnesses read. Global instructions require explicit confirmation of both cross-project scope and the destination file.
 
@@ -47,7 +47,7 @@ For undecided items, ask the user to approve, revise, reject or defer. Until exp
 
 ## 6. Apply and prove
 
-Apply only approved changes. For each, follow [Prove the fix](../correct/references/prevention-ladder.md#prove-the-fix).
+Apply only approved changes. For each, follow [Prove the fix](references/correct/references/prevention-ladder.md#prove-the-fix).
 
 Fix violations within scope and rerun until clean or blocked. Report blockers and propose broader cleanup separately.
 

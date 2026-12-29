@@ -12,7 +12,7 @@ metadata:
 
 Adapted from pstack `typescript-best-practices`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-Read [Type System Discipline](../codebase-design/references/type-system-discipline.md) first. Apply every rule below. Consult [patterns](references/patterns.md) when you need an example.
+Read [Type System Discipline](../design-principles/references/codebase-design/references/type-system-discipline.md) first. Apply every rule below. Consult [patterns](references/patterns.md) when you need an example.
 
 ## Model valid states
 
@@ -23,7 +23,7 @@ Read [Type System Discipline](../codebase-design/references/type-system-discipli
 
 ## Establish trust
 
-- Read [Boundary Discipline](../codebase-design/references/boundary-discipline.md) when placing a parse. Accept external data as `unknown`, parse it once to a named domain type, and trust that type inside. Keep raw records at the boundary.
+- Read [Boundary Discipline](../design-principles/references/codebase-design/references/boundary-discipline.md) when placing a parse. Accept external data as `unknown`, parse it once to a named domain type, and trust that type inside. Keep raw records at the boundary.
 - Prefer the repo's runtime schema library and infer the type (`z.infer`). Add no dependency for a single guard.
 - Narrow in order of preference with a discriminant, `in`, `typeof` or `instanceof`, then an `isX` or `hasX` guard that verifies the entire claim. Establish branded primitives only with a verifying guard.
 - Prefer `satisfies` for static shape checks. Use `as` only as a last resort after validation proves the type.

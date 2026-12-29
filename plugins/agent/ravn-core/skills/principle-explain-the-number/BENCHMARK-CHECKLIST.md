@@ -2,7 +2,7 @@
 
 Adapted from pstack `benchmark-checklist`, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
-Use for PR comparisons, regressions, [hillclimbs](../optimize/HILLCLIMB.md), and library or config choices. Answer each question with run evidence.
+Use for PR comparisons, regressions, [hillclimbs](../ship-this/references/optimize/HILLCLIMB.md), and library or config choices. Answer each question with run evidence.
 
 For a **quick ballpark the user requested**, run once, check 4 and 7, and label it a single run. Apply the rest if that run looks wrong. Choosing between options always requires the full procedure.
 
