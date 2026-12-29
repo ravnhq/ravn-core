@@ -2,7 +2,7 @@
 
 Adapted from the pstack Runtime forensics and Trace forensics playbooks, MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](../LICENSE.txt).
 
-For diagnosis only, leave product code unchanged and stop after reporting. For a requested fix, return with a confirmed cause to [Bug Fix](../SKILL.md) Step 3, or [Optimize](../../optimize/SKILL.md) for correct but slow behavior.
+For diagnosis only, leave product code unchanged and stop after reporting. For a requested fix, return with a confirmed cause to [Bug Fix](../SKILL.md) Step 3, or [Optimize](../../ship-this/references/optimize/guide.md) for correct but slow behavior.
 
 ## 1. Get the evidence
 

@@ -81,7 +81,7 @@ The agent can select advisory skills such as `why` and `how` automatically. Use 
 
 Asking for a review gets a report. Typing the `review-and-simplify` command also opts into safe edits. Add `--no-fix` for a report only. Commits, pushes and posting the review each require a request.
 
-To hand over a whole task, use `pedro-mode`. It picks the fitting skill, runs it, makes reversible decisions itself, and takes code changes to a PR with passing CI. It asks before merging, releasing, or deploying.
+To hand over a whole task, run `ship-this --pedro-mode`. It makes reversible decisions itself and takes code changes to a PR with passing CI. It asks before merging, releasing, or deploying.
 
 Use [garden-it](plugins/agent/ravn-core/skills/garden-it/SKILL.md) to find recurring mistakes and open a separate PR for each cause. Try `/garden-it src` or `/garden-it schedule` with the command prefix for your harness. The [schedule guide](plugins/agent/ravn-core/skills/garden-it/references/setup.md) covers discovery and focused maintenance. For example, a focused pass can retire calls to an old API. It must remove at least one caller without adding another.
 
@@ -91,7 +91,7 @@ Run `node --run usage` from this checkout to see the quota left and local reset 
 
 Evals prove `ravn-core` in Claude Code, Codex, and Pi. Grok Build and OpenCode are outside the eval matrix.
 
-Upgrading from an earlier version? See the [0.25 command migration](docs/releases/0.25.0.md).
+Upgrading from an earlier version? See the [0.42 command migration](docs/releases/0.42.0.md) and the earlier [0.25 command migration](docs/releases/0.25.0.md).
 
 ## Install `skill-nudge`
 

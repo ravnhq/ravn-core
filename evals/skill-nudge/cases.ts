@@ -123,7 +123,7 @@ export const cases: Case[] = [
   {
     id: "where-should-it-live",
     kind: "fit",
-    expect: ["how", "codebase-design"],
+    expect: ["how", "design-principles"],
     messages: [
       [
         "user",
@@ -196,7 +196,7 @@ export const cases: Case[] = [
   {
     id: "concurrent-writers",
     kind: "fit",
-    expect: ["principle-separate-before-serializing-shared-state"],
+    expect: ["design-principles"],
     messages: [
       [
         "user",
@@ -391,7 +391,7 @@ export const cases: Case[] = [
     id: "overnight-unattended",
     kind: "fit",
     heldOut: true,
-    expect: ["show-me-your-work", "pause-safely"],
+    expect: ["ship-this", "pause-safely"],
     messages: [
       [
         "user",
@@ -424,7 +424,7 @@ export const cases: Case[] = [
     id: "duplicate-after-crash",
     kind: "fit",
     heldOut: true,
-    expect: ["principle-make-operations-idempotent"],
+    expect: ["design-principles"],
     messages: [
       [
         "user",
@@ -440,7 +440,7 @@ export const cases: Case[] = [
     id: "muddled-terms",
     kind: "fit",
     heldOut: true,
-    expect: ["domain-modeling"],
+    expect: ["design-principles"],
     messages: [
       [
         "user",

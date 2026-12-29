@@ -29,7 +29,7 @@ For each test, ask whether it would catch a wrong result or a skipped or duplica
 ## Keep the check out of reach
 
 - Settle tests before implementation and hold them fixed. Later edits require a reported spec decision.
-- Keep tests outside an implementer's delegated write scope per [Build the Lever](../principle-build-the-lever/SKILL.md). Inspect their test diff before reading their summary.
+- Keep tests outside an implementer's delegated write scope per [Build the Lever](../ship-this/references/principle-build-the-lever/guide.md). Inspect their test diff before reading their summary.
 - Honor base-branch CI, protected test paths and required reviews. Report missing protections as [Agent Readiness](../agent-readiness/SKILL.md) findings.
 - Disclose every test, fixture, spec and CI change per [Prove It Works](../principle-prove-it-works/SKILL.md).
 
@@ -39,7 +39,7 @@ Never force a pass with retries, sleeps, skips, special-cased inputs or weaker a
 
 A round is one change rerun against the same failing check.
 
-- After **two** failed rounds on one premise, apply [Attack the Premise](../principle-attack-the-premise/SKILL.md).
+- After **two** failed rounds on one premise, apply [Attack the Premise](../principle-fix-root-causes/references/principle-attack-the-premise/guide.md).
 - After **three** failed rounds on the same check, **stop and bring in a person**, even if the premise changed. Report the check, each attempt, its evidence and what would unblock it.
 
 ## Choose the strongest check

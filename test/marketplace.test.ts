@@ -464,7 +464,7 @@ test("bundled scripts import only explicit Node built-ins and relative modules",
   `,
   );
 
-  const scripts = globSync("plugins/agent/*/skills/*/scripts/**/*.ts", {
+  const scripts = globSync("plugins/agent/*/skills/**/scripts/**/*.ts", {
     cwd: repoDir,
   }).map((path) => join(repoDir, path));
 

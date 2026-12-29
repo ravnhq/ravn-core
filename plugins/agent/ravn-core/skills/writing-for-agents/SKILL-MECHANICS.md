@@ -13,7 +13,7 @@ Write three requests without naming a skill. One should select it, one small cha
 
 ## Shared reference
 
-Within a plugin, link to one owner's file at the point of use, as [deprecate-and-migrate](../deprecate-and-migrate/SKILL.md) does for [sequencing](../ship-this/SEQUENCE-VERIFIABLE-UNITS.md). Across plugins, use a discoverable reference skill by name. Relative links cannot cross installs.
+Within a plugin, link to one owner's file at the point of use, as [deprecate-and-migrate](../design-principles/references/deprecate-and-migrate/guide.md) does for [sequencing](../ship-this/SEQUENCE-VERIFIABLE-UNITS.md). Across plugins, use a discoverable reference skill by name. Relative links cannot cross installs.
 
 ## Splitting skills
 
