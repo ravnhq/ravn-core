@@ -1,6 +1,6 @@
 # Correct
 
-Adapted from [pstack correct](https://github.com/cursor/plugins/blob/e5136d82418d2db3165ea1050d17577cd618cc05/pstack/skills/correct/SKILL.md), MIT License, copyright 2026 Lauren Tan.
+Adapted from pstack `correct` ([cursor/plugins](https://github.com/cursor/plugins/tree/e5136d82418d2db3165ea1050d17577cd618cc05/pstack)), MIT License, Copyright (c) 2026 Lauren Tan. See [LICENSE.txt](LICENSE.txt).
 
 For a session retro with proposals for approval, use [learn-from-sessions](../../SKILL.md).
 
