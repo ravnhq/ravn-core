@@ -61,16 +61,21 @@ try {
   fs.renameSync(draft, marker(exit));
   end();
 } catch (error) {
-  // The view can throw anything. Object() boxes a primitive, so only a thrown
-  // object can carry a message of its own.
-  const thrown: { message?: string | number | boolean | object | null } =
-    Object(error);
+  // Whatever fails here, even the marker, the worker ends. Without a marker, the
+  // command gives exit 2.
+  try {
+    // The view can throw anything. Object() boxes a primitive, so only a thrown
+    // object can carry a message of its own.
+    const thrown: { message?: string | number | boolean | object | null } =
+      Object(error);
 
-  console.error(
-    Object(error) === error && isText(thrown.message)
-      ? thrown.message
-      : inspect(error),
-  );
-  fs.mkdirSync(marker(2));
-  end();
+    console.error(
+      Object(error) === error && isText(thrown.message)
+        ? thrown.message
+        : inspect(error),
+    );
+    fs.mkdirSync(marker(2));
+  } finally {
+    end();
+  }
 }

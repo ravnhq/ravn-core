@@ -364,6 +364,78 @@ for (const [where, parent] of [
   });
 }
 
+test("the command ends with exit 2 when the check cannot record that it failed", {
+  skip:
+    (process.platform === "win32" || process.getuid?.() === 0) &&
+    "needs a folder that this user cannot write",
+}, (t) => {
+  const record = path.join(scratch("statechart-stage-"), "path");
+  const tmpdir = scratch("statechart-tmpdir-");
+
+  // The handler and the timer would keep the check alive after an uncaught error.
+  const view = writeView(
+    'import fs from "node:fs";\n' +
+      'process.on("uncaughtException", console.error);\n' +
+      "setInterval(() => {}, 1000);\n" +
+      `fs.writeFileSync(${JSON.stringify(record)}, process.argv[2]);\n` +
+      "fs.chmodSync(process.argv[2], 0o500);\n" +
+      'throw new Error("view failed");\n',
+  );
+
+  t.after(() => {
+    if (fs.existsSync(read(record))) fs.chmodSync(read(record), 0o700);
+  });
+
+  const r = run(path.join(corpus, "Login"), {
+    view,
+    env: { TMPDIR: tmpdir },
+    timeout: 30_000,
+  });
+
+  assert.equal(r.error, undefined);
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /view failed/);
+});
+
+test("a janitor that the command cannot kill does not keep it from ending", async () => {
+  const dir = scratch("statechart-preload-");
+  const preload = path.join(dir, "preload.mjs");
+  const pid = path.join(dir, "pid");
+  const tmpdir = scratch("statechart-tmpdir-");
+
+  fs.writeFileSync(
+    preload,
+    'import { ChildProcess } from "node:child_process";\n' +
+      'import fs from "node:fs";\n' +
+      "const kill = ChildProcess.prototype.kill;\n" +
+      "ChildProcess.prototype.kill = function (signal) {\n" +
+      '  if (!this.spawnargs.some((a) => a.endsWith("janitor.ts")))\n' +
+      "    return kill.call(this, signal);\n" +
+      `  fs.writeFileSync(${JSON.stringify(pid)}, String(this.pid));\n` +
+      "  return false;\n" +
+      "};\n",
+  );
+
+  const r = run(path.join(corpus, "Login"), {
+    command: [
+      process.execPath,
+      "--import",
+      pathToFileURL(preload).href,
+      statechart,
+    ],
+    env: { TMPDIR: tmpdir },
+    timeout: 30_000,
+  });
+
+  assert.equal(r.error, undefined);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.files.includes("report.md"));
+
+  // It ends by itself once its stdin closes.
+  await assertGone(Number(read(pid)));
+  await assertEmpty(tmpdir);
+});
+
 // The command reads process.execPath once for the check and once for the janitor.
 for (const [what, failing] of [
   ["the check", 1],

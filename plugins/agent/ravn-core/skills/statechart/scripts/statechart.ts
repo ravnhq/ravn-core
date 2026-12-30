@@ -208,7 +208,8 @@ try {
     } else exitCode = 2;
   } finally {
     // The command ends by draining, so a child that still runs would hold it
-    // open. Release both, even when a removal throws.
+    // open. Kill both, even when a removal throws, and as a kill can fail, stop
+    // waiting for them.
     worker?.kill("SIGKILL");
 
     try {
@@ -219,6 +220,11 @@ try {
       }
     } finally {
       janitor?.kill("SIGKILL");
+      // A janitor that outlived the kill now stops the check and cleans up. Its
+      // stdin closes only here, so it does not race the removals above.
+      janitor?.stdin?.destroy();
+      janitor?.unref();
+      worker?.unref();
     }
   }
 } catch (error) {
