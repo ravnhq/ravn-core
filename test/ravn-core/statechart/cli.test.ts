@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { plainText } from "../../../plugins/agent/ravn-core/skills/statechart/scripts/backends/plain-text.ts";
 import { readMessages } from "../../../plugins/agent/ravn-core/skills/statechart/scripts/frontends/messages.ts";
 import {
@@ -263,6 +264,11 @@ test("a java that cannot run stops the command with exit 2, names it, and writes
   assert.equal(fs.existsSync(r.out), false);
 });
 
+const statechart = path.join(
+  here,
+  "../../../plugins/agent/ravn-core/skills/statechart/scripts/statechart.ts",
+);
+
 // This V8 flag and slow thread pool job make process.exit() deadlock in most runs
 // (nodejs/node#54918). The timeout turns that hang into a failure.
 test("the command ends when V8 wants a garbage collection as the check finishes", async () => {
@@ -279,14 +285,7 @@ test("the command ends when V8 wants a garbage collection as the check finishes"
 
   const r = run(path.join(corpus, "Login"), {
     view,
-    command: [
-      process.execPath,
-      "--stress-concurrent-allocation",
-      path.join(
-        here,
-        "../../../plugins/agent/ravn-core/skills/statechart/scripts/statechart.ts",
-      ),
-    ],
+    command: [process.execPath, "--stress-concurrent-allocation", statechart],
     env: { TMPDIR: tmpdir },
     timeout: 60_000,
   });
@@ -316,6 +315,89 @@ test("a view that holds up stdout does not keep the check from ending", () => {
   assert.equal(r.status, 0, r.stderr);
   assert.ok(r.files.includes("report.md"));
 });
+
+// A folder with a file in it and mode 000 cannot be removed, except by root. The
+// view makes one in the stage, its worker's first argument, or in the temporary
+// folder.
+for (const [where, parent] of [
+  ["the stage", "process.argv[2]"],
+  ["the temporary folder", "os.tmpdir()"],
+]) {
+  test(`the command ends with exit 2 when it cannot remove ${where}`, {
+    skip:
+      (process.platform === "win32" || process.getuid?.() === 0) &&
+      "needs a folder that this user cannot remove",
+  }, (t) => {
+    const record = path.join(scratch("statechart-locked-"), "path");
+    const tmpdir = scratch("statechart-tmpdir-");
+
+    const view = writeView(
+      'import fs from "node:fs";\n' +
+        'import os from "node:os";\n' +
+        'import path from "node:path";\n' +
+        `const locked = path.join(${parent}, "locked");\n` +
+        "fs.mkdirSync(locked);\n" +
+        'fs.writeFileSync(path.join(locked, "file"), "");\n' +
+        "fs.chmodSync(locked, 0);\n" +
+        `fs.writeFileSync(${JSON.stringify(record)}, locked);\n` +
+        "export const state = (v) => JSON.stringify(v);\n",
+    );
+
+    // The command renames nothing that holds the locked folder, so its path
+    // stays until the test unlocks it.
+    t.after(() => {
+      if (fs.existsSync(read(record))) fs.chmodSync(read(record), 0o700);
+    });
+
+    const r = run(path.join(corpus, "Login"), {
+      view,
+      env: { TMPDIR: tmpdir },
+      timeout: 30_000,
+    });
+
+    assert.equal(r.error, undefined);
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /EACCES|ENOTEMPTY|EPERM/);
+
+    // A stage that stays does not keep the temporary folder from going.
+    if (where === "the stage") assert.deepEqual(fs.readdirSync(tmpdir), []);
+  });
+}
+
+// The command reads process.execPath once for the check and once for the janitor.
+for (const [what, failing] of [
+  ["the check", 1],
+  ["the janitor", 2],
+] satisfies [string, number][]) {
+  test(`the command ends with exit 2 when it cannot start ${what}`, () => {
+    const preload = path.join(scratch("statechart-preload-"), "preload.mjs");
+
+    fs.writeFileSync(
+      preload,
+      "const node = process.execPath;\n" +
+        "let reads = 0;\n" +
+        'Object.defineProperty(process, "execPath", {\n' +
+        `  get: () => (++reads === ${failing} ? "/nonexistent/node" : node),\n` +
+        "});\n",
+    );
+
+    // This view never returns, so the command must end the check itself.
+    const r = run(path.join(corpus, "Login"), {
+      view: writeView("for (;;);\n"),
+      command: [
+        process.execPath,
+        "--import",
+        pathToFileURL(preload).href,
+        statechart,
+      ],
+      timeout: 30_000,
+    });
+
+    assert.equal(r.error, undefined);
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /^Cannot start the check with /);
+  });
+}
 
 for (const [what, args] of [
   ["an unknown option", ["--bogus"]],

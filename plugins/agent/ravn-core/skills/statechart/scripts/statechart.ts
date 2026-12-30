@@ -111,12 +111,13 @@ try {
   );
 
   let tmp: string | undefined;
+  let worker: ChildProcess | undefined;
   let janitor: ChildProcess | undefined;
 
   try {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "statechart-"));
 
-    const worker = spawn(
+    worker = spawn(
       process.execPath,
       [
         ...process.execArgv,
@@ -133,6 +134,10 @@ try {
         env: { ...process.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp },
       },
     );
+
+    // A spawn that fails also emits "error", after the throw below. Unheard, it
+    // would end the command with exit 1, which means that a rule breaks.
+    worker.on("error", () => {});
 
     if (worker.pid === undefined)
       throw new Error("Cannot start the check with " + process.execPath + ".");
@@ -153,8 +158,13 @@ try {
       },
     );
 
+    janitor.on("error", () => {});
+
+    if (janitor.pid === undefined)
+      throw new Error("Cannot start the check with " + process.execPath + ".");
+
     const exited = new Promise<void>((resolve) =>
-      worker.on("exit", () => resolve()),
+      worker?.on("exit", () => resolve()),
     );
 
     await Promise.race([stopped, exited]);
@@ -197,10 +207,19 @@ try {
       exitCode = verdict;
     } else exitCode = 2;
   } finally {
-    fs.rmSync(stage, { recursive: true, force: true });
+    // The command ends by draining, so a child that still runs would hold it
+    // open. Release both, even when a removal throws.
+    worker?.kill("SIGKILL");
 
-    if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
-    janitor?.kill("SIGKILL");
+    try {
+      try {
+        fs.rmSync(stage, { recursive: true, force: true });
+      } finally {
+        if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+      }
+    } finally {
+      janitor?.kill("SIGKILL");
+    }
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : inspect(error));
