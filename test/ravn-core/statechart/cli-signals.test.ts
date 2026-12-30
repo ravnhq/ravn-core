@@ -195,7 +195,7 @@ test("a SIGKILL of the command stops TLC, removes the temporary folder, and writ
 
   const exited = once(child, "exit");
 
-  while (!fs.existsSync(pidFile))
+  while (!fs.existsSync(pidFile) || !read(pidFile))
     await sleep(20, undefined, { signal: t.signal });
   child.kill("SIGKILL");
   await exited;
@@ -275,7 +275,7 @@ for (const signal of ["SIGINT", "SIGTERM"] satisfies NodeJS.Signals[]) {
       return {
         dir: path.join(corpus, "DieHard"),
         ...fake,
-        reached: () => fs.existsSync(fake.pidFile),
+        reached: () => fs.existsSync(fake.pidFile) && read(fake.pidFile) !== "",
       };
     });
 
@@ -383,7 +383,7 @@ test("a view that ends the check while TLC runs stops TLC, and the command exits
     java,
     view: writeView(
       'import fs from "node:fs";\n' +
-        `setInterval(() => fs.existsSync(${JSON.stringify(pidFile)}) && process.exit(1), 20);\n` +
+        `setInterval(() => fs.existsSync(${JSON.stringify(pidFile)}) && fs.readFileSync(${JSON.stringify(pidFile)}).length && process.exit(1), 20);\n` +
         "export const state = (v) => JSON.stringify(v);\n",
     ),
   });
