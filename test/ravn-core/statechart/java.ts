@@ -120,4 +120,8 @@ function main() {
     : 0;
 }
 
+// A reader that closes early does not change the exit code.
+for (const stream of [process.stdout, process.stderr])
+  stream.on("error", () => {});
+
 process.exitCode = main();

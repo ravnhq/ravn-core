@@ -10,43 +10,58 @@ const USAGE =
 
 let stop: NodeJS.Signals | undefined;
 
+let finished = false;
+
 const stopped = new Promise<void>((resolve) => {
   for (const name of ["SIGINT", "SIGTERM"] as const)
     process.on(name, () => {
       stop ??= name;
       resolve();
+
+      // Only the output is left, and a slow reader can hold it up. The signal
+      // now ends the command as if nothing listened for it.
+      if (finished) {
+        process.removeAllListeners(name);
+        process.kill(process.pid, name);
+      }
     });
 });
 
-let flags;
+function readArgs() {
+  try {
+    const { values, positionals } = parseArgs({
+      allowPositionals: true,
+      options: {
+        config: { type: "string" },
+        view: { type: "string" },
+        out: { type: "string" },
+      },
+    });
 
-let specFile;
+    if (positionals.length !== 1) throw new Error("Give one SPEC.tla.");
 
-try {
-  const args = parseArgs({
-    allowPositionals: true,
-    options: {
-      config: { type: "string" },
-      view: { type: "string" },
-      out: { type: "string" },
-    },
-  });
-
-  flags = args.values;
-  [specFile] = args.positionals;
-
-  if (args.positionals.length !== 1) throw new Error("Give one SPEC.tla.");
-} catch (error) {
-  console.error(
-    (error instanceof Error ? error.message : inspect(error)) + "\n\n" + USAGE,
-  );
-  process.exit(2);
+    return { flags: values, specFile: positionals[0] };
+  } catch (error) {
+    throw new Error(
+      (error instanceof Error ? error.message : inspect(error)) +
+        "\n\n" +
+        USAGE,
+      { cause: error },
+    );
+  }
 }
 
 const codeOf = (error: Error | string) =>
   error instanceof Error && "code" in error ? error.code : undefined;
 
+let exitCode = 2;
+
+let report: Buffer | undefined;
+
+let wrote = "";
+
 try {
+  const { flags, specFile } = readArgs();
   const configFile = flags.config ?? specFile.replace(/\.tla$/, ".cfg");
 
   if (!fs.existsSync(configFile))
@@ -95,10 +110,8 @@ try {
     path.join(base, "." + path.basename(dest) + ".statechart-"),
   );
 
-  const done = path.join(stage, "done");
   let tmp: string | undefined;
   let janitor: ChildProcess | undefined;
-  let exitCode: number;
 
   try {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), "statechart-"));
@@ -140,32 +153,32 @@ try {
       },
     );
 
-    const exited = new Promise<number>((resolve) =>
-      worker.on("exit", (code) => resolve(code ?? 2)),
+    const exited = new Promise<void>((resolve) =>
+      worker.on("exit", () => resolve()),
     );
 
     await Promise.race([stopped, exited]);
     await killGroup(pid);
-    let verdict = await exited;
-    // The worker ends by killing itself, after it saves its exit code.
-    const saved = path.join(stage, "exit");
-    const finished = fs.existsSync(saved);
+    await exited;
 
-    if (finished) verdict = Number(fs.readFileSync(saved, "utf8"));
+    // See marker() in worker.ts. Without one, the check did not finish.
+    const verdict = [0, 1, 2].find((code) =>
+      fs.existsSync(path.join(stage, "exit-" + code)),
+    );
 
     if (stop) {
       console.error(stop + " stopped the check, so the command wrote nothing.");
       exitCode = 128 + os.constants.signals[stop];
-    } else if (worker.signalCode && !finished) {
+    } else if (verdict === undefined && worker.signalCode) {
       console.error(
         worker.signalCode + " killed the check, so the command wrote nothing.",
       );
       exitCode = 2;
-    } else if ((verdict === 0 || verdict === 1) && fs.existsSync(done)) {
+    } else if (verdict === 0 || verdict === 1) {
       fs.mkdirSync(path.dirname(dest), { recursive: true });
 
       try {
-        fs.renameSync(done, dest);
+        fs.renameSync(path.join(stage, "exit-" + verdict), dest);
       } catch (error) {
         if (
           codeOf(error instanceof Error ? error : "") !== "ENOTEMPTY" &&
@@ -179,8 +192,8 @@ try {
         );
       }
 
-      process.stdout.write(fs.readFileSync(path.join(dest, "report.md")));
-      console.log("\nWrote " + out);
+      report = fs.readFileSync(path.join(dest, "report.md"));
+      wrote = "\nWrote " + out;
       exitCode = verdict;
     } else exitCode = 2;
   } finally {
@@ -189,10 +202,19 @@ try {
     if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
     janitor?.kill("SIGKILL");
   }
-
-  // Draining, not process.exit(), for the reason finish() in worker.ts gives.
-  process.exitCode = exitCode;
 } catch (error) {
   console.error(error instanceof Error ? error.message : inspect(error));
-  process.exitCode = 2;
+  exitCode = 2;
 }
+
+// A signal that arrived while this thread was busy is delivered later, while the
+// output drains, so none is lost.
+finished = true;
+
+if (report) {
+  process.stdout.write(report);
+  console.log(wrote);
+}
+
+// Draining, not process.exit(), for the reason end() in worker.ts gives.
+process.exitCode = exitCode;

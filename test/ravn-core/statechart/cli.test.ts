@@ -4,7 +4,16 @@ import path from "node:path";
 import { test } from "node:test";
 import { plainText } from "../../../plugins/agent/ravn-core/skills/statechart/scripts/backends/plain-text.ts";
 import { readMessages } from "../../../plugins/agent/ravn-core/skills/statechart/scripts/frontends/messages.ts";
-import { copyCase, corpus, here, read, run, writeView } from "./command.ts";
+import {
+  assertEmpty,
+  assertGone,
+  copyCase,
+  corpus,
+  here,
+  read,
+  run,
+  writeView,
+} from "./command.ts";
 import { scratch } from "./scratch.ts";
 
 test("a broken property is named in the report, and its TLC trace is in tlc-NAME.out", () => {
@@ -254,11 +263,16 @@ test("a java that cannot run stops the command with exit 2, names it, and writes
   assert.equal(fs.existsSync(r.out), false);
 });
 
-// This V8 flag and slow thread pool job make process.exit() deadlock on every run
+// This V8 flag and slow thread pool job make process.exit() deadlock in most runs
 // (nodejs/node#54918). The timeout turns that hang into a failure.
-test("the command ends when V8 wants a garbage collection as the check finishes", () => {
+test("the command ends when V8 wants a garbage collection as the check finishes", async () => {
+  const worker = path.join(scratch("statechart-worker-"), "pid");
+  const tmpdir = scratch("statechart-tmpdir-");
+
   const view = writeView(
     'import { pbkdf2 } from "node:crypto";\n' +
+      'import fs from "node:fs";\n' +
+      `fs.writeFileSync(${JSON.stringify(worker)}, String(process.pid));\n` +
       'pbkdf2("a", "b", 2_000_000, 64, "sha512", () => {});\n' +
       "export const state = (v) => JSON.stringify(v);\n",
   );
@@ -273,8 +287,30 @@ test("the command ends when V8 wants a garbage collection as the check finishes"
         "../../../plugins/agent/ravn-core/skills/statechart/scripts/statechart.ts",
       ),
     ],
+    env: { TMPDIR: tmpdir },
     timeout: 60_000,
   });
+
+  // Also after a timeout: the janitor ends the worker and removes its folders.
+  await assertGone(-Number(read(worker)));
+  await assertEmpty(tmpdir);
+  assert.deepEqual(
+    fs.readdirSync(path.dirname(r.out)).filter((f) => f.startsWith(".")),
+    [],
+  );
+  assert.equal(r.error, undefined);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.files.includes("report.md"));
+});
+
+test("a view that holds up stdout does not keep the check from ending", () => {
+  const view = writeView(
+    "process.stdout.cork();\n" +
+      "setInterval(() => {}, 1000);\n" +
+      "export const state = (v) => JSON.stringify(v);\n",
+  );
+
+  const r = run(path.join(corpus, "Login"), { view, timeout: 30_000 });
 
   assert.equal(r.error, undefined);
   assert.equal(r.status, 0, r.stderr);

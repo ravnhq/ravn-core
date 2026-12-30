@@ -10,16 +10,16 @@ import { check } from "./run.ts";
 
 const [stage, specFile, configFile, viewFile] = process.argv.slice(2);
 
+// The marker "exit-CODE" in the stage says that the check finished, and with which
+// code. It appears in one step, so a worker that is killed earlier leaves none.
+const marker = (code: number) => path.join(stage, "exit-" + code);
+
 // process.exit() can deadlock: it joins V8's background threads, and one of them
 // can be waiting for a garbage collection that only this blocked thread can run
 // (nodejs/node#54918). A view can leave timers running, so this process cannot
-// just drain either. It saves the exit code, then kills itself.
-function finish(code: number) {
-  fs.writeFileSync(path.join(stage, "exit"), String(code));
-  process.stdout.write("", () =>
-    process.stderr.write("", () => process.kill(process.pid, "SIGKILL")),
-  );
-}
+// just drain either, and it kills itself. It does not wait for stdout or stderr,
+// which the view controls. process.exit() does not wait for them either.
+const end = () => process.kill(process.pid, "SIGKILL");
 
 // Node 26 evaluates an imported module synchronously when its graph has no
 // top-level await, and then prints a source banner to stderr for a thrown
@@ -58,8 +58,8 @@ try {
     }
   }
 
-  fs.renameSync(draft, path.join(stage, "done"));
-  finish(exit);
+  fs.renameSync(draft, marker(exit));
+  end();
 } catch (error) {
   // The view can throw anything. Object() boxes a primitive, so only a thrown
   // object can carry a message of its own.
@@ -71,5 +71,6 @@ try {
       ? thrown.message
       : inspect(error),
   );
-  finish(2);
+  fs.mkdirSync(marker(2));
+  end();
 }
