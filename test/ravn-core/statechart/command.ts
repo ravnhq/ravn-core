@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
+import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { scratch } from "./scratch.ts";
 
@@ -24,12 +26,14 @@ export function run(
       ),
     ],
     env = {},
+    timeout,
   }: {
     args?: string[];
     view?: string;
     java?: string;
     command?: string[];
     env?: NodeJS.ProcessEnv;
+    timeout?: number;
   } = {},
 ) {
   const tmp = scratch("statechart-cli-");
@@ -50,6 +54,9 @@ export function run(
     ],
     {
       encoding: "utf8",
+      timeout,
+      // SIGTERM leaves spawnSync waiting on a child that cannot handle it.
+      killSignal: "SIGKILL",
       env: {
         ...process.env,
         JAVA: java,
@@ -95,3 +102,36 @@ export const writeView = (body: string) => {
 
   return view;
 };
+
+export async function assertGone(pid: number) {
+  for (let i = 0; ; i++) {
+    let code: string | undefined;
+
+    try {
+      process.kill(pid, 0);
+    } catch (error) {
+      code =
+        error instanceof Error && "code" in error
+          ? String(error.code)
+          : undefined;
+
+      // macOS gives EPERM for a process group of only zombies, until they are reaped.
+      if (code !== "EPERM") {
+        assert.equal(code, "ESRCH");
+
+        return;
+      }
+    }
+
+    assert.ok(
+      i < 250,
+      `Process ${pid} ${code ? "exited, but it was not reaped" : "is still running"}.`,
+    );
+    await sleep(20);
+  }
+}
+
+export async function assertEmpty(dir: string) {
+  for (let i = 0; i < 250 && fs.readdirSync(dir).length; i++) await sleep(20);
+  assert.deepEqual(fs.readdirSync(dir), []);
+}

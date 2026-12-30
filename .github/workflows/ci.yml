@@ -12,6 +12,8 @@ jobs:
   check:
     name: Check
     runs-on: ubuntu-latest
+    # Passing runs take under 5 minutes.
+    timeout-minutes: 15
     env:
       RAVN_CORE_EVALS_DEPLOY_KEY: ${{ secrets.RAVN_CORE_EVALS_DEPLOY_KEY }}
     steps:
