@@ -4,7 +4,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { plainText } from "../../../plugins/agent/ravn-core/skills/statechart/scripts/backends/plain-text.ts";
 import { readMessages } from "../../../plugins/agent/ravn-core/skills/statechart/scripts/frontends/messages.ts";
-import { copyCase, corpus, here, read, run } from "./command.ts";
+import { copyCase, corpus, here, read, run, writeView } from "./command.ts";
 import { scratch } from "./scratch.ts";
 
 test("a broken property is named in the report, and its TLC trace is in tlc-NAME.out", () => {
@@ -252,6 +252,33 @@ test("a java that cannot run stops the command with exit 2, names it, and writes
   assert.equal(r.status, 2);
   assert.ok(r.stderr.includes(java), r.stderr);
   assert.equal(fs.existsSync(r.out), false);
+});
+
+// This V8 flag and slow thread pool job make process.exit() deadlock on every run
+// (nodejs/node#54918). The timeout turns that hang into a failure.
+test("the command ends when V8 wants a garbage collection as the check finishes", () => {
+  const view = writeView(
+    'import { pbkdf2 } from "node:crypto";\n' +
+      'pbkdf2("a", "b", 2_000_000, 64, "sha512", () => {});\n' +
+      "export const state = (v) => JSON.stringify(v);\n",
+  );
+
+  const r = run(path.join(corpus, "Login"), {
+    view,
+    command: [
+      process.execPath,
+      "--stress-concurrent-allocation",
+      path.join(
+        here,
+        "../../../plugins/agent/ravn-core/skills/statechart/scripts/statechart.ts",
+      ),
+    ],
+    timeout: 60_000,
+  });
+
+  assert.equal(r.error, undefined);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.files.includes("report.md"));
 });
 
 for (const [what, args] of [

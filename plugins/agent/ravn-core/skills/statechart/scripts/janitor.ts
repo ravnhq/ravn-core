@@ -12,5 +12,4 @@ process.stdin.on("end", async () => {
   await killGroup(Number(pid));
 
   for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
-  process.exit(0);
 });

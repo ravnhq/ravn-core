@@ -24,12 +24,14 @@ export function run(
       ),
     ],
     env = {},
+    timeout,
   }: {
     args?: string[];
     view?: string;
     java?: string;
     command?: string[];
     env?: NodeJS.ProcessEnv;
+    timeout?: number;
   } = {},
 ) {
   const tmp = scratch("statechart-cli-");
@@ -50,6 +52,7 @@ export function run(
     ],
     {
       encoding: "utf8",
+      timeout,
       env: {
         ...process.env,
         JAVA: java,

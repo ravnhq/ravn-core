@@ -146,12 +146,17 @@ try {
 
     await Promise.race([stopped, exited]);
     await killGroup(pid);
-    const verdict = await exited;
+    let verdict = await exited;
+    // The worker ends by killing itself, after it saves its exit code.
+    const saved = path.join(stage, "exit");
+    const finished = fs.existsSync(saved);
+
+    if (finished) verdict = Number(fs.readFileSync(saved, "utf8"));
 
     if (stop) {
       console.error(stop + " stopped the check, so the command wrote nothing.");
       exitCode = 128 + os.constants.signals[stop];
-    } else if (worker.signalCode) {
+    } else if (worker.signalCode && !finished) {
       console.error(
         worker.signalCode + " killed the check, so the command wrote nothing.",
       );
@@ -185,8 +190,9 @@ try {
     janitor?.kill("SIGKILL");
   }
 
-  process.exit(exitCode);
+  // Draining, not process.exit(), for the reason finish() in worker.ts gives.
+  process.exitCode = exitCode;
 } catch (error) {
   console.error(error instanceof Error ? error.message : inspect(error));
-  process.exit(2);
+  process.exitCode = 2;
 }
