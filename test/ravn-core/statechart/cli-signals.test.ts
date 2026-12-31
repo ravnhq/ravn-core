@@ -26,9 +26,9 @@ function startCommand(
   dir: string,
   parent: string,
   {
-    java = path.join(here, "java.ts"),
+    stla = path.join(here, "stla.ts"),
     tmpdir = scratch("statechart-tmpdir-"),
-  }: { java?: string; tmpdir?: string } = {},
+  }: { stla?: string; tmpdir?: string } = {},
 ) {
   const name = path.basename(dir);
   const view = path.join(dir, "view.mjs");
@@ -48,8 +48,7 @@ function startCommand(
     {
       env: {
         ...process.env,
-        JAVA: java,
-        TLA2TOOLS: path.join(here, "java.ts"),
+        STLA: stla,
         STATECHART_REPLAY: dir,
         TMPDIR: tmpdir,
       },
@@ -67,7 +66,7 @@ async function signalWhile<
 >(
   t: TestContext,
   signal: NodeJS.Signals,
-  setup: (fakes: string) => T & { java?: string },
+  setup: (fakes: string) => T & { stla?: string },
 ) {
   const fakes = scratch("statechart-fakes-");
   const parent = scratch("statechart-parent-");
@@ -75,7 +74,7 @@ async function signalWhile<
   const phase = setup(fakes);
 
   const child = startCommand(t, phase.dir, parent, {
-    java: phase.java,
+    stla: phase.stla,
     tmpdir,
   });
 
@@ -124,11 +123,11 @@ function gridCase(n: number) {
   return dir;
 }
 
-function sleepyJava(fakes: string) {
-  const java = path.join(fakes, "java.mjs");
-  const pidFile = path.join(fakes, "java.pid");
+function sleepyStla(fakes: string) {
+  const stla = path.join(fakes, "stla.mjs");
+  const pidFile = path.join(fakes, "stla.pid");
   fs.writeFileSync(
-    java,
+    stla,
     `#!/usr/bin/env node\nimport fs from "node:fs";\n` +
       `process.on("SIGTERM", () => {});\n` +
       `fs.writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));\n` +
@@ -136,17 +135,17 @@ function sleepyJava(fakes: string) {
     { mode: 0o755 },
   );
 
-  return { java, pidFile };
+  return { stla, pidFile };
 }
 
 // When a busy macOS is slow to reap, the check's group holds only zombies as the
-// command ends it. This java leaves one there: a perl process outside the group
+// command ends it. This stla leaves one there: a perl process outside the group
 // starts a child inside it and never reaps it.
 test("a check whose process group still holds a zombie succeeds", {
   skip: process.platform === "win32" && "Windows has no process groups",
 }, (t) => {
   const fakes = scratch("statechart-fakes-");
-  const java = path.join(fakes, "java.mjs");
+  const stla = path.join(fakes, "stla.mjs");
   const holderFile = path.join(fakes, "holder.pid");
 
   const holder =
@@ -158,7 +157,7 @@ test("a check whose process group still holds a zombie succeeds", {
     `sleep 60;`;
 
   fs.writeFileSync(
-    java,
+    stla,
     `#!/usr/bin/env node\n` +
       `import { spawn } from "node:child_process";\n` +
       `import fs from "node:fs";\n` +
@@ -168,13 +167,13 @@ test("a check whose process group still holds a zombie succeeds", {
       `  spawn("perl", ["-e", ${JSON.stringify(holder)}], { stdio: "ignore" }).unref();\n` +
       `  while (!fs.existsSync(holderFile)) await sleep(20);\n` +
       `}\n` +
-      `await import(${JSON.stringify(pathToFileURL(path.join(here, "java.ts")).href)});\n`,
+      `await import(${JSON.stringify(pathToFileURL(path.join(here, "stla.ts")).href)});\n`,
     { mode: 0o755 },
   );
 
   t.after(() => process.kill(Number(read(holderFile)), "SIGKILL"));
 
-  const r = run(path.join(corpus, "DieHard"), { java });
+  const r = run(path.join(corpus, "DieHard"), { stla });
   assert.equal(r.stderr, "");
   assert.equal(r.status, 1);
   assert.ok(r.files.includes("report.md"));
@@ -186,10 +185,10 @@ test("a SIGKILL of the command stops TLC, removes the temporary folder, and writ
   const fakes = scratch("statechart-fakes-");
   const parent = scratch("statechart-parent-");
   const tmpdir = scratch("statechart-tmpdir-");
-  const { java, pidFile } = sleepyJava(fakes);
+  const { stla, pidFile } = sleepyStla(fakes);
 
   const child = startCommand(t, path.join(corpus, "DieHard"), parent, {
-    java,
+    stla,
     tmpdir,
   });
 
@@ -245,8 +244,8 @@ test("a check killed by a signal stops the command with exit 2, and it writes no
 }, async (t) => {
   const fakes = scratch("statechart-fakes-");
   const parent = scratch("statechart-parent-");
-  const { java, pidFile } = sleepyJava(fakes);
-  const child = startCommand(t, path.join(corpus, "DieHard"), parent, { java });
+  const { stla, pidFile } = sleepyStla(fakes);
+  const child = startCommand(t, path.join(corpus, "DieHard"), parent, { stla });
 
   let stderr = "";
   child.stderr.on("data", (chunk: Buffer) => (stderr += chunk));
@@ -270,7 +269,7 @@ for (const signal of ["SIGINT", "SIGTERM"] satisfies NodeJS.Signals[]) {
     timeout: 30_000,
   }, async (t) => {
     const { pidFile } = await signalWhile(t, signal, (fakes) => {
-      const fake = sleepyJava(fakes);
+      const fake = sleepyStla(fakes);
 
       return {
         dir: path.join(corpus, "DieHard"),
@@ -333,7 +332,7 @@ for (const signal of ["SIGINT", "SIGTERM"] satisfies NodeJS.Signals[]) {
 for (const signal of ["SIGINT", "SIGTERM"] satisfies NodeJS.Signals[]) {
   test(`${signal} while the command reads TLC's last output stops the check and writes nothing`, () => {
     const tmp = scratch("statechart-late-");
-    const java = path.join(tmp, "java.mjs");
+    const stla = path.join(tmp, "stla.mjs");
     const tmpdir = path.join(tmp, "tmpdir");
     fs.mkdirSync(tmpdir);
 
@@ -349,14 +348,10 @@ fs.open(dot, "w", (error, fd) => {
 });`;
 
     fs.writeFileSync(
-      java,
+      stla,
       `#!/usr/bin/env node
 import { spawn, spawnSync } from "node:child_process";
 const args = process.argv.slice(2);
-if (args[0] === "-version") {
-  process.stderr.write('openjdk version "21"\\n');
-  process.exit(0);
-}
 const dot = args[args.indexOf("-dump") + 2] + ".dot";
 spawnSync("mkfifo", [dot]);
 const command = spawnSync("ps", ["-o", "ppid=", "-p", String(process.ppid)], { encoding: "utf8" }).stdout.trim();
@@ -366,7 +361,7 @@ spawn(process.execPath, ["-e", ${JSON.stringify(sendWhileRead)}, dot, command, $
     );
 
     const r = run(path.join(corpus, "Login"), {
-      java,
+      stla,
       env: { TMPDIR: tmpdir },
     });
 
@@ -377,10 +372,10 @@ spawn(process.execPath, ["-e", ${JSON.stringify(sendWhileRead)}, dot, command, $
 }
 
 test("a view that ends the check while TLC runs stops TLC, and the command exits 2 and writes nothing", async () => {
-  const { java, pidFile } = sleepyJava(scratch("statechart-fakes-"));
+  const { stla, pidFile } = sleepyStla(scratch("statechart-fakes-"));
 
   const r = run(path.join(corpus, "Login"), {
-    java,
+    stla,
     view: writeView(
       'import fs from "node:fs";\n' +
         `setInterval(() => fs.existsSync(${JSON.stringify(pidFile)}) && fs.readFileSync(${JSON.stringify(pidFile)}).length && process.exit(1), 20);\n` +

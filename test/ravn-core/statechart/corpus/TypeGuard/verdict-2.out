@@ -36,9 +36,9 @@ Finished computing initial states: 1 distinct state generated at 2026-10-26 21:4
 @!@!@ENDMSG 2190 @!@!@
 @!@!@STARTMSG 2111:1 @!@!@
 Evaluating invariant NeedsTypeOK failed.
-Attempted to apply tuple
+Attempted to access index 3 of tuple
 <<"zero", "one">>
-to integer 3 which is out of domain.
+which is out of bounds.
 @!@!@ENDMSG 2111 @!@!@
 @!@!@STARTMSG 2121:1 @!@!@
 The behavior up to this point is:

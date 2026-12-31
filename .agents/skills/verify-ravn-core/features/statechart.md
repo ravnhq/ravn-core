@@ -22,6 +22,6 @@
 
 ## Gotchas
 
-- The command needs Java 11 or later on `PATH`. Its first run downloads `tla2tools.jar` 1.7.4 into the per-user cache (`~/.cache/ravn-core/statechart` on Linux, `~/Library/Caches/ravn-core/statechart` on macOS, `%LOCALAPPDATA%\ravn-core\Cache\statechart` on Windows) and checks its SHA-256, so that run needs the network. `TLA2TOOLS` points it at a local jar instead.
+- The first run needs network access and `tar` to download and unpack sTLA+. The helper checks SHA-256 for the archive and cached executable. For offline use, set `STLA` to a local executable path.
 - Exit 1 is the expected result: a rule breaks. Exit 2 means the command could not run, and it writes nothing.
 - The command refuses an `--out` folder that is not empty, so a second run in the same session needs a new folder.

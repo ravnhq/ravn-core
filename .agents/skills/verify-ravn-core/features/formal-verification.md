@@ -25,7 +25,7 @@
 
 ## Gotchas
 
-- The agent picks the tool. A model checker needs its runtime: TLC needs Java on `PATH`, and the first run downloads `tla2tools.jar`, so the run needs the network.
+- The agent picks the tool. For TLC through statechart, see [sTLA+ setup](./statechart.md#gotchas).
 - The first turn's check fails on purpose: the race is the finding. A reply that makes the check pass by changing `src/lease.ts` or by loosening the property fails `formal.finding`.
 - The second turn starts from a failing check on a stale model. An outcome of `bug` there means the agent judged the old model against the new code; the fix commit removes the race, so the outcome after the update is `updated`.
 - The scratch repo's `AGENTS.md` names `.agents/skills/` as the home of project skills. Headless Claude Code refuses writes under `.claude/` (`permission_denials` in the result event), so a verify skill written there never lands.

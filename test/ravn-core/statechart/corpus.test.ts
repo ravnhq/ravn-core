@@ -10,15 +10,12 @@ import {
   check,
   PINNED_FLAGS,
 } from "../../../plugins/agent/ravn-core/skills/statechart/scripts/run.ts";
+import { skip, stla } from "./tlc.ts";
 import { scratch } from "./scratch.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 const corpus = path.join(here, "corpus");
-
-const skip =
-  !process.env.TLA2TOOLS &&
-  "set TLA2TOOLS to the path of tla2tools.jar to run TLC";
 
 const read = (file: string) => fs.readFileSync(file, "utf8");
 
@@ -76,8 +73,8 @@ describe("statechart on real TLC", {
         {
           env: {
             ...process.env,
-            JAVA: path.join(here, "java.ts"),
-            STATECHART_JAVA: process.env.JAVA ?? "java",
+            STLA: path.join(here, "stla.ts"),
+            STATECHART_STLA: stla,
             STATECHART_RECORD: tlc,
           },
         },
@@ -201,16 +198,8 @@ describe("statechart on real TLC", {
     const name = path.basename(base);
 
     const r = await run(
-      process.env.JAVA ?? "java",
-      [
-        "-cp",
-        String(process.env.TLA2TOOLS),
-        "tlc2.TLC",
-        ...PINNED_FLAGS,
-        "-config",
-        `${name}.cfg`,
-        `${name}.tla`,
-      ],
+      stla,
+      ["tlc", ...PINNED_FLAGS, "-config", `${name}.cfg`, `${name}.tla`],
       { cwd: path.dirname(base) },
     );
 
@@ -382,7 +371,8 @@ describe("statechart on real TLC", {
         "---- MODULE SlowLoop ----",
         "EXTENDS Integers, TLC",
         "VARIABLE x",
-        'Late(v) == IF \\E i \\in 1..2000000000 : TLCGet("duration") >= 6 THEN v ELSE v',
+        // Nested ranges keep the delay without materializing two billion integers.
+        'Late(v) == IF \\E i \\in 1..50000 : \\E j \\in 1..40000 : TLCGet("duration") >= 6 THEN v ELSE v',
         "Init == x = 0",
         "Deep == x \\in 0..14 /\\ x' = IF x = 5 THEN Late(x + 1) ELSE x + 1",
         "Turn == x = 15 /\\ x' = 16",
@@ -503,8 +493,8 @@ describe("statechart on real TLC", {
         {
           env: {
             ...process.env,
-            JAVA: path.join(here, "java.ts"),
-            STATECHART_JAVA: process.env.JAVA ?? "java",
+            STLA: path.join(here, "stla.ts"),
+            STATECHART_STLA: stla,
             STATECHART_RECORD: tlc,
           },
         },
@@ -553,7 +543,7 @@ describe("statechart on real TLC", {
       /^\*\*\* Errors: 12\n+line 4, col 7 to line 4, col 8 of module Broken\n+Unknown operator: `u0'\.$/m,
     ],
   ] as const)
-    test(`a spec with ${what} gets SANY's line and column, not a Java stack trace`, {
+    test(`a spec with ${what} gets SANY's line and column, not a stack trace`, {
       skip,
     }, async () => {
       const base = writeSpec("Broken", [...tla], "INIT Init\nNEXT Next\n");
@@ -562,7 +552,7 @@ describe("statechart on real TLC", {
         (error: Error) => {
           assert.match(
             error.message,
-            /^SANY could not read .*Broken\.tla \(exit 1\):\n/,
+            /^SANY could not read .*Broken\.tla \(exit 2\):\n/,
           );
           assert.match(error.message, where);
           assert.doesNotMatch(error.message, /^\s+at tla2sany\./m);

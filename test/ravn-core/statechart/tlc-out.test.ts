@@ -7,15 +7,12 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { plainText } from "../../../plugins/agent/ravn-core/skills/statechart/scripts/backends/plain-text.ts";
 import { readMessages } from "../../../plugins/agent/ravn-core/skills/statechart/scripts/frontends/messages.ts";
+import { skip, stla } from "./tlc.ts";
 import { scratch } from "./scratch.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 const corpus = path.join(here, "corpus");
-
-const skip =
-  !process.env.TLA2TOOLS &&
-  "set TLA2TOOLS to the path of tla2tools.jar to run TLC";
 
 const read = (file: string) => fs.readFileSync(file, "utf8");
 
@@ -25,6 +22,7 @@ const plain = (text: string) => [...plainText(readMessages(text))].join("");
 
 const steady = (text: string) =>
   text
+    .replace(/([/\\]tlc-)\d+([/\\])/g, "$1_$2")
     .replace(/"chart-[0-9a-f]{32}"/g, '"chart"')
     .replace(/\bfp \d+ and seed -?\d+/g, "fp _ and seed _")
     .replace(/\[pid: \d+\]/g, "[pid: _]")
@@ -68,8 +66,8 @@ test("each corpus spec's TLC output reads as plain TLC prints it at -workers 1",
           {
             env: {
               ...process.env,
-              JAVA: path.join(here, "java.ts"),
-              STATECHART_JAVA: process.env.JAVA ?? "java",
+              STLA: path.join(here, "stla.ts"),
+              STATECHART_STLA: stla,
               STATECHART_RECORD: tool,
               STATECHART_PLAIN: twin,
             },

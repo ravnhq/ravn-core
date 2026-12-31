@@ -11,9 +11,9 @@ Lookup, NoDeadlock
 TLC stopped with exit 75 before it checked these rules:
 ```
 Error: Evaluating invariant Lookup failed.
-Attempted to apply tuple
+Attempted to access index 3 of tuple
 <<"zero", "one">>
-to integer 3 which is out of domain.
+which is out of bounds.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
 x = 0

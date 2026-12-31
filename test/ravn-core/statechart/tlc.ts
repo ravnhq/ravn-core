@@ -8,10 +8,9 @@ import { scratch } from "./scratch.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-const jar = process.env.TLA2TOOLS;
+export const stla = process.env.STLA ? path.resolve(process.env.STLA) : "";
 
-export const skip =
-  !jar && "set TLA2TOOLS to the path of tla2tools.jar to run TLC";
+export const skip = !stla && "set STLA to the sTLA+ executable to run TLC";
 
 const RULES = /^(INVARIANTS?|PROPERTY|PROPERTIES|CHECK_DEADLOCK)$/;
 
@@ -45,12 +44,10 @@ function tlc(dir: string, module: string, cfg: string) {
   fs.mkdirSync(tmp);
 
   const r = spawnSync(
-    process.env.JAVA ?? "java",
+    stla,
     [
       `-Djava.io.tmpdir=${tmp}`,
-      "-cp",
-      jar ?? "",
-      "tlc2.TLC",
+      "tlc",
       ...PINNED_FLAGS,
       "-config",
       file,
