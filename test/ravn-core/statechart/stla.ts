@@ -10,19 +10,6 @@ import { readMessages } from "../../../plugins/agent/ravn-core/skills/statechart
 function main() {
   const args = process.argv.slice(2);
 
-  // statechart asks `java -version` before it runs TLC.
-  if (args[0] === "-version") {
-    const r = spawnSync(process.env.STATECHART_JAVA ?? "java", args, {
-      encoding: "utf8",
-    });
-
-    process.stderr.write(
-      process.env.STATECHART_REPLAY ? 'openjdk version "21"\n' : r.stderr,
-    );
-
-    return process.env.STATECHART_REPLAY ? 0 : (r.status ?? 1);
-  }
-
   const config = args.includes("-config")
     ? args[args.indexOf("-config") + 1]
     : undefined;
@@ -45,8 +32,8 @@ function main() {
 
   const TAG = /"chart-[0-9a-f]{32}"/g;
 
-  const java = (folder: string, args: string[]) => {
-    const r = spawnSync(process.env.STATECHART_JAVA ?? "java", args, {
+  const stla = (folder: string, args: string[]) => {
+    const r = spawnSync(String(process.env.STATECHART_STLA), args, {
       encoding: "utf8",
       maxBuffer: 1 << 30,
     });
@@ -67,17 +54,17 @@ function main() {
       ? args.map((a, i) => (args[i - 1] === "-workers" ? "1" : a))
       : args;
 
-    const wantsPlainText = tool.includes("tlc2.TLC") && !tool.includes("-tool");
+    const wantsPlainText = tool.includes("tlc") && !tool.includes("-tool");
 
     if (wantsPlainText)
-      tool = tool.flatMap((a) => (a === "tlc2.TLC" ? [a, "-tool"] : [a]));
-    const r = java(record, tool);
+      tool = tool.flatMap((a) => (a === "tlc" ? [a, "-tool"] : [a]));
+    const r = stla(record, tool);
 
     if (dump && fs.existsSync(dump))
       fs.copyFileSync(dump, path.join(record, "graph.dot"));
 
     if (plain && tool.includes("-tool"))
-      java(
+      stla(
         plain,
         tool
           .filter((a) => a !== "-tool")

@@ -207,6 +207,26 @@ test("a property from an extended module gets the initial-states note too", () =
   assert.doesNotMatch(r.report, /TLC checked (EventuallyStops|StaysTyped)/);
 });
 
+test("markup inside a SANY comment leaves the chart unchanged", () => {
+  const dir = copyCase("Login", (d) => {
+    const xml = path.join(d, "sany.out");
+    fs.writeFileSync(
+      xml,
+      read(xml).replace(
+        "</UserDefinedOpKind>",
+        "<pre-comments><![CDATA[(* <<x, y>> <entry> *)]]></pre-comments>$&",
+      ),
+    );
+  });
+
+  const r = run(dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(
+    read(path.join(r.out, "chart.mmd")),
+    read(path.join(dir, "chart.mmd")),
+  );
+});
+
 test("a spec that SANY cannot read stops the command with exit 2", () => {
   const dir = copyCase("MediaPlayer", (d) =>
     fs.writeFileSync(path.join(d, "sany.exit"), "150\n"),
@@ -254,13 +274,13 @@ test("a drawing run that TLC cannot finish stops the command with exit 2", () =>
   assert.match(r.stderr, /Login\.tla/);
 });
 
-test("a java that cannot run stops the command with exit 2, names it, and writes nothing", () => {
-  const java = path.join(scratch("statechart-no-java-"), "java");
+test("an unavailable stla executable stops the command with exit 2, names it, and writes nothing", () => {
+  const stla = path.join(scratch("statechart-no-stla-"), "stla");
 
-  const r = run(path.join(corpus, "Login"), { java });
+  const r = run(path.join(corpus, "Login"), { stla });
 
   assert.equal(r.status, 2);
-  assert.ok(r.stderr.includes(java), r.stderr);
+  assert.ok(r.stderr.includes(stla), r.stderr);
   assert.equal(fs.existsSync(r.out), false);
 });
 
@@ -545,15 +565,15 @@ for (const [what, make] of [
 test("a file that appears in --out while TLC runs is kept, and the command stops with exit 2", () => {
   const out = newPath();
   const mine = path.join(out, "report.md");
-  const java = path.join(path.dirname(out), "java.sh");
+  const stla = path.join(path.dirname(out), "stla.sh");
   fs.writeFileSync(
-    java,
+    stla,
     `#!/bin/sh\nmkdir -p ${JSON.stringify(out)}\n` +
       `[ -e ${JSON.stringify(mine)} ] || echo mine > ${JSON.stringify(mine)}\n` +
-      `exec ${JSON.stringify(path.join(here, "java.ts"))} "$@"\n`,
+      `exec ${JSON.stringify(path.join(here, "stla.ts"))} "$@"\n`,
     { mode: 0o755 },
   );
-  const r = run(path.join(corpus, "Login"), { args: ["--out", out], java });
+  const r = run(path.join(corpus, "Login"), { args: ["--out", out], stla });
   assert.equal(r.status, 2);
   assert.ok(r.stderr.includes(mine), r.stderr);
   assert.equal(read(mine), "mine\n");

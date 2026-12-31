@@ -8,7 +8,7 @@ fingerprints:
   rule_id: P6
   file: scripts/ir.ts
   reason: The flagged statement returns the TLA+ invariants that a spec checks, which are the model checker's rules, not a system prompt
-- hash: sha256:0a3f5ae1025fd77aec72a6744e688c4aba9f1ac932a34952cd6d7d1afdb2c8a8
+- hash: sha256:75564eabfb18f8231a3a0b60efab2fa3bc49d9883f595eaf097ec961b7cd1f10
   rule_id: LP3
   file: SKILL.md
-  reason: agent-plugins.org frontmatter has no allowed-tools field; the bundled script runs java on the spec the user wrote and fetches one pinned, SHA-256-checked jar
+  reason: agent-plugins.org frontmatter has no allowed-tools field; the bundled script runs sTLA+ on the supplied spec and verifies the pinned archive and executable with SHA-256

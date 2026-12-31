@@ -51,7 +51,7 @@ beforeEach(() => {
 
   writeFileSync(
     stub,
-    '#!/usr/bin/env node\nif (process.env.GIT_DIR) process.exit(3);\nif (process.env.PUSH_CHECK_LOG) require("node:fs").writeFileSync(process.env.PUSH_CHECK_LOG, process.env.TLA2TOOLS ?? "unset");\nprocess.exit(Number(process.env.PUSH_CHECK_EXIT ?? "0"));\n',
+    '#!/usr/bin/env node\nif (process.env.GIT_DIR) process.exit(3);\nif (process.env.PUSH_CHECK_LOG) require("node:fs").writeFileSync(process.env.PUSH_CHECK_LOG, process.env.STLA ?? "unset");\nprocess.exit(Number(process.env.PUSH_CHECK_EXIT ?? "0"));\n',
     { mode: 0o755 },
   );
 
@@ -121,9 +121,9 @@ test("checks pushed from a linked worktree run outside its Git environment", () 
 });
 
 test("a push runs the TLC tests only when it changes statechart files", () => {
-  const log = join(root, "tla2tools");
+  const log = join(root, "stla");
 
-  env.TLA2TOOLS = "tla2tools.jar";
+  env.STLA = "/bin/stla";
   env.PUSH_CHECK_LOG = log;
 
   const pushed = (file: string) => {
@@ -138,7 +138,7 @@ test("a push runs the TLC tests only when it changes statechart files", () => {
 
   requiredGit(["push", "origin", "main"]);
   assert.equal(pushed("docs/notes.md"), "unset");
-  assert.equal(pushed("skills/statechart/SKILL.md"), "tla2tools.jar");
+  assert.equal(pushed("skills/statechart/SKILL.md"), "/bin/stla");
 });
 
 test("an uncommitted repair cannot validate a different committed tree", () => {

@@ -62,8 +62,9 @@ function parseXml(xml: string) {
   const document: XmlNode = { tag: "", text: "", children: [] };
   const open = [document];
 
+  // SANY puts source comments in CDATA. A tuple like <<x, y>> is not markup.
   for (const [, close, tag, empty, text] of xml.matchAll(
-    /<(\/?)([^\s/>?!]+)[^>]*?(\/?)>|<[?!][^>]*>|([^<]+)/g,
+    /<(\/?)([^\s/>?!]+)[^>]*?(\/?)>|<!\[CDATA\[.*?\]\]>|<[?!][^>]*>|([^<]+)/gs,
   )) {
     const parent = open[open.length - 1];
 

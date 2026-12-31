@@ -17,7 +17,7 @@ export function run(
   {
     args = [],
     view = path.join(dir, "view.mjs"),
-    java = path.join(here, "java.ts"),
+    stla = path.join(here, "stla.ts"),
     command = [
       process.execPath,
       path.join(
@@ -30,7 +30,7 @@ export function run(
   }: {
     args?: string[];
     view?: string;
-    java?: string;
+    stla?: string;
     command?: string[];
     env?: NodeJS.ProcessEnv;
     timeout?: number;
@@ -59,8 +59,7 @@ export function run(
       killSignal: "SIGKILL",
       env: {
         ...process.env,
-        JAVA: java,
-        TLA2TOOLS: path.join(here, "java.ts"),
+        STLA: stla,
         STATECHART_REPLAY: dir,
         STATECHART_LOG: log,
         ...env,

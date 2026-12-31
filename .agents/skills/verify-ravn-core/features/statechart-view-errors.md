@@ -13,7 +13,7 @@
 
 ## Driving it with scripts/collect.ts
 
-Preconditions: Java 11 or later, and Node binaries for 24 and for 26 or later; `<node24>` and `<node26>` below are their absolute paths (`mise where node@26` plus `/bin/node`, or the `nvm` equivalent).
+Use Node binaries for 24 and for 26 or later; `<node24>` and `<node26>` below are their absolute paths (`mise where node@26` plus `/bin/node`, or the `nvm` equivalent).
 
 - Build the scratch spec: `node .agents/skills/verify-ravn-core/scripts/scratch.ts statechart /tmp/ravn-verify/$RUN_ID/statechart-view/work`.
 - Write the views beside it: `printf 'throw null;\n' > /tmp/ravn-verify/$RUN_ID/statechart-view/throw.mjs` and `printf 'export const state = (v) => v.phase;\n' > /tmp/ravn-verify/$RUN_ID/statechart-view/ok.mjs`.
@@ -27,4 +27,4 @@ Preconditions: Java 11 or later, and Node binaries for 24 and for 26 or later; `
 
 - Node 26 evaluates an imported module synchronously when its graph has no top-level await, and prints a source banner for a thrown primitive even when the import is caught. A run on Node 24 alone cannot show that regression.
 - Exit 1 from the valid view is the expected result: the seeded spec breaks `ChargedAtMostOnce`.
-- The first run downloads `tla2tools.jar`; see [Statechart](./statechart.md).
+- The first run downloads sTLA+. See [Statechart](./statechart.md).

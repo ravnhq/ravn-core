@@ -17,7 +17,7 @@ import {
   readSpec,
 } from "./frontends/spec.ts";
 import { readTrace } from "./frontends/trace.ts";
-import { findTools } from "./tla2tools.ts";
+import { findStla } from "./stla.ts";
 import { type Break, readVerdict } from "./frontends/verdict.ts";
 import {
   type Bug,
@@ -76,7 +76,15 @@ export function* fileLines(file: string) {
   }
 }
 
-export const PINNED_FLAGS = ["-workers", "1", "-fp", "0", "-lncheck", "final"];
+export const PINNED_FLAGS = [
+  "-workers",
+  "1",
+  "-fp",
+  "0",
+  "-lncheck",
+  "final",
+  "-noGenerateSpecTE",
+];
 
 const SANY_ERRORS = /^\*\*\* ?(?:Errors|Abort messages|Parse Error)/m;
 
@@ -310,7 +318,7 @@ export async function check(
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "statechart-"));
 
   try {
-    const tlc = await findTools(process.env);
+    const stla = await findStla(process.env);
 
     const config = (
       name: string,
@@ -330,54 +338,37 @@ export async function check(
       ];
     };
 
-    const runJava = (
+    const runStla = (
       name: string,
-      main: string,
+      main: "xml" | "sany" | "tlc",
       args: string[],
-      jvm: string[] = [],
     ) => {
       const tmp = path.join(dir, "tmp-" + name);
       fs.mkdirSync(tmp);
 
       return runToFiles(
-        tlc.java,
-        [
-          "-Djava.io.tmpdir=" + tmp,
-          "-DTLA-Library=" + folder,
-          ...jvm,
-          "-cp",
-          tlc.jar,
-          main,
-          ...args,
-        ],
+        stla,
+        ["-Djava.io.tmpdir=" + tmp, "-DTLA-Library=" + folder, main, ...args],
         {
           cwd: dir,
           out: path.join(dir, name),
-          env:
-            process.platform === "darwin"
-              ? process.env
-              : { ...process.env, LC_ALL: "C.UTF-8" },
+          env: { ...process.env, LC_ALL: "C.UTF-8" },
         },
       );
     };
 
-    const xml = await runJava(
-      "sany",
-      "tla2sany.xml.XMLExporter",
-      ["-o", "-I", folder, path.resolve(specFile)],
-      ["-XX:TieredStopAtLevel=1"],
-    );
+    const xml = await runStla("sany", "xml", [
+      "-o",
+      "-I",
+      folder,
+      path.resolve(specFile),
+    ]);
 
     if (xml.status !== 0) {
       const errors = xml.error
         ? undefined
         : sanyErrors(
-            await runJava(
-              "sany-errors",
-              "tla2sany.SANY",
-              [path.resolve(specFile)],
-              ["-XX:TieredStopAtLevel=1"],
-            ),
+            await runStla("sany-errors", "sany", [path.resolve(specFile)]),
           );
 
       throw new Error(
@@ -435,7 +426,7 @@ export async function check(
 
         if (bounded) extra.push("CONSTRAINT ChartBound");
 
-        const r = await runJava(name, "tlc2.TLC", [
+        const r = await runStla(name, "tlc", [
           "-tool",
           ...PINNED_FLAGS,
           ...(names(group, "deadlock").length ? [] : ["-deadlock"]),
@@ -549,7 +540,7 @@ export async function check(
       const tag = "chart-" + randomBytes(16).toString("hex");
       fs.writeFileSync(path.join(dir, "ChartRun.tla"), chartRun(spec, tag));
 
-      const drawn = await runJava("ChartRun", "tlc2.TLC", [
+      const drawn = await runStla("ChartRun", "tlc", [
         "-tool",
         ...PINNED_FLAGS,
         "-deadlock",

@@ -80,10 +80,12 @@ export function parseDot(input: Lines): Graph {
     const edge = /^(-?\d+) -> (-?\d+) \[label="([^"]*)"/.exec(line);
 
     if (edge) {
-      steps.set(edge.slice(1).join(" "), {
+      // Parameter bindings vary by state. Views group steps by the action name.
+      const action = own(edge[3].split("(", 1)[0]);
+      steps.set([edge[1], edge[2], action].join(" "), {
         from: own(edge[1]),
         to: own(edge[2]),
-        action: own(edge[3]),
+        action,
       });
       continue;
     }

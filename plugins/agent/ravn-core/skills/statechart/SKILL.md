@@ -10,7 +10,7 @@ license: See LICENSE.txt
 
 Start from the TLA+ spec and config. Create missing ones outside the repo. Encode each agreed rule as an `INVARIANT`, `Next` as a disjunction of named actions and valid terminal states with a no-op `Done` action.
 
-Use Java 11+ (`PATH` or `JAVA`). The helper downloads and verifies a pinned TLC jar. Offline, set `TLA2TOOLS`. Report missing Java as a setup failure.
+The helper downloads and verifies a pinned sTLA+ executable on first use. Offline, set `STLA` to the path of a local `stla` executable. Report installation failures as setup errors.
 
 ```sh
 node <this-skill-dir>/scripts/statechart.ts SPEC.tla --out <fresh-scratch-dir>

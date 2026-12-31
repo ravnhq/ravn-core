@@ -37,8 +37,8 @@ function required(command: string, args: string[]): string {
       required("git", ["rev-parse", "--local-env-vars"]).split("\n"),
     );
 
-    // TLA2TOOLS turns on tests that run TLC for minutes and that CI skips.
-    if (!statechartChanged()) local.add("TLA2TOOLS");
+    // STLA turns on the live TLC tests that CI skips.
+    if (!statechartChanged()) local.add("STLA");
 
     options.stdio = "inherit";
     options.env = Object.fromEntries(
