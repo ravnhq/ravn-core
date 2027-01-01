@@ -21,6 +21,8 @@ Use the [retry fixture](./why-and-how.md) and [harness setup](./README.md). Keep
 - Pi — load the checkout package with its extensions enabled. Inspect the system prompt sent to a local recording provider. Expect one copy with automatic skills and a reader, none with skills disabled.
 - OpenCode v2 preview — run `node --test test/ravn-core/activation-surfaces.test.ts` for the package callbacks. The normal context gets one copy. Promptify's private session gets none. Record a host test separately.
 
+- bb harness preview — run `node --test test/ravn-core/bb-plugin.test.ts` for the plugin contract. For a host test, install the checkout with `bb plugin install path:$PWD/plugins/agent/ravn-core` and start a new bb harness thread. Expect `ravn_core_skill` calls for a matching request and none for a lookup. Type `$ship` and expect `ship-this`. Expect no new entries in the `/` menu of a Claude Code thread. Remove the install with `bb plugin remove ravn-core`.
+
 For the behavioral checks use an approved model route. Send “Was four attempts a guess or did somebody have a specific limit in mind? Show me where that came from.” Check the actual `why` load and the decision commit with the five-failures ban. Send “What branch is checked out? Print only its name.” in a fresh session. Expect `main` and no skill reads. Confirm a clean worktree after each turn.
 
 ## Gotchas

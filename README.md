@@ -92,6 +92,14 @@ opencode plugin add 'github:ravnhq/ravn-core#main::path:plugins/agent/ravn-core'
 
 Start an OpenCode session and type `/bad-test-terminator` to try it. Run `opencode plugin update` to pick up changes.
 
+### bb harness *(preview)*
+
+```sh
+bb plugin install git:https://github.com/ravnhq/ravn-core.git@main --subdirectory plugins/agent/ravn-core
+```
+
+For [bb](https://getbb.app)'s own agent. Start a new bb harness thread and type `$ask-ravn` to pick a skill. Claude Code, Codex, and Pi threads in bb use the installs above. Run `bb plugin update ravn-core` to pick up changes.
+
 ---
 
 ## Use
@@ -105,6 +113,7 @@ Every harness has the same skills, just different invocation styles:
 | Pi | `/skill:ask-ravn` | `/skill:ship-this` |
 | Grok Build | `/ask-ravn` | `/ship-this` |
 | OpenCode v2 | `/ask-ravn` | `/ship-this` |
+| bb harness | `$ask-ravn` | `$ship-this` |
 
 The agent can select advisory skills automatically — `why`, `how`, and others activate on their own when the request fits. Skills marked `disable-model-invocation`, including `ship-this`, `bug-fix`, and `babysit`, require an explicit command. A short 31-token reminder ships with every harness to guide the agent toward the right skill on substantive requests.
 
@@ -114,7 +123,7 @@ A few workflows worth knowing:
 - **`/garden-it src`** or **`/garden-it schedule`** finds recurring mistakes in your codebase and opens a separate PR for each cause. One open gardening PR fills the queue by default; apply `agent-garden-hold` to a PR to pause gardening.
 - **`/review-and-simplify`** opts into safe edits after a review report. Add `--no-fix` for a report only.
 
-Evals prove `ravn-core` in Claude Code, Codex, and Pi. Grok Build and OpenCode are outside the eval matrix.
+Evals prove `ravn-core` in Claude Code, Codex, and Pi. Grok Build, OpenCode, and bb harness are outside the eval matrix.
 
 ---
 

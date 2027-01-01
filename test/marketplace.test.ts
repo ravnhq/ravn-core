@@ -192,6 +192,7 @@ test("an OpenCode package install includes the server, skills, and their assets"
   assert.ok(paths.has("hooks/activation.ts"), "shared reminder");
   assert.ok(paths.has("hooks/hooks.json"), "session hook");
   assert.ok(paths.has("pi/activation.ts"), "Pi reminder extension");
+  assert.ok(paths.has("bb/server.ts"), "bb plugin");
   assert.ok(paths.has("LICENSE"), "MIT license");
 
   const skillsDir = join(ravnCoreDir, "skills");
