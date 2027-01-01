@@ -17,7 +17,7 @@ Read each recommended `SKILL.md` as text first. Use its `name` and mode in the e
 - **Commands only** — One ready-to-run invocation per line. Put the task and limits after the command as arguments. Omit explanations and parentheses. A bare name can authorize more than the user asked for.
 - **Otherwise** — Include whether each skill requires a command (`disable-model-invocation: true`) or can start automatically.
 
-| Claude Code | Codex | Pi | Grok Build or OpenCode v2 |
+| Claude Code | Codex or bb harness | Pi | Grok Build or OpenCode v2 |
 |---|---|---|---|
 | `/ravn-core:<name>` | `$<name>` | `/skill:<name>` | `/<name>` |
 
